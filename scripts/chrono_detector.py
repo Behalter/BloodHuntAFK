@@ -103,8 +103,12 @@ class ChronoDetector:
         card = 'absent'
         heading, (x, y) = search('card', (150, 90, 1130, 165))
         if heading >= .80:
-            claim, _ = search('available', (max(0, x-115), y+90, min(1280, x+90), y+135))
-            card = 'available' if claim >= .80 else 'not_confirmed'
+            # Keep the message search anchored to the identified card. The
+            # tighter geometry excludes neighboring cards; the yellow mask
+            # is less stable across recordings than the heading mask.
+            claim, _ = search('available', (max(0, x-109), y+96,
+                                             min(1280, x+71), y+126))
+            card = 'available' if claim >= .70 else 'not_confirmed'
         event = 'absent'
         popup = False
         if fixed('event_title') >= .80 and fixed('claim_label') >= .80:
