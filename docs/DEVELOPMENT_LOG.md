@@ -46,3 +46,7 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-11-29 — stage 3B positive replay recognition
 - Stage 3B follow-up: owner-provided Check Screen screenshot and output show post-match defeat, with One More Round 1.00 correctly matched; skip .27, LShift .31, portrait .34, storage .19 correctly rejected at .80. Positive replay template recognition verified, not actual replay authorization or execution. Positive in-match HUD recognition and active safety controls remain unverified. No threshold/source change; screenshot not committed.
+
+## 2026-11-29 — in-match recognition and startup stop
+- Stage 3B completed: owner Check Screen screenshot showed first-wave preparation with actual HUD and Vampires Incoming banner. LShift 1.00 and portrait 1.00 correctly matched; replay .16, skip .35, storage .12 correctly rejected at .80. Read-only original template recognition passed; no runtime action was verified by this capture.
+- Stage 4A startup stop: owner provided runtime log showing ABORTED: operator stop at 13.87 seconds elapsed, zero completed matches, Rune attempts, acknowledgements or interruptions. Startup stop passed. Elapsed session duration is not stop latency; active gameplay stop behavior not yet verified. Next: pause/resume and focus-loss safety observations, including fresh recognition and no input while paused or unfocused. Both defect acceptance checks remain pending.
