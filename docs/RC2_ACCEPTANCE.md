@@ -29,3 +29,5 @@ Session diagnostic directory is under debug/wave_session_* in the installation. 
 - Owner-provided 1920x1080 Check Screen capture reviewed: Blood Hunt lobby; none of the five target templates is present. All five negative classifications are appropriate. Stage 3A passed for foreground detection and negative recognition only. Positive recognition and active safety control behavior are not yet verified.
 
 - Stage 3B attempt: owner Check Screen capture was Thor hero selection with 8 seconds remaining, not an in-match HUD. Scores replay .13, skip .32, LShift .31, portrait .33, storage .12; all five correctly rejected at .80. Positive in-match recognition remains unverified. No threshold or source changes.
+
+- Stage 3B follow-up: owner-provided Check Screen screenshot and output show post-match defeat, with One More Round 1.00 correctly matched; skip .27, LShift .31, portrait .34, storage .19 correctly rejected at .80. Positive replay template recognition verified, not actual replay authorization or execution. Positive in-match HUD recognition and active safety controls remain unverified. No threshold/source change; screenshot not committed.

@@ -28,6 +28,8 @@ Original private evidence (recover via owner-authorized ChatGPT Library or reque
 ## Latest owner acceptance observation
 - Stage 3B attempt: owner Check Screen capture was Thor hero selection with 8 seconds remaining, not an in-match HUD. Scores replay .13, skip .32, LShift .31, portrait .33, storage .12; all five correctly rejected at .80. Positive in-match recognition remains unverified. No threshold or source changes.
 
+- Stage 3B follow-up: owner-provided Check Screen screenshot and output show post-match defeat, with One More Round 1.00 correctly matched; skip .27, LShift .31, portrait .34, storage .19 correctly rejected at .80. Positive replay template recognition verified, not actual replay authorization or execution. Positive in-match HUD recognition and active safety controls remain unverified. No threshold/source change; screenshot not committed.
+
 ## Release and acceptance gates
 Before RC2: integrated correction verified; prior 121 tests plus new targeted tests executed; source and frozen runtime checks, template inclusion/integrity, settings migration, both Windows builds and archive checks successful. Version/artifact names consistently RC2. Existing workflows: .github/workflows/wave-validation.yml (push on feature branch) and wave-deployment-candidate.yml; packaging build.ps1 and BloodHuntAFK.spec. No main merge or release.
 Owner acceptance: launch, preserved/migrated settings, wave-check, window recognition, normal phase transitions and controls, replay, guarded storage, focus loss/pause/stop, BUG-001 varied card positions/empty claims, BUG-002 reported interruption/recovery with diagnostic evidence. Offline tests do not close issues.
