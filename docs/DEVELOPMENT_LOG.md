@@ -12,3 +12,7 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 - Prior session reported 24/24 synthetic standalone tests and 312 recorded-frame classifications; see PROJECT_STATE.md for numbers and limitations. No integrated runtime correction, full regression rerun or RC2 build.
 - Direct git network unavailable; connector access verified. Initial prototype text blob hash mismatch: not attached. Exact isolated checkpoint ZIP uploaded with matching Git blob SHA efed04167c2c6fa3105580fac1d967b91b0caa0a. Owner received separate broader research backup.
 - Owner requested permanent cross-chat continuity; agreed to repository checkpoints and incremental updates. This documentation/research checkpoint preserves work in progress without changing application code or publishing raw evidence. Next action: verify recovered isolated candidate and establish integrated validation plan from current source.
+
+## 2026-11-28 — research source transfer and policy checkpoint
+- Verified checkpoint HEAD and recovered archive; fresh local run of the expanded standalone suite: 36/36 passed, 0.156 s. Matched all four new source/test Git blob hashes to local files. Existing pause_recovery.py blob matches the archived dependency.
+- Baseline documentation-only CI run 46217347975 reports success. No integrated runtime change in this checkpoint. Next: integrate recovery safely and exercise mocked runtime paths, then verify complete Windows CI.
