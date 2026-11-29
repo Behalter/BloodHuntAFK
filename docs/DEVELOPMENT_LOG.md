@@ -31,3 +31,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-11-29 — owner Windows acceptance stage 1
 - Owner supplied elevated RC2 console wave-check output: all 3 ability, 19 wave and 12 Chrono references loaded; exit code 0. Frozen runtime smoke check passed on owner PC. GUI launch, settings retention/persistence, safety controls and defect acceptance remain outstanding. Next stage: verify GUI launch and settings persistence.
+
+## 2026-11-29 — owner Windows acceptance stage 2
+- Owner supplied requested GUI screenshots following reopening: GUI launch, retained primary settings and saved environment confirmation, 16x9 profile, 1920x1080 game window detected, stopped status. Stage 2 accepted on owner evidence. Screenshots not committed. Next: read-only screen recognition review while stopped. No runtime changes.

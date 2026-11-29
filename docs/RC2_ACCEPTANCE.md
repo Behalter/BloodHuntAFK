@@ -21,3 +21,5 @@ Session diagnostic directory is under debug/wave_session_* in the installation. 
 
 ## Acceptance results to date
 - 2026-11-29: elevated Windows console wave-check PASS (owner-provided output); 3 ability, 19 wave and 12 Chrono references; exit code 0. Remaining observations not yet verified. Next: GUI launch and settings retention/persistence.
+
+- Stage 2: PASS on owner-provided GUI screenshots following requested reopening. Expected primary settings displayed and game window detected at 1920x1080; no gameplay or active safety control behavior demonstrated. Next: Check Screen while stopped.
