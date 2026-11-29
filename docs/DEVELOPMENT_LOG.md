@@ -24,3 +24,7 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 ## 2026-11-28 — first integration CI and assertion correction
 - Run 46220472250 at 15624b7a43f051d1cf86de5559296e887ea4165d: 170/171 passed in 0.361 s; packaging skipped. Failure: replay fixture counted activation and replay acknowledgements together. Source inspection confirms both event types intentionally use the same status. Test now separately asserts both events and the combined total; runtime unchanged.
 - Prepared RC2 artifact naming in both workflows. Combined validation remains the deployment gate; separate elevated workflow changed to manual-only to prevent duplicate candidates. Next CI result pending; no accepted or published release.
+
+## 2026-11-29 — RC2 CI passed, owner acceptance pending
+- Windows CI run 46228172553, job 141237802088, exact tested commit 2303bcb0de86313d6c879204165acc85dffb5fc6: all 171 tests passed (0.413 s). Source/frozen recognition checks include 19 wave, 12 Chrono and 3 ability references; settings migration and both package integrity checks succeeded.
+- Elevated RC2 artifact 15296478506 (62,605,688 bytes, expires December 13 UTC); non-elevated artifact 15296453914. No published release. See RC2_ACCEPTANCE.md for supervised acceptance and rollback. Both issues remain open until owner validation.

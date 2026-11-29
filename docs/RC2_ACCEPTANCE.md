@@ -1,0 +1,20 @@
+# v1.3 RC2 — owner acceptance
+
+Candidate: [elevated Windows artifact](https://github.com/Behalter/BloodHuntAFK/actions/runs/46228172553/artifacts/15296478506).
+[Tested commit](https://github.com/Behalter/BloodHuntAFK/commit/2303bcb0de86313d6c879204165acc85dffb5fc6), [successful CI](https://github.com/Behalter/BloodHuntAFK/actions/runs/46228172553). 171/171 tests. Artifact expires December 13, 2026 UTC. CI does not establish live Windows acceptance.
+
+## Installation and rollback
+1. Stop and close RC1. Preserve its complete installation and settings.py.
+2. Download the RC2 artifact while signed into GitHub; extract outer archive and then the contained release ZIP into a separate folder. Keep its new executable, internal libraries and supplied recognition bundles together.
+3. Save a copy of the fresh RC2 settings.py, then copy only the existing RC1 settings.py into the new installation. Do not overwrite RC2 binaries or recognition bundles. Confirm settings load, persist after reopening, and match the intended configuration. No new settings are required by BUG-002.
+4. From elevated PowerShell opened in the new installation, run ` .\\BloodHuntAFK-console.exe wave-check` (omit leading space if copied). Check exit code 0 and output showing 19 wave, 12 Chrono, 3 ability references.
+5. On any unexpected behavior, stop, preserve session logs privately, close RC2 and use the unchanged RC1 folder if rollback is needed. Do not overwrite or delete the only settings backup.
+
+## Acceptance observations
+Record pass/fail/not exercised for launch, settings persistence, window recognition, frozen check, pause/resume, stop, focus-loss handling and normal observed lifecycle. Keep tests supervised; do not count an unobserved condition as passed.
+- BUG-001: available Chrono rewards, varied card positions, no unrelated card confusion, empty reward state, correct continuation.
+- BUG-002: observed Kingpin interruption, blocked versus clear HUD, actual Rune state after recovery, no mistaken acknowledgement, repeated interruption, focus/pause/stop and match-ending behavior. A manual intervention is not a successful automatic recovery.
+- Record unexpected behavior rather than attempting to bypass an abort or input safeguard. Use ordinary operator controls and end the session if uncertain.
+
+## Evidence and disposition
+Session diagnostic directory is under debug/wave_session_* in the installation. Relevant files are actions.csv and samples.csv. Record actual match and time, expected/observed behavior, manual interventions and termination reason. Relevant event names include stun_detected, stun_recovery_pending, stun_redetected, stun_recovered, interrupted, reconciled, acknowledged and input_disabled. These are observations, not proof of causation. Keep raw logs and recordings private; provide only relevant diagnostics when requested. Leave both issues open until acceptance. No formal release or main merge without owner approval.
