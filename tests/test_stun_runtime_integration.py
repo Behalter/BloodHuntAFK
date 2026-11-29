@@ -242,7 +242,9 @@ class StunRuntimeIntegrationTests(unittest.TestCase):
                            replay=True).run()
         self.assertEqual(f.presses, [(4,"f"),(8,"f")])
         self.assertEqual(f.count("interrupted"), 1)
-        self.assertEqual(f.count("acknowledged"), 1)
+        self.assertEqual(f.count("acknowledged", "activate"), 1)
+        self.assertEqual(f.count("acknowledged", "replay"), 1)
+        self.assertEqual(f.count("acknowledged"), 2)
         self.assertEqual(f.count("match_complete"), 1)
         self.assertEqual(len(f.clicks), 1)
 

@@ -20,3 +20,7 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 ## 2026-11-28 — proposed runtime integration
 - Verified full baseline Windows CI run 46218262102, 157 tests passed in 0.304 s at 39213839bcded5aa21fe60e17ff335b32ded7e8c; all packaging and frozen checks succeeded.
 - Recovered five prepared integration blobs and reviewed code/test fixtures, corrected fixture to include the capture immediately following replay. Attached runtime, preview helper, frozen check, workflow check and 14 mocked runtime tests to the feature branch. No game execution; new tests not yet run. Next action: inspect new CI for this commit and correct failures. No RC2 candidate or acceptance claim.
+
+## 2026-11-28 — first integration CI and assertion correction
+- Run 46220472250 at 15624b7a43f051d1cf86de5559296e887ea4165d: 170/171 passed in 0.361 s; packaging skipped. Failure: replay fixture counted activation and replay acknowledgements together. Source inspection confirms both event types intentionally use the same status. Test now separately asserts both events and the combined total; runtime unchanged.
+- Prepared RC2 artifact naming in both workflows. Combined validation remains the deployment gate; separate elevated workflow changed to manual-only to prevent duplicate candidates. Next CI result pending; no accepted or published release.
