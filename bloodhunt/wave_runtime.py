@@ -36,6 +36,8 @@ def run(profile, refit, keys, status, start_delay):
     from scripts.shadow_monitor import ShadowMonitor
     from scripts.wave_action_preview import WaveActionPreview
     from scripts.pause_recovery import ResumeGate, pending_reconciled
+    from scripts.stun_recovery import AbilityDetector, RecoveryRetryBudget, observe_recovery
+    from scripts.stun_runtime_policy import accounted, deferred_matches, resolve_pending
 
     if settings.PAUSE_KEY in {0x46, 0x20} or settings.QUIT_KEY in {0x46, 0x20} or settings.PAUSE_KEY == settings.QUIT_KEY:
         fail("Pause and Stop must be distinct from F and Space.")
@@ -65,6 +67,9 @@ def run(profile, refit, keys, status, start_delay):
         app_log(f"Chrono Rush collection enabled; loaded {chrono_bundle}")
     monitor = ShadowMonitor(None, detector=lambda d, _: d)
     preview = WaveActionPreview()
+    ability_detector = AbilityDetector()
+    retry_budget = RecoveryRetryBudget()
+    deferred_intent = None
 
     def hero_score(image, name):
         value = float(cv2.matchTemplate(hero_crop(image, name), hero_refs[name],
@@ -178,11 +183,11 @@ def run(profile, refit, keys, status, start_delay):
     summary_streak = 0
     victory_streak = 0
     victory_observed = False
-    attempts = acknowledged = 0
+    attempts = acknowledged = interrupted = 0
     confirmed_cancels = 0
     terminal_interruption = False
     last_nav_report = -100.
-    total_attempts = total_acknowledged = 0
+    total_attempts = total_acknowledged = total_interrupted = 0
     match = 1
     completed = 0
     waiting_next = False
@@ -264,7 +269,9 @@ def run(profile, refit, keys, status, start_delay):
                     preview = WaveActionPreview()
                     recovery = ResumeGate() if armed and not waiting_next and closeout_since is None else None
                     recovery_since = resumed if recovery is not None else None
-                    recovery_origin = "pause" if recovery is not None else None
+                    was_stun = recovery_origin in {"stun", "pause_stun"}
+                    recovery_origin = ("pause_stun" if was_stun else "pause") if recovery is not None else None
+                    deferred_intent = None
                     if pending is not None:
                         # The old acknowledgement clock is no longer meaningful.
                         pending = (*pending[:4], resumed + 30, 0)
@@ -524,7 +531,9 @@ def run(profile, refit, keys, status, start_delay):
                         uncertain_since = closeout_since = closeout_previous = None
                         summary_streak = victory_streak = 0
                         victory_observed = False
-                        attempts = acknowledged = skip_count = nav_streak = 0
+                        attempts = acknowledged = interrupted = skip_count = nav_streak = 0
+                        retry_budget = RecoveryRetryBudget()
+                        deferred_intent = None
                         confirmed_cancels = 0
                         smelt_used = summary_verified = False
                         chrono_latch = RewardLatch()
@@ -561,10 +570,13 @@ def run(profile, refit, keys, status, start_delay):
                 # Closeout permanently disables Rune input for this match.
                 # Menu input still requires independently confirmed victory.
                 valid = row.screen in {"preparation", "combat"} and row.visible_rune != "unknown"
+                ability = (ability_detector.classify(frame) if closeout_since is None
+                           and row.screen in {"preparation", "combat", "unknown"}
+                           and row.reason in {"wave_observed", "no_positive_classification"} else None)
                 terminal_candidate = (
                     pending is not None and pending[0] == "activate"
                     and pending[1] == "combat" and confirmed_cancels == 4
-                    and attempts == acknowledged + 1
+                    and attempts == acknowledged + interrupted + 1
                 )
                 if closeout_since is None:
                     reason = None
@@ -577,6 +589,25 @@ def run(profile, refit, keys, status, start_delay):
                     elif row.screen not in {"preparation", "combat", "unknown", "blessing_shop"}:
                         outcome = "ABORTED: unexpected lifecycle screen."
                         break
+                    elif ability is not None and ability.state == "blocked":
+                        if recovery_origin not in {"stun", "pause_stun"}:
+                            if pending is not None and time.monotonic() > pending[4]:
+                                outcome = "ABORTED: acknowledgement expired before blocked HUD evidence."
+                                break
+                            origin = "pause_stun" if recovery_origin == "pause" else "stun"
+                            deferred_intent = (preview.take_pending_intent()
+                                               if pending is None and origin == "stun" else None)
+                            recovery = ResumeGate()
+                            recovery_since = tick
+                            recovery_origin = origin
+                            cooldown_since = last_heal = None
+                            log("", "stun_detected", f"label={ability.label:.3f}; disabled={ability.disabled:.3f}; normal={ability.normal:.3f}")
+                            log("", "stun_recovery_pending", "waiting for three positively clear, consistent HUD observations")
+                        elif recovery.candidate is not None:
+                            log("", "stun_redetected", "clear observation streak reset")
+                        uncertain_since = None
+                    elif recovery_origin in {"stun", "pause_stun"}:
+                        uncertain_since = None
                     elif row.screen == "blessing_shop" or valid:
                         uncertain_since = None
                     elif uncertain_since is None:
@@ -599,6 +630,7 @@ def run(profile, refit, keys, status, start_delay):
                     # three-second uncertainty timer; latch off F now, not
                     # terminate observation. Never grant a fake acknowledgement.
                     if (reason is None and terminal_candidate
+                            and recovery_origin not in {"stun", "pause_stun"}
                             and time.monotonic() > pending[4]
                             and row.screen == "unknown"
                             and row.reason == "no_positive_classification"):
@@ -606,6 +638,7 @@ def run(profile, refit, keys, status, start_delay):
                     if reason is not None:
                         closeout_since = tick
                         recovery = recovery_since = recovery_origin = None
+                        deferred_intent = None
                         log("", "input_disabled", reason + "; Rune input latched off")
                         if pending is not None:
                             terminal_interruption = terminal_candidate
@@ -656,8 +689,8 @@ def run(profile, refit, keys, status, start_delay):
                         if not settings.RUN_ROUTINES or smelt_used:
                             outcome = "STOPPED: storage full; smelting disabled or already attempted."
                             break
-                        if not summary_verified or not (attempts == acknowledged or
-                                (terminal_interruption and attempts == acknowledged + 1)):
+                        if (not summary_verified or (interrupted > 0 and acknowledged == 0)
+                                or not accounted(attempts, acknowledged, interrupted, terminal=terminal_interruption)):
                             outcome = "STOPPED: storage warning without verified match closeout."
                             break
                         if storage_streak >= 2:
@@ -695,9 +728,9 @@ def run(profile, refit, keys, status, start_delay):
                     # Replay requires BOTH the independent summary classifier and
                     # the original active yellow button.
                     if summary_streak >= 2 and victory_observed and replay_hit:
-                        all_confirmed = attempts > 0 and attempts == acknowledged
-                        final_interrupted = terminal_interruption and attempts == acknowledged + 1
-                        if not (all_confirmed or final_interrupted):
+                        all_accounted = acknowledged > 0 and accounted(attempts, acknowledged, interrupted, require_attempt=True)
+                        final_interrupted = terminal_interruption and attempts == acknowledged + interrupted + 1
+                        if not (all_accounted or final_interrupted):
                             outcome = "STOPPED: victory observed but nonterminal Rune attempt unacknowledged."
                             break
                         if chrono is not None and chrono_latch.available:
@@ -769,6 +802,7 @@ def run(profile, refit, keys, status, start_delay):
 
                 # Recover from current visible state, even within the same wave.
                 # A pending tap is never repeated merely because it was paused.
+                recovered_intent = None
                 if recovery is not None:
                     if tick - recovery_since >= 30:
                         if recovery_origin == "hud":
@@ -788,13 +822,15 @@ def run(profile, refit, keys, status, start_delay):
                                    if recovery_origin == "hud" else
                                    "STOPPED: resume state not verified within 30 seconds.")
                         break
-                    if not recovery.observe(row.screen, row.visible_rune):
-                        if recovery_origin == "hud":
+                    stun_recovery = recovery_origin in {"stun", "pause_stun"}
+                    if not observe_recovery(recovery, ability, row.screen, row.visible_rune, stun_recovery):
+                        if recovery_origin != "pause":
                             # Keep the continuous observation clock and clear
                             # raw streaks without generating any new proposals.
                             masked = replace(d, phase=Phase.UNKNOWN, rune=Rune.UNKNOWN)
                             preview.observe(monitor.feed(now, masked))
-                            status.state = "HUD recovery: waiting for stable phase and Rune"
+                            status.state = ("stun recovery: waiting for clear, stable HUD" if stun_recovery
+                                            else "HUD recovery: waiting for stable phase and Rune")
                         else:
                             status.state = "resume: verifying current phase and Rune"
                         if not wait(max(0, 0.5 - (time.monotonic() - tick))):
@@ -803,26 +839,56 @@ def run(profile, refit, keys, status, start_delay):
                         continue
                     if pending is not None:
                         intent, phase, before, expected, deadline, streak = pending
-                        if not pending_reconciled(row.screen, row.visible_rune, phase, expected):
+                        reconciled = False
+                        if recovery_origin == "stun":
+                            resolution = resolve_pending(row.screen, row.visible_rune, pending,
+                                                         retry_budget, monitor.advisor.confirmed_phase.value)
+                            if resolution.status == "interrupted":
+                                interrupted += 1
+                                total_interrupted += 1
+                                recovered_intent = resolution.retry_intent
+                                log(intent, "interrupted", f"blocked HUD then {row.screen}/{row.visible_rune}; no acknowledgement")
+                            elif resolution.status == "reconciled":
+                                reconciled = True
+                            else:
+                                outcome = "STOPPED: unresolved stun recovery."
+                                break
+                        elif pending_reconciled(row.screen, row.visible_rune, phase, expected):
+                            reconciled = True
+                        else:
                             outcome = "STOPPED: pre-pause Rune tap unresolved; no automatic retry."
                             break
-                        acknowledged += 1
-                        total_acknowledged += 1
-                        status.stats["Rune acknowledgements"] += 1
-                        if intent == "cancel":
-                            confirmed_cancels += 1
-                        log(intent, "reconciled", "three fresh expected HUD observations after pause; delivery causation unknown")
+                        if reconciled:
+                            acknowledged += 1
+                            total_acknowledged += 1
+                            status.stats["Rune acknowledgements"] += 1
+                            if intent == "cancel":
+                                confirmed_cancels += 1
+                            log(intent, "reconciled", "three fresh expected HUD observations after recovery; delivery causation unknown")
                         pending = None
-                    log("", "hud_recovered" if recovery_origin == "hud" else "recovered",
-                        f"{row.screen}/{row.visible_rune}; "
-                        + ("prior phase/action history preserved" if recovery_origin == "hud" else "fresh advisor"))
+                    elif recovery_origin == "stun" and deferred_matches(
+                            deferred_intent, row.screen, row.visible_rune, monitor.advisor.confirmed_phase.value):
+                        recovered_intent = deferred_intent
+                    event = ("stun_recovered" if stun_recovery else
+                             "hud_recovered" if recovery_origin == "hud" else "recovered")
+                    log("", event, f"{row.screen}/{row.visible_rune}; "
+                        + ("prior phase/action history preserved" if recovery_origin in {"hud", "stun"} else "fresh advisor"))
                     recovery = recovery_since = recovery_origin = None
                     uncertain_since = None
+                    deferred_intent = None
 
                 # Mask overlays and uncertain frames before the existing advisor.
                 masked = d if valid else replace(d, phase=Phase.UNKNOWN, rune=Rune.UNKNOWN)
                 sample = monitor.feed(now, masked)
                 proposals = preview.observe(sample)
+                retry_budget.observe_phase(sample.confirmed_phase.value)
+                if recovered_intent is not None:
+                    if proposals:
+                        outcome = "ABORTED: recovery intent overlaps a new proposal."
+                        break
+                    proposals = preview.recovered_proposal(sample, recovered_intent)
+                    if not proposals:
+                        log(recovered_intent, "recovery_deferred", "current confirmed HUD no longer matches")
 
                 if pending is not None:
                     intent, phase, before, expected, deadline, streak = pending
@@ -930,4 +996,4 @@ def run(profile, refit, keys, status, start_delay):
         screen.sct.close()
         status.state, status.next_f = "stopped", None
         app_log(outcome)
-        app_log(f"Matches completed: {completed}; Rune attempts: {total_attempts}; acknowledged: {total_acknowledged}; reports: {args.output}")
+        app_log(f"Matches completed: {completed}; Rune attempts: {total_attempts}; acknowledged: {total_acknowledged}; interrupted: {total_interrupted}; reports: {args.output}")

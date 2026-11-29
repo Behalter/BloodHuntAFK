@@ -16,3 +16,7 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 ## 2026-11-28 — research source transfer and policy checkpoint
 - Verified checkpoint HEAD and recovered archive; fresh local run of the expanded standalone suite: 36/36 passed, 0.156 s. Matched all four new source/test Git blob hashes to local files. Existing pause_recovery.py blob matches the archived dependency.
 - Baseline documentation-only CI run 46217347975 reports success. No integrated runtime change in this checkpoint. Next: integrate recovery safely and exercise mocked runtime paths, then verify complete Windows CI.
+
+## 2026-11-28 — proposed runtime integration
+- Verified full baseline Windows CI run 46218262102, 157 tests passed in 0.304 s at 39213839bcded5aa21fe60e17ff335b32ded7e8c; all packaging and frozen checks succeeded.
+- Recovered five prepared integration blobs and reviewed code/test fixtures, corrected fixture to include the capture immediately following replay. Attached runtime, preview helper, frozen check, workflow check and 14 mocked runtime tests to the feature branch. No game execution; new tests not yet run. Next action: inspect new CI for this commit and correct failures. No RC2 candidate or acceptance claim.

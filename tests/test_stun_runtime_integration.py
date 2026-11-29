@@ -1,0 +1,251 @@
+"""Run the real wave runtime on synthetic observations and fake devices.
+
+No live capture, input, game process, network, or wall-clock sleep.
+"""
+import csv
+from collections import defaultdict
+from contextlib import ExitStack
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace as NS
+import unittest
+from unittest.mock import patch
+
+import bloodhunt
+from bloodhunt import wave_runtime
+from bloodhunt.wave_state import Phase, Rune
+from scripts import analyze_video, wave_templates, stun_recovery
+from scripts.analyze_video import Detection
+from scripts.post_match_detector import ScreenObservation
+from scripts.stun_recovery import classify_scores
+
+CLEAR = classify_scores(.2, .2, .99)
+BLOCKED = classify_scores(.2, .95, .2)
+UNKNOWN = classify_scores(.2, .2, .2)
+
+
+def frame(phase, rune=Rune.UNKNOWN, ability=CLEAR, screen="unknown", markers=()):
+    return NS(d=Detection(phase, rune, 0, 0, 0), ability=ability,
+              p=ScreenObservation(screen, markers))
+
+
+def prep(rune=Rune.READY, ability=CLEAR):
+    return frame(Phase.PREPARATION, rune, ability)
+
+
+def combat(rune=Rune.READY, ability=CLEAR):
+    return frame(Phase.COMBAT, rune, ability)
+
+
+ARM = [prep(), prep(), combat(), combat()]
+BLOCK = combat(Rune.COOLDOWN, BLOCKED)
+READY = combat()
+ACTIVE = combat(Rune.ACTIVE)
+COOLDOWN = combat(Rune.COOLDOWN)
+END = frame(Phase.MATCH_ENDING)
+
+
+class Clock:
+    now = 0.
+    def monotonic(self):
+        return self.now
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+class RuntimeFixture:
+    def __init__(self, frames, *, focus_after=None, pause_after=None, stop_after=None,
+                 replay=False):
+        self.frames = frames
+        self.clock = Clock()
+        self.index = 0
+        self.last_capture = -1.
+        self.focus_after = focus_after
+        self.pause_after = pause_after
+        self.stop_after = stop_after
+        self.did_pause = False
+        self.pause_until = None
+        self.keys = NS(paused=False, quit=False, poll=self.poll)
+        self.status = NS(stats=defaultdict(int))
+        self.presses = []
+        self.clicks = []
+        self.replay = replay
+
+    def elapsed_frame(self):
+        return self.clock.now - self.last_capture >= .49
+
+    def poll(self):
+        if self.keys.paused:
+            if self.clock.now >= self.pause_until:
+                self.keys.paused = False
+            return
+        if self.elapsed_frame():
+            if self.index >= len(self.frames) or (
+                    self.stop_after is not None and self.index >= self.stop_after):
+                self.keys.quit = True
+            elif self.pause_after is not None and self.index >= self.pause_after and not self.did_pause:
+                self.keys.paused = True
+                self.did_pause = True
+                self.pause_until = self.clock.now + 1.
+
+    def foreground(self):
+        if self.focus_after is not None and self.index >= self.focus_after and self.elapsed_frame():
+            return 2
+        return 1
+
+    def grab(self):
+        if self.index >= len(self.frames):
+            raise AssertionError("unexpected additional capture")
+        value = self.frames[self.index]
+        self.index += 1
+        self.last_capture = self.clock.now
+        return value
+
+    def run(self):
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            root = Path(directory)
+            bundle = root / wave_templates.BUNDLE_RELATIVE
+            bundle.parent.mkdir(parents=True)
+            bundle.touch()
+            common = NS(DEBUG=root, HERE=root, stamp=lambda: "test", log=lambda _: None)
+            settings = NS(WAVE_AUTHORIZED_TEST=True, MAX_HOURS=1.,
+                          HEAL_EVERY=0., HEAL_DELAY_POST_F=0., PAUSE_KEY=0x77,
+                          QUIT_KEY=0x79, GAME_TITLE="synthetic", GAME_CLASS="synthetic",
+                          ABILITY_KEY="f", WAVE_CHRONO=False, RUN_ROUTINES=False,
+                          WAVE_HEAL=False, BACKUP_ROUTINE_AFTER=3, REPEAT_CLICK_AFTER=5)
+            templates = [NS(name=name, kind="click", locked=True) for name in
+                         ("click_skip", "click_one_more_round", "routine_storage_full")]
+            profile = NS(screen=(1920, 1080), templates=lambda: templates, click_at={})
+            device = NS(size=(1920, 1080), mon={"left":0,"top":0},
+                        refresh=lambda: None, grab=self.grab,
+                        to_screen=lambda pt: pt, sct=NS(close=lambda: None))
+            def best(image, refs, **kwargs):
+                if self.replay and image.p.screen == "final_summary":
+                    for t in refs:
+                        if t.name == "click_one_more_round":
+                            return t, .99, (100, 100)
+                return None
+            vision = NS(Screen=lambda: device, shrink=lambda x:x, best=best,
+                        find=lambda *a:(.1,None,0.), threshold=lambda _: .8,
+                        click_point=lambda *a:(100,100))
+            winapi = NS(user32=NS(GetForegroundWindow=self.foreground,
+                                  GetAsyncKeyState=lambda _:0),
+                        _game_hwnd=1, game_in_front=lambda:True, is_game=lambda h:h==1,
+                        game_area=lambda:(0,0,1920,1080), mouse_down=lambda:False)
+            inputs = NS(press=lambda key:self.presses.append((self.index,key)),
+                        click=lambda *pt:self.clicks.append((self.index,pt)))
+            for name, value in {"settings":settings, "inputs":inputs, "vision":vision,
+                                "winapi":winapi, "routines":NS()}.items():
+                stack.enter_context(patch.object(bloodhunt, name, value, create=True))
+            stack.enter_context(patch.dict(sys.modules, {"bloodhunt.common":common}))
+            stack.enter_context(patch.object(wave_runtime, "time", self.clock))
+            stack.enter_context(patch.object(analyze_video, "normalize", lambda x:x))
+            stack.enter_context(patch.object(analyze_video, "detect", lambda x,_:x.d))
+            stack.enter_context(patch.object(wave_templates, "load_bundle",
+                                             lambda _: (None, NS(classify=lambda x:x.p), {})))
+            stack.enter_context(patch.object(stun_recovery, "AbilityDetector",
+                                             lambda:NS(classify=lambda x:x.ability)))
+            wave_runtime.run(profile, lambda _:profile, self.keys, self.status, 0)
+            with (root/"wave_session_test"/"actions.csv").open(newline="", encoding="utf-8") as stream:
+                self.events = list(csv.DictReader(stream))
+        return self
+
+    def count(self, status, intent=None):
+        return sum(r["status"]==status and (intent is None or r["intent"]==intent)
+                   for r in self.events)
+
+    def termination(self):
+        return next(r["details"] for r in reversed(self.events) if r["status"]=="terminated")
+
+
+class StunRuntimeIntegrationTests(unittest.TestCase):
+    def test_normal_activation_unchanged(self):
+        f = RuntimeFixture(ARM+[ACTIVE]*4).run()
+        self.assertEqual(f.presses, [(4,"f")])
+        self.assertEqual(f.count("acknowledged","activate"), 1)
+        self.assertEqual(f.count("stun_detected"), 0)
+
+    def test_stun_before_activation(self):
+        f = RuntimeFixture([prep(),prep(),BLOCK,BLOCK]+[READY]*4+[ACTIVE]*3).run()
+        self.assertEqual(f.presses, [(8,"f")])
+        self.assertEqual(f.count("acknowledged","activate"), 1)
+
+    def test_pending_activation_recovered_ready(self):
+        f = RuntimeFixture(ARM+[BLOCK]+[READY]*3+[ACTIVE]*3).run()
+        self.assertEqual(f.presses, [(4,"f"),(8,"f")])
+        self.assertEqual(f.count("interrupted","activate"), 1)
+        self.assertEqual(f.count("acknowledged","activate"), 1)
+
+    def test_pending_activation_recovered_active(self):
+        f = RuntimeFixture(ARM+[BLOCK]+[ACTIVE]*5).run()
+        self.assertEqual(f.presses, [(4,"f")])
+        self.assertEqual(f.count("reconciled","activate"), 1)
+        self.assertEqual(f.count("interrupted"), 0)
+
+    def test_pending_activation_recovered_cooldown(self):
+        f = RuntimeFixture(ARM+[BLOCK]+[COOLDOWN]*4+[READY]*3).run()
+        self.assertEqual(f.presses, [(4,"f")])
+        self.assertEqual(f.count("interrupted","activate"), 1)
+        self.assertEqual(f.count("reconciled"), 0)
+
+    def test_stun_while_active(self):
+        f = RuntimeFixture(ARM+[ACTIVE]*2+[BLOCK]+[ACTIVE]*4).run()
+        self.assertEqual(f.presses, [(4,"f")])
+        self.assertEqual(f.count("acknowledged","activate"), 1)
+        self.assertEqual(f.count("stun_recovered"), 1)
+
+    def test_unknown_and_repeated_stun_reset_streak(self):
+        f = RuntimeFixture(ARM+[BLOCK,READY,combat(Rune.READY,UNKNOWN),READY,
+                                BLOCK]+[READY]*3+[ACTIVE]*3).run()
+        self.assertEqual(f.presses, [(4,"f"),(12,"f")])
+        self.assertEqual(f.count("stun_redetected"), 1)
+
+    def test_second_interruption_does_not_repeat_same_intent(self):
+        f = RuntimeFixture(ARM+[BLOCK]+[READY]*3+[BLOCK]+[READY]*5).run()
+        self.assertEqual(f.presses, [(4,"f"),(8,"f")])
+        self.assertEqual(f.count("interrupted","activate"), 2)
+
+    def test_phase_change_does_not_reissue_prior_activation(self):
+        f = RuntimeFixture(ARM+[BLOCK]+[prep()]*4+[READY]*3+[ACTIVE]*3).run()
+        self.assertEqual(f.presses, [(4,"f"),(11,"f")])
+        self.assertEqual(f.count("interrupted","activate"), 1)
+
+    def test_ending_wins_over_recovery(self):
+        f = RuntimeFixture(ARM+[BLOCK,END,END]).run()
+        self.assertEqual(f.presses, [(4,"f")])
+        self.assertEqual(f.count("input_disabled"), 1)
+        self.assertEqual(f.count("stun_recovered"), 0)
+
+    def test_focus_loss_during_recovery(self):
+        f = RuntimeFixture(ARM+[BLOCK]+[READY]*4, focus_after=5).run()
+        self.assertEqual(f.presses, [(4,"f")])
+        self.assertIn("focus loss", f.termination())
+        self.assertEqual(f.count("stun_recovered"), 0)
+
+    def test_emergency_stop_during_recovery(self):
+        f = RuntimeFixture(ARM+[BLOCK]+[READY]*4, stop_after=5).run()
+        self.assertEqual(f.presses, [(4,"f")])
+        self.assertIn("operator stop", f.termination())
+        self.assertEqual(f.count("stun_recovered"), 0)
+
+    def test_pause_during_recovery_never_reissues_unresolved_tap(self):
+        f = RuntimeFixture(ARM+[BLOCK]+[READY]*4, pause_after=5).run()
+        self.assertEqual(f.presses, [(4,"f")])
+        self.assertIn("pre-pause Rune tap unresolved", f.termination())
+        self.assertEqual(f.count("interrupted"), 0)
+
+    def test_replay_requires_verified_summary_and_accounted_actions(self):
+        summary = frame(Phase.POST_MATCH, screen="final_summary",
+                        markers=("victory_header","summary"))
+        f = RuntimeFixture(ARM+[BLOCK]+[READY]*3+[ACTIVE]*2+[END,summary,summary,frame(Phase.UNKNOWN, screen="match_found")],
+                           replay=True).run()
+        self.assertEqual(f.presses, [(4,"f"),(8,"f")])
+        self.assertEqual(f.count("interrupted"), 1)
+        self.assertEqual(f.count("acknowledged"), 1)
+        self.assertEqual(f.count("match_complete"), 1)
+        self.assertEqual(len(f.clicks), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

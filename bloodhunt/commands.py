@@ -252,6 +252,10 @@ def wave_check():
     from scripts.shadow_monitor import ShadowMonitor
     from scripts.wave_action_preview import WaveActionPreview
     from scripts.pause_recovery import ResumeGate, pending_reconciled
+    from scripts.stun_recovery import AbilityDetector
+    from scripts.stun_runtime_policy import accounted
+    ability = AbilityDetector()
+    print(f"PASS: Ability HUD runtime imports and {len(ability.templates)} ability recognition templates.")
 
     bundle = HERE / BUNDLE_RELATIVE
     wave, post, hero = load_bundle(bundle)

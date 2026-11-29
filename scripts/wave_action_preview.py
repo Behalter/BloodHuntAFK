@@ -64,6 +64,25 @@ class WaveActionPreview:
         self._blocked_for_gap = False
         self._ending = False
 
+    def take_pending_intent(self):
+        """Remove an unissued preview before masking a positively blocked HUD."""
+        intent = self._pending
+        self._pending = None
+        return intent
+
+    def recovered_proposal(self, sample: ShadowSample, intent: str) -> tuple[PreviewEvent, ...]:
+        """Recheck a policy-authorized intent after three clear recovery samples."""
+        d = sample.detection
+        phase = sample.confirmed_phase
+        required = next(((p, r) for name, p, r in _INTENTS.values() if name == intent), None)
+        if (self._ending or self._blocked_for_gap or phase is not self._last_phase
+                or d.phase is not phase or required != (phase, d.rune)):
+            return ()
+        self._pending = None
+        self._used.add(intent)
+        return (PreviewEvent(sample.seconds, phase.value, d.rune.value, intent,
+                             "verified recovery; hypothetical single F tap"),)
+
     def observe(self, sample: ShadowSample) -> tuple[PreviewEvent, ...]:
         now = sample.seconds
         if self._last_seconds is not None and now < self._last_seconds:

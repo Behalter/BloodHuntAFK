@@ -56,7 +56,7 @@ jobs:
             Write-Host $report
             Get-Content "$env:RUNNER_TEMP/wave-check-error.txt"
             if ($p.ExitCode -ne 0) { throw "Frozen wave-check failed: $($p.ExitCode)" }
-            if ($report -notmatch "19 recognition templates" -or $report -notmatch "12 recognition templates") { throw "Missing recognition check" }
+            if ($report -notmatch "19 recognition templates" -or $report -notmatch "12 recognition templates" -or $report -notmatch "3 ability recognition templates") { throw "Missing recognition check" }
             $updated = [IO.File]::ReadAllText($settings)
             if (-not $updated.StartsWith($legacy) -or $updated -notmatch "WAVE_CHRONO = False") { throw "Frozen settings migration failed" }
           } finally {
