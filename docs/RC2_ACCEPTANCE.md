@@ -18,3 +18,6 @@ Record pass/fail/not exercised for launch, settings persistence, window recognit
 
 ## Evidence and disposition
 Session diagnostic directory is under debug/wave_session_* in the installation. Relevant files are actions.csv and samples.csv. Record actual match and time, expected/observed behavior, manual interventions and termination reason. Relevant event names include stun_detected, stun_recovery_pending, stun_redetected, stun_recovered, interrupted, reconciled, acknowledged and input_disabled. These are observations, not proof of causation. Keep raw logs and recordings private; provide only relevant diagnostics when requested. Leave both issues open until acceptance. No formal release or main merge without owner approval.
+
+## Acceptance results to date
+- 2026-11-29: elevated Windows console wave-check PASS (owner-provided output); 3 ability, 19 wave and 12 Chrono references; exit code 0. Remaining observations not yet verified. Next: GUI launch and settings retention/persistence.

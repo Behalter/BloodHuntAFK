@@ -28,3 +28,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 ## 2026-11-29 — RC2 CI passed, owner acceptance pending
 - Windows CI run 46228172553, job 141237802088, exact tested commit 2303bcb0de86313d6c879204165acc85dffb5fc6: all 171 tests passed (0.413 s). Source/frozen recognition checks include 19 wave, 12 Chrono and 3 ability references; settings migration and both package integrity checks succeeded.
 - Elevated RC2 artifact 15296478506 (62,605,688 bytes, expires December 13 UTC); non-elevated artifact 15296453914. No published release. See RC2_ACCEPTANCE.md for supervised acceptance and rollback. Both issues remain open until owner validation.
+
+## 2026-11-29 — owner Windows acceptance stage 1
+- Owner supplied elevated RC2 console wave-check output: all 3 ability, 19 wave and 12 Chrono references loaded; exit code 0. Frozen runtime smoke check passed on owner PC. GUI launch, settings retention/persistence, safety controls and defect acceptance remain outstanding. Next stage: verify GUI launch and settings persistence.
