@@ -1,0 +1,14 @@
+# Development log
+
+Append dated entries with work completed, evidence, exact tested commit or artifact identity, test status, limitations and next action. Keep historical entries; add corrections explicitly. See PROJECT_STATE.md for the current checkpoint.
+
+## 2026-11-28 — RC1 baseline and BUG-001
+- Initial RC1 deployment: [46161274819](https://github.com/Behalter/BloodHuntAFK/actions/runs/46161274819); owner installed elevated Windows build and reported successful frozen wave-check and settings persistence. Focus-loss protection stopped accidental foreground change. No main merge or formal release.
+- Owner reported Chrono Rush rewards not collected and Kingpin stun requiring manual intervention. Issues #1 and #2 remain open.
+- Chrono correction d95a991ddbb3ccb3b35d3256d77d5bd37df97e98; [CI 46202528470](https://github.com/Behalter/BloodHuntAFK/actions/runs/46202528470) succeeded (121 tests reported passing). Elevated archive packaging checked; execution on owner PC pending.
+
+## 2026-11-28 — BUG-002 offline research
+- Feature branch HEAD confirmed identical to BUG-001 correction before research. Recovered private recording, prototype and template from Library. Reproduced narrow label test, then found missing stun events and a disabled-HUD/cooldown ambiguity. Investigated additional Q HUD evidence and separate comparison recording.
+- Prior session reported 24/24 synthetic standalone tests and 312 recorded-frame classifications; see PROJECT_STATE.md for numbers and limitations. No integrated runtime correction, full regression rerun or RC2 build.
+- Direct git network unavailable; connector access verified. Initial prototype text blob hash mismatch: not attached. Exact isolated checkpoint ZIP uploaded with matching Git blob SHA efed04167c2c6fa3105580fac1d967b91b0caa0a. Owner received separate broader research backup.
+- Owner requested permanent cross-chat continuity; agreed to repository checkpoints and incremental updates. This documentation/research checkpoint preserves work in progress without changing application code or publishing raw evidence. Next action: verify recovered isolated candidate and establish integrated validation plan from current source.

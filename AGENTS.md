@@ -1,0 +1,21 @@
+# BloodHuntAFK — development continuity instructions
+
+Read this file, [current project state](docs/PROJECT_STATE.md), and [development log](docs/DEVELOPMENT_LOG.md) before starting or resuming development. These are the current handoff; CLAUDE.md, BOT_NOTES.md, docs/WAVE_AWARE_PLAN.md and docs/VIDEO_ANALYSIS.md are supporting historical/architecture references, not authoritative current status. Check live source if documents disagree.
+
+## Workflow
+- Repository: Behalter/BloodHuntAFK. Active branch: feature/wave-aware-rune. Verify HEAD and inspect changes since the last tested commit before editing. Do not assume documentation commit HEAD was itself tested.
+- Project owner is the Windows acceptance tester. Assistant acts as technical lead, developer, architect, QA, release engineer and project manager. Routine repository inspection, development, regression tests, feature-branch commits, CI and issue updates have standing authorization from the owner. Do not merge main, tag or publish a formal release without explicit approval.
+- Execute approved tasks using available tools rather than repeatedly asking permission or describing intended work. Return control when a meaningful deliverable, genuine blocker, consequential decision outside authorization, or actual tool limitation is reached.
+- Preserve existing safety protections. No anti-cheat bypass, concealment, process injection or security circumvention. Do not launch or operate the actual game from development tooling; owner performs Windows acceptance.
+- Verify actual results. Distinguish reported historical evidence, independently executed checks, hypotheses, unintegrated experiments, committed code, CI and Windows acceptance. Never invent results or count an unexecuted test as passing.
+- No raw recordings, full screenshots, debug logs containing identifiers, credentials, personal paths or private data in Git. Public-safe synthetic fixtures, small cropped references and sanitized summaries only. The repository is public.
+
+## Durable checkpoint protocol
+1. At session start, read these three documents, inspect current HEAD, issues, relevant source and latest CI. Reconcile discrepancies.
+2. Before substantial changes, record the next work unit and baseline in PROJECT_STATE.md. During development preserve reproducible work in small commits or clearly labeled non-runtime research checkpoints; never silently leave the only copy in a chat or temporary execution environment.
+3. At every meaningful milestone (including failed experiments, test runs, blockers and outstanding CI), update PROJECT_STATE.md with current status, exact tested SHA, evidence, limitations, artifact locations and the first actionable next step. Append a dated entry to DEVELOPMENT_LOG.md. Keep the state file concise and roll history into the log. Commit checkpoint updates alongside associated code when practical.
+4. Verify the branch ref and read back the files after each checkpoint commit. Report what is actually committed versus local only. For CI, save run ID, tested SHA and status; do not claim completion while pending. A docs-only checkpoint is not evidence of new runtime testing.
+5. Before returning control to the owner, persist the latest recoverable milestone. If tools prevent a commit, explicitly report the gap and provide a recoverable local artifact if available. Resume from the last durable checkpoint after any interruption.
+
+## Restart prompt
+Continue BloodHuntAFK development in Behalter/BloodHuntAFK on feature/wave-aware-rune. Read AGENTS.md, docs/PROJECT_STATE.md and docs/DEVELOPMENT_LOG.md, verify HEAD, then resume the next action. Update the checkpoint as work progresses.
