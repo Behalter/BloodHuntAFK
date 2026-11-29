@@ -27,3 +27,5 @@ Session diagnostic directory is under debug/wave_session_* in the installation. 
 - Stage 3A: Owner Check Screen output confirmed foreground title Marvel Rivals, class UnrealWindow, 16x9 at 1920x1080. At threshold 0.80 all five scores were negative: replay .26, skip .33, LShift .28, portrait .31, storage .10. Captured check.png not yet reviewed; correctness of negative classifications and active safety controls remain unverified.
 
 - Owner-provided 1920x1080 Check Screen capture reviewed: Blood Hunt lobby; none of the five target templates is present. All five negative classifications are appropriate. Stage 3A passed for foreground detection and negative recognition only. Positive recognition and active safety control behavior are not yet verified.
+
+- Stage 3B attempt: owner Check Screen capture was Thor hero selection with 8 seconds remaining, not an in-match HUD. Scores replay .13, skip .32, LShift .31, portrait .33, storage .12; all five correctly rejected at .80. Positive in-match recognition remains unverified. No threshold or source changes.

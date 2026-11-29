@@ -40,3 +40,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-11-29 — stage 3A screenshot review
 - Owner-provided 1920x1080 Check Screen capture reviewed: Blood Hunt lobby; none of the five target templates is present. All five negative classifications are appropriate. Stage 3A passed for foreground detection and negative recognition only. Positive recognition and active safety control behavior are not yet verified. No screenshot committed; no runtime or settings change.
+
+## 2026-11-29 — stage 3B capture review
+- Stage 3B attempt: owner Check Screen capture was Thor hero selection with 8 seconds remaining, not an in-match HUD. Scores replay .13, skip .32, LShift .31, portrait .33, storage .12; all five correctly rejected at .80. Positive in-match recognition remains unverified. No threshold or source changes.
