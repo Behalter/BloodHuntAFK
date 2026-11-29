@@ -25,3 +25,5 @@ Session diagnostic directory is under debug/wave_session_* in the installation. 
 - Stage 2: PASS on owner-provided GUI screenshots following requested reopening. Expected primary settings displayed and game window detected at 1920x1080; no gameplay or active safety control behavior demonstrated. Next: Check Screen while stopped.
 
 - Stage 3A: Owner Check Screen output confirmed foreground title Marvel Rivals, class UnrealWindow, 16x9 at 1920x1080. At threshold 0.80 all five scores were negative: replay .26, skip .33, LShift .28, portrait .31, storage .10. Captured check.png not yet reviewed; correctness of negative classifications and active safety controls remain unverified.
+
+- Owner-provided 1920x1080 Check Screen capture reviewed: Blood Hunt lobby; none of the five target templates is present. All five negative classifications are appropriate. Stage 3A passed for foreground detection and negative recognition only. Positive recognition and active safety control behavior are not yet verified.
