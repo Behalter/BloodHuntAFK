@@ -34,3 +34,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-11-29 — owner Windows acceptance stage 2
 - Owner supplied requested GUI screenshots following reopening: GUI launch, retained primary settings and saved environment confirmation, 16x9 profile, 1920x1080 game window detected, stopped status. Stage 2 accepted on owner evidence. Screenshots not committed. Next: read-only screen recognition review while stopped. No runtime changes.
+
+## 2026-11-29 — owner Windows acceptance stage 3A
+- Owner Check Screen output confirmed foreground title Marvel Rivals, class UnrealWindow, 16x9 at 1920x1080. At threshold 0.80 all five scores were negative: replay .26, skip .33, LShift .28, portrait .31, storage .10. Captured check.png not yet reviewed; correctness of negative classifications and active safety controls remain unverified.

@@ -23,3 +23,5 @@ Session diagnostic directory is under debug/wave_session_* in the installation. 
 - 2026-11-29: elevated Windows console wave-check PASS (owner-provided output); 3 ability, 19 wave and 12 Chrono references; exit code 0. Remaining observations not yet verified. Next: GUI launch and settings retention/persistence.
 
 - Stage 2: PASS on owner-provided GUI screenshots following requested reopening. Expected primary settings displayed and game window detected at 1920x1080; no gameplay or active safety control behavior demonstrated. Next: Check Screen while stopped.
+
+- Stage 3A: Owner Check Screen output confirmed foreground title Marvel Rivals, class UnrealWindow, 16x9 at 1920x1080. At threshold 0.80 all five scores were negative: replay .26, skip .33, LShift .28, portrait .31, storage .10. Captured check.png not yet reviewed; correctness of negative classifications and active safety controls remain unverified.
