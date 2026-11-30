@@ -1,0 +1,293 @@
+diff --git a/bloodhunt/wave_runtime.py b/bloodhunt/wave_runtime.py
+index 068f9b3..17d63c6 100644
+--- a/bloodhunt/wave_runtime.py
++++ b/bloodhunt/wave_runtime.py
+@@ -40,6 +40,7 @@ def run(profile, refit, keys, status, start_delay):
+     from scripts.stun_runtime_policy import accounted, deferred_matches, resolve_pending
+     from scripts.detector_trace import DetectorTrace
+     from scripts.storage_trace import StorageObserver
++    from scripts.pending_reconciliation import classify_pending_after_pause
+ 
+     if settings.PAUSE_KEY in {0x46, 0x20} or settings.QUIT_KEY in {0x46, 0x20} or settings.PAUSE_KEY == settings.QUIT_KEY:
+         fail("Pause and Stop must be distinct from F and Space.")
+@@ -186,10 +187,11 @@ def run(profile, refit, keys, status, start_delay):
+     victory_streak = 0
+     victory_observed = False
+     attempts = acknowledged = interrupted = 0
++    retired = 0   # pending taps whose phase ended during a pause; outcome indeterminate
+     confirmed_cancels = 0
+     terminal_interruption = False
+     last_nav_report = -100.
+-    total_attempts = total_acknowledged = total_interrupted = 0
++    total_attempts = total_acknowledged = total_interrupted = total_retired = 0
+     match = 1
+     completed = 0
+     waiting_next = False
+@@ -545,7 +547,7 @@ def run(profile, refit, keys, status, start_delay):
+                         uncertain_since = closeout_since = closeout_previous = None
+                         summary_streak = victory_streak = 0
+                         victory_observed = False
+-                        attempts = acknowledged = interrupted = skip_count = nav_streak = 0
++                        attempts = acknowledged = interrupted = skip_count = nav_streak = retired = 0
+                         retry_budget = RecoveryRetryBudget()
+                         deferred_intent = None
+                         confirmed_cancels = 0
+@@ -709,7 +711,8 @@ def run(profile, refit, keys, status, start_delay):
+                             outcome = "STOPPED: storage full; smelting disabled or already attempted."
+                             break
+                         if (not summary_verified or (interrupted > 0 and acknowledged == 0)
+-                                or not accounted(attempts, acknowledged, interrupted, terminal=terminal_interruption)):
++                                or not accounted(attempts, acknowledged, interrupted, terminal=terminal_interruption,
++                                                 retired=retired)):
+                             outcome = "STOPPED: storage warning without verified match closeout."
+                             break
+                         if storage_streak >= 2:
+@@ -747,8 +750,9 @@ def run(profile, refit, keys, status, start_delay):
+                     # Replay requires BOTH the independent summary classifier and
+                     # the original active yellow button.
+                     if summary_streak >= 2 and victory_observed and replay_hit:
+-                        all_accounted = acknowledged > 0 and accounted(attempts, acknowledged, interrupted, require_attempt=True)
+-                        final_interrupted = terminal_interruption and attempts == acknowledged + interrupted + 1
++                        all_accounted = acknowledged > 0 and accounted(attempts, acknowledged, interrupted, require_attempt=True,
++                                                                       retired=retired)
++                        final_interrupted = terminal_interruption and attempts == acknowledged + interrupted + retired + 1
+                         if not (all_accounted or final_interrupted):
+                             outcome = "STOPPED: victory observed but nonterminal Rune attempt unacknowledged."
+                             break
+@@ -872,11 +876,26 @@ def run(profile, refit, keys, status, start_delay):
+                             else:
+                                 outcome = "STOPPED: unresolved stun recovery."
+                                 break
+-                        elif pending_reconciled(row.screen, row.visible_rune, phase, expected):
+-                            reconciled = True
+                         else:
+-                            outcome = "STOPPED: pre-pause Rune tap unresolved; no automatic retry."
+-                            break
++                            disposition = classify_pending_after_pause(
++                                origin=recovery_origin, pending_phase=phase, expected=expected,
++                                phase=row.screen, rune=row.visible_rune,
++                                ability_state=ability.state if ability is not None else None,
++                                retired_this_match=retired)
++                            if disposition.status == "reconciled":
++                                reconciled = True
++                            elif disposition.status == "obsolete":
++                                # The tap's own phase ended while paused. Its outcome stays
++                                # indeterminate: not acknowledged, not interrupted, no retry.
++                                retired += 1
++                                total_retired += 1
++                                status.stats["Rune taps retired"] += 1
++                                log(intent, "retired",
++                                    f"phase ended during pause: pending {phase}, now {row.screen}/{row.visible_rune}; "
++                                    "outcome indeterminate; not counted as acknowledged or interrupted")
++                            else:
++                                outcome = "STOPPED: pre-pause Rune tap unresolved; no automatic retry."
++                                break
+                         if reconciled:
+                             acknowledged += 1
+                             total_acknowledged += 1
+@@ -1019,4 +1038,4 @@ def run(profile, refit, keys, status, start_delay):
+         screen.sct.close()
+         status.state, status.next_f = "stopped", None
+         app_log(outcome)
+-        app_log(f"Matches completed: {completed}; Rune attempts: {total_attempts}; acknowledged: {total_acknowledged}; interrupted: {total_interrupted}; reports: {args.output}")
++        app_log(f"Matches completed: {completed}; Rune attempts: {total_attempts}; acknowledged: {total_acknowledged}; interrupted: {total_interrupted}; retired: {total_retired}; reports: {args.output}")
+diff --git a/scripts/stun_runtime_policy.py b/scripts/stun_runtime_policy.py
+index 1ebfe83..95f27e7 100644
+--- a/scripts/stun_runtime_policy.py
++++ b/scripts/stun_runtime_policy.py
+@@ -30,15 +30,16 @@ def resolve_pending(phase, rune, pending, budget, confirmed_phase, *, paused=Fal
+     return Resolution("interrupted")
+ 
+ 
+-def accounted(attempts, acknowledged, interrupted, *, terminal=False, require_attempt=False):
++def accounted(attempts, acknowledged, interrupted, *, terminal=False, require_attempt=False, retired=0):
+     """Require all attempts accounted for; preserve the one final exception.
+ 
+     This is an accounting check only. Victory and final summary must still
+     be independently recognized; it does not authorize navigation.
+     """
+-    if min(attempts, acknowledged, interrupted) < 0 or (require_attempt and attempts == 0):
++    if min(attempts, acknowledged, interrupted, retired) < 0 or (require_attempt and attempts == 0):
+         return False
+-    outstanding = attempts - acknowledged - interrupted
++    # A retired tap (phase ended during a pause) is explicitly accounted as indeterminate.
++    outstanding = attempts - acknowledged - interrupted - retired
+     return outstanding == 0 or (terminal and outstanding == 1)
+ 
+ 
+diff --git a/tests/test_pause_obsolete_pending.py b/tests/test_pause_obsolete_pending.py
+new file mode 100644
+index 0000000..46c23fd
+--- /dev/null
++++ b/tests/test_pause_obsolete_pending.py
+@@ -0,0 +1,105 @@
++"""BUG-003 proposed behavior: retiring an obsolete pending tap after a pause.
++
++Part of the review patch only (docs/proposals/bug003/); not applied to the feature branch.
++Mocked integration testing on the development machine; not Windows acceptance.
++"""
++import unittest
++from unittest.mock import patch
++
++try:
++    from tests.test_stun_runtime_integration import (
++        ARM, ACTIVE, READY, UNK, BLOCK, RuntimeFixture, frame, prep)
++except ImportError:
++    from test_stun_runtime_integration import (
++        ARM, ACTIVE, READY, UNK, BLOCK, RuntimeFixture, frame, prep)
++
++from bloodhunt.wave_state import Phase, Rune
++from scripts import stun_runtime_policy
++
++PA, PC = prep(Rune.ACTIVE), prep(Rune.COOLDOWN)
++CANCEL_BASE = ARM + [ACTIVE] * 3 + [PA] * 3       # cancel tap at frame 9; pause after frame 10
++END = frame(Phase.MATCH_ENDING)
++SUMMARY = frame(Phase.POST_MATCH, screen="final_summary", markers=("victory_header", "summary"))
++MATCH_FOUND = frame(Phase.UNKNOWN, screen="match_found")
++UNRESOLVED = "STOPPED: pre-pause Rune tap unresolved; no automatic retry."
++
++
++def run(frames, **kw):
++    return RuntimeFixture(frames, trace=False, **kw).run()
++
++
++def intents(f, status):
++    return [r["intent"] for r in f.events if r["status"] == status]
++
++
++class RetireObsoleteTapTests(unittest.TestCase):
++    def test_pending_cancel_retired_when_wave_started_during_pause(self):
++        f = run(CANCEL_BASE + [READY] * 10, pause_after=10)
++        self.assertEqual(intents(f, "retired"), ["cancel"])
++        self.assertEqual(f.count("acknowledged", "cancel"), 0)    # not claimed as delivered
++        self.assertEqual(f.count("interrupted"), 0)               # not claimed as blocked
++        self.assertEqual(intents(f, "attempt").count("cancel"), 1)  # the old tap is never retried
++        self.assertNotIn("STOPPED", f.termination())
++
++    def test_next_action_comes_from_fresh_observation_not_the_old_tap(self):
++        f = run(CANCEL_BASE + [READY] * 10, pause_after=10)
++        self.assertEqual(intents(f, "attempt"), ["activate", "cancel", "activate"])
++
++    def test_pending_activate_retired_into_preparation_cooldown_sends_nothing(self):
++        f = run(ARM + [READY] + [PC] * 8, pause_after=5)
++        self.assertEqual(intents(f, "retired"), ["activate"])
++        self.assertEqual(f.presses, [(4, "f")])
++        self.assertEqual((f.count("acknowledged"), f.count("interrupted")), (0, 0))
++        self.assertIn("operator stop", f.termination())
++
++    def test_pending_activate_retired_into_preparation_active_cancels_from_fresh_state(self):
++        f = run(ARM + [READY] + [PA] * 12, pause_after=5)
++        self.assertEqual(intents(f, "retired"), ["activate"])
++        self.assertEqual(intents(f, "attempt"), ["activate", "cancel"])   # no repeat activation
++
++    def test_stun_at_resume_still_stops(self):
++        f = run(ARM + [READY] + [prep(Rune.COOLDOWN, BLOCK.ability)] * 3 + [PC] * 6, pause_after=5)
++        self.assertEqual(f.termination(), UNRESOLVED)
++        self.assertEqual(f.count("retired"), 0)
++
++    def test_same_phase_unexpected_state_still_stops(self):
++        f = run(ARM + [READY] * 10, pause_after=5)
++        self.assertEqual(f.termination(), UNRESOLVED)
++        self.assertEqual(f.count("retired"), 0)
++
++    def test_unreliable_observations_after_resume_still_time_out(self):
++        f = run(CANCEL_BASE + [UNK] * 80, pause_after=10)
++        self.assertEqual(f.termination(), "STOPPED: resume state not verified within 30 seconds.")
++        self.assertEqual(f.count("retired"), 0)
++
++
++class AccountingTests(unittest.TestCase):
++    FRAMES = CANCEL_BASE + [ACTIVE] * 6 + [END, END, SUMMARY, SUMMARY, SUMMARY, MATCH_FOUND]
++
++    def test_closeout_and_replay_proceed_with_a_retired_tap_accounted(self):
++        f = run(self.FRAMES, pause_after=10, replay=True)
++        self.assertEqual(intents(f, "retired"), ["cancel"])
++        self.assertEqual(f.count("match_complete"), 1)
++        self.assertEqual(f.count("acknowledged", "replay"), 1)
++        self.assertEqual(f.count("acknowledged", "activate"), 1)   # only the real acknowledgement counts
++        self.assertNotIn("unacknowledged", f.termination())
++
++    def test_without_the_retired_accounting_replay_is_refused(self):
++        """Negative control: the accounting change is what lets this proceed."""
++        real = stun_runtime_policy.accounted
++        with patch.object(stun_runtime_policy, "accounted",
++                          lambda *a, **k: real(*a, **{x: y for x, y in k.items() if x != "retired"})):
++            f = run(self.FRAMES, pause_after=10, replay=True)
++        self.assertIn("nonterminal Rune attempt unacknowledged", f.termination())
++        self.assertEqual(f.count("match_complete"), 0)
++
++    def test_accounted_helper(self):
++        acc = stun_runtime_policy.accounted
++        self.assertTrue(acc(2, 1, 0, retired=1))
++        self.assertFalse(acc(2, 1, 0))                 # default behavior unchanged
++        self.assertFalse(acc(3, 1, 0, retired=1))      # still one outstanding
++        self.assertFalse(acc(2, 1, 0, retired=-1))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_pause_resume_matrix.py b/tests/test_pause_resume_matrix.py
+index 4766286..8cad7aa 100644
+--- a/tests/test_pause_resume_matrix.py
++++ b/tests/test_pause_resume_matrix.py
+@@ -77,10 +77,11 @@ class PendingActivationTests(unittest.TestCase):
+         self.assertEqual((f.count("acknowledged"), f.count("interrupted")), (0, 0))
+         self.assertEqual(f.count("unacknowledged", "activate"), 1)
+ 
+-    def test_phase_changed_during_pause_is_protective_stop_today(self):
+-        """BUG-003 current behavior: a moved-on phase cannot reconcile the old tap."""
++    def test_phase_changed_during_pause_retires_the_tap(self):
++        """BUG-003 proposal: a moved-on phase retires the old tap as indeterminate."""
+         f = run(ARM + [READY] + [PREP_READY] * 10, pause_after=5)
+-        self.assertEqual(f.termination(), UNRESOLVED)
++        self.assertEqual(f.count("retired", "activate"), 1)
++        self.assertNotIn("STOPPED", f.termination())
+         self.assertEqual(f.presses, [(ACTIVATE_TAP_AT, "f")])
+         self.assertEqual((f.count("acknowledged"), f.count("interrupted")), (0, 0))
+ 
+@@ -104,13 +105,14 @@ class PendingCancelTests(unittest.TestCase):
+         self.assertEqual(f.presses, [(ACTIVATE_TAP_AT, "f"), (CANCEL_TAP_AT, "f")])
+         self.assertEqual(f.count("unacknowledged", "cancel"), 1)
+ 
+-    def test_phase_changed_during_pause_is_protective_stop_today(self):
++    def test_phase_changed_during_pause_retires_the_tap(self):
+         """The reported RC2 BUG-003 shape: cancel tap, pause, resume into a later phase."""
+         f = run(self.base + [READY] * 8, pause_after=CANCEL_TAP_AT + 1)
+-        self.assertEqual(f.termination(), UNRESOLVED)
+-        self.assertEqual(f.presses, [(ACTIVATE_TAP_AT, "f"), (CANCEL_TAP_AT, "f")])
++        self.assertEqual(f.count("retired", "cancel"), 1)
++        self.assertNotIn("STOPPED", f.termination())
+         self.assertEqual(f.count("reconciled"), 0)
+         self.assertEqual(f.count("interrupted"), 0)    # an unknown outcome is not relabelled
++        self.assertEqual(sum(1 for r in f.events if r["intent"] == "cancel" and r["status"] == "attempt"), 1)
+ 
+ 
+ class UnreliableResumeObservationTests(unittest.TestCase):
+diff --git a/tests/test_pending_reconciliation.py b/tests/test_pending_reconciliation.py
+index 5ebdb0b..8b6fd56 100644
+--- a/tests/test_pending_reconciliation.py
++++ b/tests/test_pending_reconciliation.py
+@@ -1,7 +1,6 @@
+ """BUG-003 proposal: pending-tap disposition after a pause. Pure logic; nothing is wired in."""
+ import itertools
+ import unittest
+-from pathlib import Path
+ 
+ from scripts.pause_recovery import pending_reconciled
+ from scripts.pending_reconciliation import classify_pending_after_pause as classify
+@@ -80,15 +79,5 @@ class ExhaustiveTests(unittest.TestCase):
+         self.assertEqual(obsolete, 2 * 3)    # 2 intents x 3 Rune states, pause origin, clear, none retired
+ 
+ 
+-class StaysUnwiredTests(unittest.TestCase):
+-    """Proposal only until approved. The runtime patch removes this test deliberately."""
+-
+-    def test_runtime_does_not_import_the_proposal(self):
+-        root = Path(__file__).resolve().parents[1]
+-        for path in list((root / "bloodhunt").glob("*.py")) + list((root / "scripts").glob("*.py")):
+-            if path.name != "pending_reconciliation.py":
+-                self.assertNotIn("pending_reconciliation", path.read_text(encoding="utf-8"), path.name)
+-
+-
+ if __name__ == "__main__":
+     unittest.main()
