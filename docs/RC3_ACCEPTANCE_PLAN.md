@@ -25,7 +25,7 @@ No behavior change is proposed yet. The synthetic matrix (tests/test_pause_resum
 
 Phase 2 observation is in the build: a guarded storage routine writes `storage_trace.csv` beside the other private session files. Acceptance:
 1. Produced when a storage routine runs; absent otherwise. At most a few rows per routine, numbers only.
-2. No behavior change: the routine's steps, clicks and waits look as in RC2, and `sequence_done` arrives within about 0.1 s of where it otherwise would. The summary row's `first_suspect_no_effect` names the first step that should have changed the screen but barely did, if any.
+2. No behavior change: the routine's steps, clicks and waits look as in RC2. Two known, small timing effects are part of the check and must stay small: the baseline thumbnail adds about 1 ms before the first click, and the final START step is looked at after its click, so `sequence_done` arrives about 25 ms later than it otherwise would (capture about 16.5 ms, classification about 7 ms, thumbnail about 1.2 ms on the development machine). Accept up to about 0.1 s; anything larger, or any change to the click timing of the earlier steps, is a defect. The summary row's `first_suspect_no_effect` names the first step that should have changed the screen but barely did, if any.
 3. Return the file privately. It narrows where a failure happened; it does not verify the smelt. The rewards-screen crop and the other items in docs/research/bug004_postcondition_design.md section 6 are still needed.
 No gating, retries or changed smelting actions are included.
 
