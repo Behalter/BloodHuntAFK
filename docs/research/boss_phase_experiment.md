@@ -1,6 +1,6 @@
 # BUG-002 — Boss-phase recognition experiment
 
-Status: **offline experiment and unwired prototype. Nothing here is in the production runtime.** Evidence label: offline recognition testing on the development machine against two private recordings (aggregates only are recorded). Not Windows acceptance.
+Status: **offline experiment and prototype.** Superseded for integration purposes by docs/research/boss_phase_guard.md, which adds the combat-specific guard PM required (the Phase word alone is present during preparation) and integrates the guarded path behind the default-off setting WAVE_BOSS_PHASE. The text-only candidate described below is not integrated. Evidence label: offline recognition testing on the development machine against two private recordings (aggregates only are recorded). Not Windows acceptance.
 
 Code: `scripts/boss_phase_candidate.py` (prototype), `tests/test_boss_phase_candidate.py` (18 synthetic tests), `docs/research/boss_phase_experiment.py` (reproduces every number below from the recordings and the two timeline CSVs).
 
