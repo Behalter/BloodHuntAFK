@@ -1,6 +1,6 @@
 # RC3 finding A: pending cancel aborted by the blessing-shop overlay
 
-Status: **investigation and proposal. No runtime change.** The frozen RC3 candidate (source `51965f6`) is untouched; this commit adds tests and documents only.
+Status: **P0 (diagnostics only) approved by PM and implemented after the RC3 freeze; P1 is not implemented and an overlay still aborts while an acknowledgement is unresolved.** The frozen RC3 candidate (source `51965f6`, artifact ids in PROJECT_STATE) does NOT contain P0. Real-session results are in docs/research/rc3_session_findings.md; section 1 below describes the situation before those sessions were available.
 
 Evidence labels: **source** (code read), **dev-test** (mocked runtime on the development machine), **reported** (the timeline in the PM handoff), **unavailable** (private RC3 session folders, which have not reached the development machine; nothing below was reproduced from them).
 
