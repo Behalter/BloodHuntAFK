@@ -118,11 +118,15 @@ class PostMatchSequenceTests(unittest.TestCase):
         self.assertLess(space, latched)
         self.assertEqual(round(latched - space, 2), .5)                   # latch completes one sample after SPACE
 
-    def test_a_single_sighting_cannot_latch_and_leaves_no_log_row(self):
-        """If SPACE removes the card after one sample the reward is missed silently."""
+    def test_a_single_sighting_cannot_latch_and_is_now_recorded_only_in_the_match_summary(self):
+        """If SPACE removes the card after one sample the reward is still missed (behavior unchanged), but D1 now
+        records it: no available/begin row, exactly one match_summary saying the card was seen once."""
         f = run([RES(), RES(CARD), RES(skip=False), RES(skip=False), RES(skip=False), SUMM, SUMM, SUMM, MATCH_FOUND])
         self.assertIsNone(t_of(f, intent="chrono", status="available"))
-        self.assertEqual([r for r in f.events if r["intent"] == "chrono" or "chrono" in r["details"].lower()], [])
+        rows = [r for r in f.events if r["intent"] == "chrono"]
+        self.assertEqual([r["status"] for r in rows], ["match_summary"])
+        self.assertIn("evidence=claimable_seen_once", rows[0]["details"])
+        self.assertIn("outcome=not_latched", rows[0]["details"])
         self.assertEqual(f.count("attempt", "replay"), 1)                 # the bot replays and the card is gone
         self.assertEqual(f.count("match_complete"), 1)
 
@@ -156,10 +160,10 @@ class EligibleScreenTests(unittest.TestCase):
 
 
 class LeavingTheScreenTests(unittest.TestCase):
-    def test_replay_without_a_latch_leaves_the_card_behind_with_no_chrono_trace(self):
+    def test_replay_without_a_latch_leaves_the_card_behind_and_only_the_summary_row_says_so(self):
         f = run([RES(), PROG(), RES(), SUMM, SUMM, SUMM, MATCH_FOUND])
         self.assertEqual(f.count("attempt", "replay"), 1)
-        self.assertEqual([r for r in f.events if r["intent"] == "chrono"], [])
+        self.assertEqual([r["status"] for r in f.events if r["intent"] == "chrono"], ["match_summary"])
 
     def test_space_is_bounded_and_spaced(self):
         f = run([RES()] * 40 + [SUMM, SUMM, SUMM])

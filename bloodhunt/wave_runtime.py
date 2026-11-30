@@ -42,6 +42,7 @@ def run(profile, refit, keys, status, start_delay):
     from scripts.ack_diagnostics import (LEGACY_ABORT, LEGACY_CONTRADICTORY, LEGACY_NEW_PROPOSAL,
                                          abort_causes, describe as describe_abort)
     from scripts.storage_trace import StorageObserver
+    from scripts.chrono_diagnostics import ChronoMatchDiagnostics
 
     if settings.PAUSE_KEY in {0x46, 0x20} or settings.QUIT_KEY in {0x46, 0x20} or settings.PAUSE_KEY == settings.QUIT_KEY:
         fail("Pause and Stop must be distinct from F and Space.")
@@ -219,6 +220,7 @@ def run(profile, refit, keys, status, start_delay):
     launch_intent = "replay"
     chrono_latch = RewardLatch()
     chrono_flow = None
+    chrono_diag = ChronoMatchDiagnostics(match) if chrono is not None else None   # D1/D2: observation only
     outcome = "STOPPED: MAX_HOURS reached."
     trace = storage_observer = boss_cue = None
     try:
@@ -250,6 +252,13 @@ def run(profile, refit, keys, status, start_delay):
                 app_log(f"{now:7.2f}s M{match} {status:<14} {intent} {details}")
                 if trace is not None:
                     trace.note(status, now, details)
+
+            def chrono_summarize(ended_by, reason=""):
+                """D1: exactly one per-match Chrono summary row; observation only."""
+                if chrono_diag is None or chrono_diag.emitted:
+                    return
+                chrono_diag.emitted = True
+                log("chrono", "match_summary", chrono_diag.summary(ended_by, reason))
 
             while not time_limit():
                 tick = time.monotonic()
@@ -412,6 +421,7 @@ def run(profile, refit, keys, status, start_delay):
                     # preserve the original smelt path. The reward stays unclaimed.
                     if storage_hit and chrono_flow.stage == "summary":
                         log("chrono", "deferred", "storage warning before departure; original smelt path")
+                        chrono_diag.note_deferred(now)
                         chrono_flow = None
                         chrono_latch = RewardLatch()
                         # Fall through to the existing closeout storage handling.
@@ -433,6 +443,7 @@ def run(profile, refit, keys, status, start_delay):
                             break
                         if chrono_flow.claim_verified and not was_verified:
                             status.stats["chrono claims"] += 1
+                            chrono_diag.note_claim_verified(now)
                             log("claim_tokens", "acknowledged", "reward confirmation and zero balance observed")
                         if intent:
                             log(intent, "attempt", f"Chrono Rush; stage={chrono_flow.stage}")
@@ -456,6 +467,7 @@ def run(profile, refit, keys, status, start_delay):
                                 status.stats["victories"] += 1
                                 log("", "match_complete", "verified victory; Chrono Rush detour")
                         if chrono_flow.stage == "done":
+                            chrono_summarize("chrono_flow_done")
                             log("chrono_start", "acknowledged", row.screen)
                             chrono_flow = None
                             launch_intent = "chrono_start"
@@ -553,7 +565,9 @@ def run(profile, refit, keys, status, start_delay):
                         replay_seen and hero_verified and row.screen == "preparation"
                         and row.visible_rune == "ready") else 0
                     if prep_streak >= 2:
+                        chrono_summarize("next_match")
                         match += 1
+                        chrono_diag = ChronoMatchDiagnostics(match) if chrono is not None else None
                         waiting_next = False
                         armed = True
                         monitor = ShadowMonitor(None, detector=lambda d, _: d)
@@ -698,13 +712,20 @@ def run(profile, refit, keys, status, start_delay):
                     if victory_streak >= 2 and not victory_observed:
                         victory_observed = True
                         log("", "victory_seen", "two consecutive positive victory observations")
+                    if chrono is not None:
+                        chrono_obs = None
+                        eligible_card = False
                     if chrono is not None and not chrono_latch.available:
                         eligible_card = (row.screen in {"progression", "results"}
                                          and "victory_header" in p.markers
                                          and d.phase not in {Phase.PREPARATION, Phase.COMBAT})
-                        card = chrono.classify(frame).card if eligible_card else "absent"
+                        chrono_obs = chrono.classify(frame) if eligible_card else None
+                        card = chrono_obs.card if chrono_obs is not None else "absent"
                         if chrono_latch.observe(card, eligible_card):
                             log("chrono", "available", "two positive reward-card observations")
+                            chrono_diag.note_latched(now)
+                    if chrono is not None:
+                        chrono_diag.tick(now, eligible_card, chrono_obs, chrono_latch.streak, chrono_latch.available)
                     summary_frame = (row.screen == "final_summary"
                                      and "victory_header" in p.markers
                                      and "summary" in p.markers)
@@ -732,6 +753,7 @@ def run(profile, refit, keys, status, start_delay):
                         if storage_streak >= 2:
                             if chrono_latch.available:
                                 log("chrono", "deferred", "storage warning; original smelt path")
+                                chrono_diag.note_deferred(now)
                             if not guarded_smelt():
                                 outcome = "STOPPED: smelting interrupted or unavailable; inspect gear screen."
                                 break
@@ -772,6 +794,7 @@ def run(profile, refit, keys, status, start_delay):
                         if chrono is not None and chrono_latch.available:
                             chrono_flow = ChronoFlow(tick)
                             log("chrono", "begin", "verified summary; exclusive collection sequence")
+                            chrono_diag.note_begin(now)
                             if not wait(max(0, 0.5 - (time.monotonic() - tick))):
                                 outcome = "ABORTED: operator stop."
                                 break
@@ -788,6 +811,7 @@ def run(profile, refit, keys, status, start_delay):
                         log("", "match_complete",
                             "victory and final summary confirmed; final Rune unacknowledged"
                             if final_interrupted else "victory and final summary confirmed")
+                        chrono_summarize("replay")
                         log("replay", "attempt", f"original template score={score:.3f}")
                         status.stats["click_one_more_round"] += 1
                         replay_clicks = 1
@@ -819,7 +843,10 @@ def run(profile, refit, keys, status, start_delay):
                                 continue
                             outcome = "ABORTED: SPACE preflight failed."
                             break
-                        log("space", "attempt", f"original SPACE template score={skip_hit[1]:.3f}")
+                        if chrono_diag is not None:
+                            chrono_diag.note_space(now)
+                        log("space", "attempt", f"original SPACE template score={skip_hit[1]:.3f}"
+                            + (" " + chrono_diag.space_text() if chrono_diag is not None else " [chrono=off]"))
                         if not safe_input():
                             if keys.paused and not keys.quit:
                                 continue
@@ -1034,6 +1061,7 @@ def run(profile, refit, keys, status, start_delay):
                 age = time.monotonic() - observed_at
                 if age <= 5:
                     log("", "focus_diagnostic", f"{details}; observation_age={age:.2f}s")
+            chrono_summarize("session_end", outcome)
             log("", "terminated", outcome)
     except KeyboardInterrupt:
         outcome = "ABORTED: Ctrl+C."
