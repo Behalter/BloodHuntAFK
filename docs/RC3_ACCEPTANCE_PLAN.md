@@ -1,38 +1,66 @@
-# RC3 gaming-PC acceptance plan (draft, 2026-11-30)
+# RC3 gaming-PC acceptance checklist (revised 2026-11-30)
 
-Draft for PM review. RC3 does not exist yet. Only the owner can run these checks on the gaming PC. Each result must be recorded with its environment label (see AGENTS.md): development-machine test, GitHub Actions run, or gaming-PC acceptance. Tests elsewhere never close an issue.
+Only the owner can run these checks on the gaming PC. Label every result with its environment (see AGENTS.md): development-machine test, GitHub Actions run, or gaming-PC acceptance. Tests elsewhere never close an issue. Chrono Rush live windows are Fridays through Sundays; the next is 2026-12-04 to 2026-12-06.
 
-## A. Detector trace (BUG-002 diagnostics)
+## 0. What RC3 contains
 
-The trace is observation only. Acceptance must check both that it works and that it changed nothing.
+- The established Chrono Rush recognition correction (unchanged).
+- BUG-002 detector diagnostics (`detector_trace.csv`), observation only.
+- BUG-004 storage routine diagnostics (`storage_trace.csv`), observation only: no success gating, no retries, no changed smelting actions.
+- The experimental guarded boss-phase recognition path, **disabled by default** (`WAVE_BOSS_PHASE`; see docs/RC3_SETTINGS.md).
 
-1. **Produced when it should be.** In a session with a Kingpin encounter, `detector_trace.csv` appears beside `samples.csv` and `actions.csv` in the private session folder, with a row tagged `unknown_run` or `stun_detected`. A session with no trigger creates no file.
-2. **Bounded.** The file stays under about 600 KB and 2,000 rows. No images are written anywhere by the trace.
-3. **No behavior change.** The session's decisions match what the same frames would have produced without it: no new aborts, no new `STOPPED`/`ABORTED` reasons, and action acknowledgements behave as in RC2 for the same situation. (The mocked equivalence test proves this offline; this step checks it live.)
-4. **Complete runtime overhead, not only file writing.** The trace has three costs: the extra F-icon colour classification run on every recorded frame, the row build and ring append, and CSV writing while a capture window is open. Development-machine measurements put the complete idle cost at roughly 40 to 320 microseconds per frame (0.2 to 0.8 percent of the recognition work, under 0.07 percent of the 0.5 s tick) across quiet and loaded runs. The gaming-PC check is cadence, which `samples.csv` already records: compare the interval between consecutive `seconds` values with the RC2 sessions (median 0.500 s, maximum 0.504 s in both). Acceptance: median interval 0.500 s, no interval above 0.6 s, and no `observation gap` abort.
-5. **Read-only.** The F-icon classification reads the frame and writes nothing; this is proven offline by tests and needs no live check beyond item 3.
-6. **Return the file privately** so the missing scores (route flags, F-icon coverages, pre-mask Rune probe, stun scores) can distinguish hypotheses H1 to H4.
+It does **not** contain the BUG-003 obsolete-pending retirement patch (kept in docs/proposals/bug003/ for later review). Pause/resume behaves as in RC2.
 
-## B. BUG-002 (Kingpin)
+## 1. Install and first launch
 
-Not expected to be fixed by RC3's diagnostics. Acceptance is evidence capture: at least one Kingpin session with the trace file returned. A recovery change needs that evidence first and a separate PM approval.
+1. Install RC3 in a separate folder; keep RC2 as rollback. Install the build from the exact GitHub Actions run named in the handoff; the artifacts are named `BloodHuntAFK-v1.3-rc3-admin` and `wave-aware-1.3-rc3-validation-no-admin`.
+2. Run the elevated console `wave-check`. Expect PASS lines for the ability references (3), the wave templates (19), the detector and storage trace imports, the experimental boss-phase templates (2 + 2 sets), and the Chrono templates (12). Any failure stops acceptance.
+3. Open the window with your RC2 settings in place. Expect the message that the experimental setting was added (off) and that existing settings were preserved. Confirm every value you had is unchanged, and that `WAVE_BOSS_PHASE` is **off**.
 
-## C. BUG-003 (pause/resume)
+## 2. Setting OFF: must behave as the verified runtime
 
-No behavior change is proposed yet. The synthetic matrix (tests/test_pause_resume_matrix.py) records today's behavior. Live checks, only if a change is later approved: pause and resume with no pending action; pause and resume with a pending action across a phase change; F10 stop while paused; focus loss while paused. F10 stop and unpaused focus-loss protection must not regress.
+Run a normal supervised session with `WAVE_BOSS_PHASE` off.
 
-## D. BUG-004 (smelting)
+- Normal waves, replay, Chrono Rush and guarded storage behave as in RC2 for the same situations.
+- F8 pause, F9 undo and F10 stop work; unpaused focus loss still stops the run.
+- No new `STOPPED`/`ABORTED` reasons appear, and there is no `boss_phase` row in `actions.csv`.
+- Kingpin is still expected to fail as in RC2 while the path is off: that is the control.
 
-Phase 2 observation is in the build: a guarded storage routine writes `storage_trace.csv` beside the other private session files. Acceptance:
-1. Produced when a storage routine runs; absent otherwise. At most a few rows per routine, numbers only.
-2. No behavior change: the routine's steps, clicks and waits look as in RC2. Two known, small timing effects are part of the check and must stay small: the baseline thumbnail adds about 1 ms before the first click, and the final START step is looked at after its click, so `sequence_done` arrives about 25 ms later than it otherwise would (capture about 16.5 ms, classification about 7 ms, thumbnail about 1.2 ms on the development machine). Accept up to about 0.1 s; anything larger, or any change to the click timing of the earlier steps, is a defect. The summary row's `first_suspect_no_effect` names the first step that should have changed the screen but barely did, if any.
-3. Return the file privately. It narrows where a failure happened; it does not verify the smelt. The rewards-screen crop and the other items in docs/research/bug004_postcondition_design.md section 6 are still needed.
-No gating, retries or changed smelting actions are included.
+## 3. Detector trace (BUG-002 diagnostics)
 
-## E. BUG-001 (Chrono Rush)
+1. A session with a Kingpin encounter produces `detector_trace.csv` beside `samples.csv` and `actions.csv`, with a row tagged `unknown_run` or `stun_detected`. A session with no trigger creates no file.
+2. Bounded: under about 600 KB and 2,000 rows; no images.
+3. No behavior change: no new aborts and no new stop reasons compared with the same situation in RC2.
+4. **Complete runtime overhead, not only file writing.** The trace has three costs: the extra F-icon colour classification on every recorded frame, the row build and ring append, and CSV writing while a capture window is open. Development-machine measurements put the complete idle cost at roughly 40 to 320 microseconds per frame. The gaming-PC check is cadence from `samples.csv`: RC2 sessions had a median interval of 0.500 s and a maximum of 0.504 s. Acceptance: median 0.500 s, no interval above 0.6 s, no `observation gap` abort.
 
-Live windows Fridays through Sundays; the next is 2026-12-04 to 2026-12-06. Preserve the existing correction. Record per-match claim availability against collection, including layouts with adjacent event cards.
+## 4. Storage routine trace (BUG-004 observation)
 
-## F. Always
+1. `storage_trace.csv` is written when a storage routine runs and not otherwise; a few rows per routine, numbers only.
+2. No behavior change in the routine's steps, clicks or waits. Two timing effects are part of this check and must stay small: the baseline thumbnail adds about 1 ms before the first click, and the final START step is looked at after its click, so `sequence_done` arrives **about 25 ms** later than it otherwise would (capture about 16.5 ms, classification about 7 ms, thumbnail about 1.2 ms on the development machine). Accept up to about 0.1 s; anything larger, or any change to earlier click timing, is a defect.
+3. Return the file privately. It narrows where a failure happened; it does not verify the smelt. The rewards-screen crop and the other references in docs/research/bug004_postcondition_design.md section 6 are still needed.
 
-Settings persist across reopen; F8, F9 and F10 work as in RC2; no private recordings, raw logs or identifiers are committed.
+## 5. Experimental boss-phase path (setting ON, supervised)
+
+Turn `WAVE_BOSS_PHASE` on (docs/RC3_SETTINGS.md), stay with the bot, and stop it at the first doubt.
+
+**Positive check (Kingpin):** the log shows the "EXPERIMENTAL ... ON" line; `actions.csv` gets a `boss_phase` row; after the first stun the run recovers (`stun_recovered`) instead of stopping with "resume state not verified within 30 seconds". Phase recognition in the boss window should be at the offline rate or better (about 96%).
+
+**Negative checks (the cases the offline data could not cover).** Run or observe sessions that include each of these with the setting on, and confirm `detector_trace.csv` shows **no `boss_applied = 1` row** and no combat decision on them:
+- preparation of every wave, including the boss wave's "INCOMING" banner and countdown;
+- the match-ending banner and the results, MVP and summary screens;
+- loading, hero selection, the lobby and menus;
+- the blessing shop overlay opened during a wave.
+
+**Stop and report immediately if** any of these happens: the bot presses an ability during preparation; a new `STOPPED` or `ABORTED` reason appears that RC2 did not have; the log shows "boss-phase recognition disabled"; the cue recognises combat on a screen that is not boss combat.
+
+**Return:** `actions.csv`, `samples.csv`, `detector_trace.csv` and the console log for each session, privately. The `boss_cue`, `boss_panel` and `boss_ring` columns show how close the hard frames come to the thresholds (0.88, 0.15 and 50).
+
+**Known and accepted:** combat is recognised about 0.5 s (at most about 1 s) later at the start of a boss phase than the text cue alone would give, because the boss panel appears slightly after combat begins.
+
+## 6. BUG-001 Chrono Rush (live window)
+
+Preserve the existing correction. Record, per match, whether a claim was available and whether it was collected, including layouts with an adjacent event card.
+
+## 7. Always
+
+Settings persist across reopen; F8, F9 and F10 work as in RC2; no private recordings, raw logs or identifiers are committed to the public repository.

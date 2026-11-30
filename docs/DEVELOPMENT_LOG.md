@@ -120,3 +120,9 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 - BUG-003: investigated wave identity, long pauses, repeated pauses, unidentifiable pending waves and the fresh advisor. Found that pause length is ignored today and a long pause plus the same phase is acknowledged; revision 2 of the unwired proposal uses pause length and keeps all protective stops. Mistakes corrected during this work: a characterization test that compared the wrong event and so could not fail, and four proposal tests whose frame scripts expected the wrong follow-on action.
 - BUG-004: documented the post-START and pre-click timing effects in the acceptance plan; no code change.
 - Not done, by direction: no integration of the recognition change or the BUG-003 patch.
+
+## 2026-11-30 -- milestone 6: guarded boss-phase recognition integrated behind a default-off setting
+- Tested PM's concern directly by fading the preparation and ending banners in real frames: text-only mislabels all of them as combat; every guarded variant mislabels none. Existing bar evidence rejected as a guard (Capwolf 36%). Panel and ring cues found to overlap and separated; panel threshold set mid-gap as a new cue's own threshold.
+- Integrated behind WAVE_BOSS_PHASE (default off) with trace scores, settings migration, wave-check coverage and rc3 artifact names. A union template was tried first and dropped boss frames below the unchanged 0.88; per-clip templates with best-score and short-circuit fixed it.
+- Mistakes corrected during this work: the panel/ring overlap above; inline shell commands lost doubled backslashes and produced a syntactically broken settings_file.py edit, caught by the parse check and redone from script files; two of my wiring tests used scenarios too short to reach the wedge timeout, fixed before commit.
+- Not done, by direction: BUG-003 patch not integrated; no storage gating or retries.
