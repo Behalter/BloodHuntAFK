@@ -217,7 +217,7 @@ def run(profile, refit, keys, status, start_delay):
     chrono_latch = RewardLatch()
     chrono_flow = None
     outcome = "STOPPED: MAX_HOURS reached."
-    trace = storage_observer = None
+    trace = storage_observer = boss_cue = None
     try:
         with (args.output / "samples.csv").open("x", newline="", encoding="utf-8") as sf, \
              (args.output / "actions.csv").open("x", newline="", encoding="utf-8") as af:
@@ -227,6 +227,12 @@ def run(profile, refit, keys, status, start_delay):
             aw.writerow(("seconds", "match", "intent", "status", "details"))
             sf.flush()
             af.flush()
+            # EXPERIMENTAL, default OFF: guarded boss-phase recognition (BUG-002). Created only when the
+            # setting is on; with it off nothing below runs and behavior is the verified runtime's.
+            if getattr(settings, "WAVE_BOSS_PHASE", False):
+                from scripts.boss_phase_runtime import BossPhaseCue    # imported only when enabled
+                boss_cue = BossPhaseCue(on_error=app_log)
+                app_log("EXPERIMENTAL boss-phase recognition is ON (WAVE_BOSS_PHASE); supervised testing only.")
             # Observation-only diagnostics (BUG-002); no effect on decisions.
             if getattr(settings, "WAVE_TRACE", True):
                 trace = DetectorTrace(args.output / "detector_trace.csv", on_error=app_log)
@@ -336,6 +342,14 @@ def run(profile, refit, keys, status, start_delay):
                 image = normalize(frame)
                 d = detect(image, wave)
                 p = post.classify(image)
+                boss_info = None
+                if boss_cue is not None:
+                    d, boss_info = boss_cue.apply(d, p, image, getattr(wave, "f_glyph", None))
+                    if boss_info is not None and boss_info["applied"]:
+                        status.stats["boss phase upgrades"] += 1
+                        if boss_cue.upgrades == 1:
+                            log("", "boss_phase", "experimental cue recognised combat where the standard detector "
+                                "saw none (first time this session); scores are in detector_trace.csv")
                 row = combine(now, d.phase.value, d.rune.value, p.screen, p.markers)
                 sw.writerow({"match": match, **asdict(row)})
                 sf.flush()
@@ -591,7 +605,7 @@ def run(profile, refit, keys, status, start_delay):
                     trace.record(now, match, d, p, row, ability, image=image,
                                  f_glyph=getattr(wave, "f_glyph", None),
                                  recovery=recovery_origin, closeout=closeout_since is not None,
-                                 pending=pending[0] if pending is not None else "")
+                                 pending=pending[0] if pending is not None else "", boss=boss_info)
                 terminal_candidate = (
                     pending is not None and pending[0] == "activate"
                     and pending[1] == "combat" and confirmed_cancels == 4

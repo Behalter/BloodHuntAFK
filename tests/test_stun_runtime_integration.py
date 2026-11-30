@@ -56,8 +56,9 @@ class Clock:
 
 class RuntimeFixture:
     def __init__(self, frames, *, focus_after=None, pause_after=None, stop_after=None,
-                 replay=False, trace=None, storage=False, pause_seconds=1.):
+                 replay=False, trace=None, storage=False, pause_seconds=1., boss=None):
         self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
+        self.boss = boss    # None = leave WAVE_BOSS_PHASE unset (runtime default: off)
         self.storage = storage          # True: summary frames marked "storage" show the warning
         self.routine_calls = []         # (observer is not None) per guarded routine call
         self.observers = []
@@ -128,6 +129,8 @@ class RuntimeFixture:
             settings.SMELT_RATING = 6700
             if self.trace is not None:
                 settings.WAVE_TRACE = self.trace
+            if self.boss is not None:
+                settings.WAVE_BOSS_PHASE = self.boss
             templates = [NS(name=name, kind="click", locked=True) for name in
                          ("click_skip", "click_one_more_round", "routine_storage_full")]
             profile = NS(screen=(1920, 1080), templates=lambda: templates, click_at={},

@@ -24,9 +24,11 @@ FIELDS = (
     "post_screen", "post_markers",
     "ab_state", "ab_label", "ab_disabled", "ab_normal",
     "recovery", "closeout", "pending",
+    "boss_cue", "boss_panel", "boss_ring", "boss_applied",
 )
 _FLOATS = {"cov_white", "cov_gold", "cov_red", "incoming", "combat", "phase_header",
-           "boss_objective", "ending", "victory", "ab_label", "ab_disabled", "ab_normal"}
+           "boss_objective", "ending", "victory", "ab_label", "ab_disabled", "ab_normal",
+           "boss_cue", "boss_panel", "boss_ring"}
 
 # Trigger statuses seen in the runtime's own action log.
 NOTE_TRIGGERS = {"stun_detected", "hud_suspended"}
@@ -98,7 +100,7 @@ class DetectorTrace:
             self._fail(exc)
 
     def record(self, seconds, match, d, p, row, ability, image=None, f_glyph=None,
-               recovery="", closeout=False, pending=""):
+               recovery="", closeout=False, pending="", boss=None):
         try:
             if self.disabled:
                 return
@@ -120,6 +122,8 @@ class DetectorTrace:
                 "ab_disabled": ability.disabled if ability else None,
                 "ab_normal": ability.normal if ability else None,
                 "recovery": recovery or "", "closeout": closeout, "pending": pending or "",
+                "boss_cue": boss["cue"] if boss else None, "boss_panel": boss["panel"] if boss else None,
+                "boss_ring": boss["ring"] if boss else None, "boss_applied": boss["applied"] if boss else None,
             }
             self.sequence += 1
             self.ring.append((self.sequence, row_values))

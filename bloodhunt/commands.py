@@ -266,6 +266,9 @@ def wave_check():
     from scripts.analyze_video import rune_detail
     from scripts.storage_trace import StorageObserver, FIELDS as storage_fields
     print(f"PASS: Detector and storage trace diagnostics imports ({len(trace_fields)} + {len(storage_fields)} columns; observation only, no file written).")
+    from scripts.boss_phase_runtime import BossPhaseCue
+    boss_cue = BossPhaseCue()        # decodes and validates the embedded templates; never run unless enabled
+    print(f"PASS: Experimental boss-phase recognition imports and {len(boss_cue.texts)} + {len(boss_cue.panels)} embedded template sets (off by default).")
     from scripts.chrono_detector import ChronoDetector
     from scripts.chrono_flow import ChronoFlow, RewardLatch
     chrono_bundle = HERE / "profiles" / "16x9" / "chrono_templates.npz"
@@ -299,6 +302,8 @@ def load_settings():
             print(f"{rel(settings_file.PATH)} was missing, so the built-in one was put back.")
         if settings_file.migrate_chrono_setting():
             print("Added the optional Chrono Rush setting; existing settings preserved.")
+        if settings_file.migrate_boss_phase_setting():
+            print("Added the experimental boss-phase setting (off); existing settings preserved.")
         settings_file.load()
     except settings_file.SettingsError as e:
         sys.exit(f"Can't use {rel(settings_file.PATH)}: {e}")
