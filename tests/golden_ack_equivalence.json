@@ -1,0 +1,3735 @@
+{
+ "ack_closeout_replay": {
+  "clicks": [
+   [
+    18,
+    [
+     100,
+     100
+    ]
+   ]
+  ],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "4.000",
+    "cancel",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "5.500",
+    "cancel",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "7.000",
+    "",
+    "input_disabled",
+    "match ending/results evidence; Rune input latched off"
+   ],
+   [
+    "7.000",
+    "",
+    "closeout",
+    "match_ending; phase=match_ending; markers=; wave_observed"
+   ],
+   [
+    "7.000",
+    "",
+    "nav_evidence",
+    "victory=False; click_skip=0.100/0.800, contrast=0.00; click_one_more_round=0.100/0.800, contrast=0.00"
+   ],
+   [
+    "8.000",
+    "",
+    "closeout",
+    "final_summary; phase=post_match; markers=summary;victory_header; screen_observed"
+   ],
+   [
+    "8.500",
+    "",
+    "victory_seen",
+    "two consecutive positive victory observations"
+   ],
+   [
+    "8.500",
+    "",
+    "match_complete",
+    "victory and final summary confirmed"
+   ],
+   [
+    "8.500",
+    "replay",
+    "attempt",
+    "original template score=0.990"
+   ],
+   [
+    "9.000",
+    "replay",
+    "acknowledged",
+    "match_found"
+   ],
+   [
+    "9.500",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    9,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.0",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.5",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "7.0",
+    "match_ending",
+    "unknown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "7.5",
+    "match_ending",
+    "unknown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "8.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "8.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "8.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "9.0",
+    "match_found",
+    "unknown",
+    "screen_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 2,
+   "Rune acknowledgements": 2,
+   "click_one_more_round": 1,
+   "matches": 1,
+   "victories": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "ack_contradictory": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "unacknowledged",
+    "ABORTED: contradictory Rune acknowledgement."
+   ],
+   [
+    "2.500",
+    "",
+    "terminated",
+    "ABORTED: contradictory Rune acknowledgement."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "cooldown",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: contradictory Rune acknowledgement."
+ },
+ "ack_deadline": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "4.000",
+    "cancel",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "7.500",
+    "cancel",
+    "unacknowledged",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ],
+   [
+    "7.500",
+    "",
+    "terminated",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    9,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "7.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "7.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 2,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: acknowledgement timeout or phase/overlay change."
+ },
+ "ack_normal_activate": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "5.000",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "ack_normal_cancel": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "4.000",
+    "cancel",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "5.500",
+    "cancel",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "7.000",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    9,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.0",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.5",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 2,
+   "Rune acknowledgements": 2,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "ack_overlay_activation": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "unacknowledged",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ],
+   [
+    "2.500",
+    "",
+    "terminated",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "blessing_shop",
+    "unknown",
+    "overlay_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: acknowledgement timeout or phase/overlay change."
+ },
+ "ack_overlay_after_ack": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "4.000",
+    "cancel",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "5.500",
+    "cancel",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "7.500",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    9,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.0",
+    "blessing_shop",
+    "unknown",
+    "overlay_observed"
+   ],
+   [
+    "1",
+    "6.5",
+    "blessing_shop",
+    "unknown",
+    "overlay_observed"
+   ],
+   [
+    "1",
+    "7.0",
+    "blessing_shop",
+    "unknown",
+    "overlay_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 2,
+   "Rune acknowledgements": 2,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "ack_overlay_after_one": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "4.000",
+    "cancel",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "6.500",
+    "cancel",
+    "unacknowledged",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ],
+   [
+    "6.500",
+    "",
+    "terminated",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    9,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.0",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.5",
+    "blessing_shop",
+    "unknown",
+    "overlay_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 2,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: acknowledgement timeout or phase/overlay change."
+ },
+ "ack_overlay_before_any": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "4.000",
+    "cancel",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "5.500",
+    "cancel",
+    "unacknowledged",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ],
+   [
+    "5.500",
+    "",
+    "terminated",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    9,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "blessing_shop",
+    "unknown",
+    "overlay_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 2,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: acknowledgement timeout or phase/overlay change."
+ },
+ "ack_overlay_nothing_pending": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "7.000",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "blessing_shop",
+    "unknown",
+    "overlay_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "blessing_shop",
+    "unknown",
+    "overlay_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "blessing_shop",
+    "unknown",
+    "overlay_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "ack_pause_long_same_phase": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "42.500",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "43.500",
+    "activate",
+    "reconciled",
+    "three fresh expected HUD observations after recovery; delivery causation unknown"
+   ],
+   [
+    "43.500",
+    "",
+    "recovered",
+    "combat/active; fresh advisor"
+   ],
+   [
+    "47.000",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "42.500000000000334",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "43.000000000000334",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "43.500000000000334",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "44.000000000000334",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "44.500000000000334",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "45.000000000000334",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "45.500000000000334",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "46.000000000000334",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "46.500000000000334",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "ack_pause_phase_changed": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "3.500",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "4.500",
+    "activate",
+    "unacknowledged",
+    "STOPPED: pre-pause Rune tap unresolved; no automatic retry."
+   ],
+   [
+    "4.500",
+    "",
+    "terminated",
+    "STOPPED: pre-pause Rune tap unresolved; no automatic retry."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.499999999999999",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.999999999999999",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.499999999999999",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "matches": 1
+  },
+  "termination": "STOPPED: pre-pause Rune tap unresolved; no automatic retry."
+ },
+ "ack_pause_short": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "3.500",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "4.500",
+    "activate",
+    "reconciled",
+    "three fresh expected HUD observations after recovery; delivery causation unknown"
+   ],
+   [
+    "4.500",
+    "",
+    "recovered",
+    "combat/active; fresh advisor"
+   ],
+   [
+    "8.000",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "7.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "ack_phase_change": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "4.000",
+    "cancel",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "5.000",
+    "cancel",
+    "unacknowledged",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ],
+   [
+    "5.000",
+    "",
+    "terminated",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    9,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 2,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: acknowledgement timeout or phase/overlay change."
+ },
+ "ack_storage": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "5.000",
+    "",
+    "input_disabled",
+    "match ending/results evidence; Rune input latched off"
+   ],
+   [
+    "5.000",
+    "",
+    "closeout",
+    "match_ending; phase=match_ending; markers=; wave_observed"
+   ],
+   [
+    "5.000",
+    "",
+    "nav_evidence",
+    "victory=False; click_skip=0.100/0.800, contrast=0.00; click_one_more_round=0.100/0.800, contrast=0.00"
+   ],
+   [
+    "5.500",
+    "",
+    "closeout",
+    "final_summary; phase=post_match; markers=summary;victory_header; screen_observed"
+   ],
+   [
+    "6.000",
+    "",
+    "victory_seen",
+    "two consecutive positive victory observations"
+   ],
+   [
+    "7.000",
+    "storage_full",
+    "attempt",
+    "original profile sequence; rating=6700"
+   ],
+   [
+    "7.000",
+    "storage_full",
+    "sequence_done",
+    "waiting for next-match recognition"
+   ],
+   [
+    "7.000",
+    "",
+    "match_complete",
+    "victory and final summary confirmed before storage routine"
+   ],
+   [
+    "7.500",
+    "",
+    "terminated",
+    "STOPPED: storage warning after launch, repeat routine, or smelting disabled."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "match_ending",
+    "unknown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "6.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "6.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "7.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "7.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1,
+   "storage_full routines": 1,
+   "victories": 1
+  },
+  "termination": "STOPPED: storage warning after launch, repeat routine, or smelting disabled."
+ },
+ "ack_streak_reset": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "4.000",
+    "cancel",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "6.500",
+    "cancel",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "7.500",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    9,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "preparation",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.0",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.5",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "7.0",
+    "preparation",
+    "cooldown",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 2,
+   "Rune acknowledgements": 2,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "ack_stun_pending": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_detected",
+    "label=0.200; disabled=0.950; normal=0.200"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_recovery_pending",
+    "waiting for three positively clear, consistent HUD observations"
+   ],
+   [
+    "3.500",
+    "activate",
+    "interrupted",
+    "blocked HUD then combat/ready; no acknowledgement"
+   ],
+   [
+    "3.500",
+    "",
+    "stun_recovered",
+    "combat/ready; prior phase/action history preserved"
+   ],
+   [
+    "3.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "4.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "5.500",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    8,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 2,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "ack_unknown_hud_pending": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "5.000",
+    "activate",
+    "unacknowledged",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ],
+   [
+    "5.000",
+    "",
+    "terminated",
+    "ABORTED: acknowledgement timeout or phase/overlay change."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "3.0",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "3.5",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "4.0",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "4.5",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "5.0",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: acknowledgement timeout or phase/overlay change."
+ },
+ "clean": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "4.000",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "emergency_stop": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_detected",
+    "label=0.200; disabled=0.950; normal=0.200"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_recovery_pending",
+    "waiting for three positively clear, consistent HUD observations"
+   ],
+   [
+    "2.500",
+    "activate",
+    "unacknowledged",
+    "ABORTED: operator stop."
+   ],
+   [
+    "2.500",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "cooldown",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "ending": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_detected",
+    "label=0.200; disabled=0.950; normal=0.200"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_recovery_pending",
+    "waiting for three positively clear, consistent HUD observations"
+   ],
+   [
+    "2.500",
+    "",
+    "input_disabled",
+    "match ending/results evidence; Rune input latched off"
+   ],
+   [
+    "2.500",
+    "activate",
+    "unacknowledged",
+    "input disabled before acknowledgement"
+   ],
+   [
+    "2.500",
+    "",
+    "closeout",
+    "match_ending; phase=match_ending; markers=; wave_observed"
+   ],
+   [
+    "2.500",
+    "",
+    "nav_evidence",
+    "victory=False; click_skip=0.100/0.800, contrast=0.00; click_one_more_round=0.100/0.800, contrast=0.00"
+   ],
+   [
+    "3.500",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "match_ending",
+    "unknown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "match_ending",
+    "unknown",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "focus_loss": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_detected",
+    "label=0.200; disabled=0.950; normal=0.200"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_recovery_pending",
+    "waiting for three positively clear, consistent HUD observations"
+   ],
+   [
+    "2.500",
+    "activate",
+    "unacknowledged",
+    "ABORTED: focus loss."
+   ],
+   [
+    "2.500",
+    "",
+    "focus_diagnostic",
+    "expected_hwnd=1; observed_hwnd=2; diagnostic_error=AttributeError; observation_age=0.00s"
+   ],
+   [
+    "2.500",
+    "",
+    "terminated",
+    "ABORTED: focus loss."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "cooldown",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: focus loss."
+ },
+ "hud_gone": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "6.000",
+    "",
+    "hud_suspended",
+    "HUD uncertain for three seconds; waiting for fresh gameplay or ending evidence"
+   ],
+   [
+    "9.000",
+    "",
+    "hud_recovered",
+    "combat/active; prior phase/action history preserved"
+   ],
+   [
+    "9.500",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "3.5",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "4.0",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "4.5",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "5.0",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "5.5",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "6.0",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "6.5",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "7.0",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "7.5",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "8.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "8.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "9.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "pause": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_detected",
+    "label=0.200; disabled=0.950; normal=0.200"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_recovery_pending",
+    "waiting for three positively clear, consistent HUD observations"
+   ],
+   [
+    "2.500",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "3.500",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "4.500",
+    "activate",
+    "unacknowledged",
+    "STOPPED: pre-pause Rune tap unresolved; no automatic retry."
+   ],
+   [
+    "4.500",
+    "",
+    "terminated",
+    "STOPPED: pre-pause Rune tap unresolved; no automatic retry."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.499999999999999",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.999999999999999",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.499999999999999",
+    "combat",
+    "ready",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "matches": 1
+  },
+  "termination": "STOPPED: pre-pause Rune tap unresolved; no automatic retry."
+ },
+ "stun_active_unknown_mix": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_detected",
+    "label=0.200; disabled=0.950; normal=0.200"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_recovery_pending",
+    "waiting for three positively clear, consistent HUD observations"
+   ],
+   [
+    "4.000",
+    "",
+    "stun_redetected",
+    "clear observation streak reset"
+   ],
+   [
+    "5.500",
+    "activate",
+    "interrupted",
+    "blocked HUD then combat/ready; no acknowledgement"
+   ],
+   [
+    "5.500",
+    "",
+    "stun_recovered",
+    "combat/ready; prior phase/action history preserved"
+   ],
+   [
+    "5.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "6.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "7.500",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    12,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "combat",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "7.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 2,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "stun_recovered": {
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_detected",
+    "label=0.200; disabled=0.950; normal=0.200"
+   ],
+   [
+    "2.000",
+    "",
+    "stun_recovery_pending",
+    "waiting for three positively clear, consistent HUD observations"
+   ],
+   [
+    "3.500",
+    "activate",
+    "interrupted",
+    "blocked HUD then combat/ready; no acknowledgement"
+   ],
+   [
+    "3.500",
+    "",
+    "stun_recovered",
+    "combat/ready; prior phase/action history preserved"
+   ],
+   [
+    "3.500",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "4.500",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "5.500",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    8,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "cooldown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 2,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ }
+}

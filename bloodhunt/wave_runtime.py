@@ -39,6 +39,8 @@ def run(profile, refit, keys, status, start_delay):
     from scripts.stun_recovery import AbilityDetector, RecoveryRetryBudget, observe_recovery
     from scripts.stun_runtime_policy import accounted, deferred_matches, resolve_pending
     from scripts.detector_trace import DetectorTrace
+    from scripts.ack_diagnostics import (LEGACY_ABORT, LEGACY_CONTRADICTORY, LEGACY_NEW_PROPOSAL,
+                                         abort_causes, describe as describe_abort)
     from scripts.storage_trace import StorageObserver
 
     if settings.PAUSE_KEY in {0x46, 0x20} or settings.QUIT_KEY in {0x46, 0x20} or settings.PAUSE_KEY == settings.QUIT_KEY:
@@ -178,6 +180,7 @@ def run(profile, refit, keys, status, start_delay):
     armed = False
     prep_streak = 0
     pending = None
+    pending_tapped_at = pending_prev = None   # diagnostics only: tap time and previous observation
     last = None
     uncertain_since = None
     closeout_since = None
@@ -925,19 +928,29 @@ def run(profile, refit, keys, status, start_delay):
 
                 if pending is not None:
                     intent, phase, before, expected, deadline, streak = pending
-                    if (time.monotonic() > deadline or row.screen == "blessing_shop"
-                            or (valid and row.screen != phase)):
-                        outcome = "ABORTED: acknowledgement timeout or phase/overlay change."
+                    ack_now = (row.screen, row.visible_rune)
+
+                    def ack_text(legacy, causes=()):
+                        # Description only; it decides nothing (scripts/ack_diagnostics.py).
+                        age = time.monotonic() - pending_tapped_at if pending_tapped_at is not None else 0.
+                        return describe_abort(legacy, intent=intent, streak=streak, age=age, now_obs=ack_now,
+                                              prev_obs=pending_prev, before=before, expected=expected,
+                                              phase=phase, causes=causes)
+                    causes = abort_causes(expired=time.monotonic() > deadline,
+                                          overlay=row.screen == "blessing_shop",
+                                          phase_changed=bool(valid and row.screen != phase))
+                    if causes:
+                        outcome = ack_text(LEGACY_ABORT, causes)
                         break
                     if valid and row.visible_rune in expected:
                         streak += 1
                     elif valid and row.visible_rune != before:
-                        outcome = "ABORTED: contradictory Rune acknowledgement."
+                        outcome = ack_text(LEGACY_CONTRADICTORY)
                         break
                     else:
                         streak = 0
                     if proposals:
-                        outcome = "ABORTED: new proposal while acknowledgement pending."
+                        outcome = ack_text(LEGACY_NEW_PROPOSAL)
                         break
                     if streak >= 2:
                         acknowledged += 1
@@ -949,6 +962,7 @@ def run(profile, refit, keys, status, start_delay):
                         pending = None
                     else:
                         pending = (intent, phase, before, expected, deadline, streak)
+                        pending_prev = ack_now
                 elif proposals:
                     if len(proposals) != 1 or not valid or attempts >= 12:
                         outcome = "ABORTED: ambiguous proposal or action limit."
@@ -981,6 +995,7 @@ def run(profile, refit, keys, status, start_delay):
                     status.stats["F presses"] += 1
                     pending = (proposal.intent, spec[0], spec[1], spec[2],
                                time.monotonic() + 3, 0)
+                    pending_tapped_at, pending_prev = time.monotonic(), None
 
                 # Optional healing, off by default. Only on observed combat
                 # cooldown, never during preparation, pending F, or overlays.

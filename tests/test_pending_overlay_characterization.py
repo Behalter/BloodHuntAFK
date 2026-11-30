@@ -37,24 +37,24 @@ class OverlayAfterOneObservationTests(unittest.TestCase):
     def test_the_reported_timeline_aborts_one_observation_short(self):
         """Tap, Rune still active, ONE cooldown observation, then the shop overlay."""
         f = run(CANCEL_BASE + [PA] * 2 + [PC] + [SHOP] * 3)
-        self.assertEqual(f.termination(), ABORT)
+        self.assertTrue(f.termination().startswith(ABORT), f.termination())
         self.assertEqual(cancel_events(f), ["attempt", "unacknowledged"])
         self.assertEqual(f.count("acknowledged", "cancel"), 0)
         self.assertEqual(f.presses, [(4, "f"), (9, "f")])           # the tap is never repeated
 
     def test_ready_counts_like_cooldown_for_a_cancel(self):
         f = run(CANCEL_BASE + [PA] * 2 + [PR] + [SHOP] * 3)
-        self.assertEqual(f.termination(), ABORT)
+        self.assertTrue(f.termination().startswith(ABORT), f.termination())
 
     def test_overlay_before_any_expected_observation_aborts(self):
         f = run(CANCEL_BASE + [PA] + [SHOP] * 3)
-        self.assertEqual(f.termination(), ABORT)
+        self.assertTrue(f.termination().startswith(ABORT), f.termination())
         self.assertEqual(f.count("acknowledged", "cancel"), 0)
 
     def test_an_overlay_cannot_be_waited_out_even_if_expected_states_follow(self):
         """The abort happens at the overlay frame; later cooldown frames never get counted."""
         f = run(CANCEL_BASE + [PC] + [SHOP] + [PC] * 6)
-        self.assertEqual(f.termination(), ABORT)
+        self.assertTrue(f.termination().startswith(ABORT), f.termination())
         self.assertEqual(f.count("acknowledged", "cancel"), 0)
 
 
@@ -82,19 +82,20 @@ class RuleSemanticsTests(unittest.TestCase):
         f = run(CANCEL_BASE + [PC, PA, PC] + [PC] * 2)
         self.assertEqual(f.count("acknowledged", "cancel"), 1)
 
-    def test_three_unrelated_causes_end_with_the_identical_message(self):
-        """DIAGNOSTIC GAP: overlay, timeout and phase change are indistinguishable in actions.csv."""
+    def test_the_three_causes_share_the_legacy_phrase_but_are_now_told_apart(self):
+        """P0 closed the diagnostic gap: same legacy prefix, distinct cause field (was identical text before)."""
         overlay = run(CANCEL_BASE + [PC] + [SHOP] * 2)
         timeout = run(CANCEL_BASE + [PA] * 12)
         phase = run(CANCEL_BASE + [READY] * 4)
-        self.assertEqual({overlay.termination(), timeout.termination(), phase.termination()}, {ABORT})
-        details = {f_.events[-2]["details"] for f_ in (overlay, timeout, phase)}
-        self.assertEqual(len(details), 1)                    # not even the unacknowledged row differs
+        for f_ in (overlay, timeout, phase):
+            self.assertTrue(f_.termination().startswith(ABORT))
+        causes = [f_.termination().split("cause=")[1].split(";")[0] for f_ in (overlay, timeout, phase)]
+        self.assertEqual(causes, ["overlay", "deadline", "phase_change"])
 
     def test_contradictory_state_is_a_distinct_abort(self):
         """An activation whose Rune goes to cooldown (never active) is a different, named abort."""
         f = run(ARM + [READY] + [frame(Phase.COMBAT, Rune.COOLDOWN)] * 4)
-        self.assertEqual(f.termination(), "ABORTED: contradictory Rune acknowledgement.")
+        self.assertTrue(f.termination().startswith("ABORTED: contradictory Rune acknowledgement."), f.termination())
 
 
 if __name__ == "__main__":
