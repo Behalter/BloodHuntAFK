@@ -56,8 +56,11 @@ class Clock:
 
 class RuntimeFixture:
     def __init__(self, frames, *, focus_after=None, pause_after=None, stop_after=None,
-                 replay=False, trace=None):
+                 replay=False, trace=None, storage=False):
         self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
+        self.storage = storage          # True: summary frames marked "storage" show the warning
+        self.routine_calls = []         # (observer is not None) per guarded routine call
+        self.observers = []
         self.frames = frames
         self.clock = Clock()
         self.index = 0
@@ -115,15 +118,22 @@ class RuntimeFixture:
                           QUIT_KEY=0x79, GAME_TITLE="synthetic", GAME_CLASS="synthetic",
                           ABILITY_KEY="f", WAVE_CHRONO=False, RUN_ROUTINES=False,
                           WAVE_HEAL=False, BACKUP_ROUTINE_AFTER=3, REPEAT_CLICK_AFTER=5)
+            settings.RUN_ROUTINES = bool(self.storage)
+            settings.SMELT_RATING = 6700
             if self.trace is not None:
                 settings.WAVE_TRACE = self.trace
             templates = [NS(name=name, kind="click", locked=True) for name in
                          ("click_skip", "click_one_more_round", "routine_storage_full")]
-            profile = NS(screen=(1920, 1080), templates=lambda: templates, click_at={})
+            profile = NS(screen=(1920, 1080), templates=lambda: templates, click_at={},
+                         routines={"storage_full": [{"name": "Prepare", "click": [1, 1], "wait": 0}]})
             device = NS(size=(1920, 1080), mon={"left":0,"top":0},
                         refresh=lambda: None, grab=self.grab,
                         to_screen=lambda pt: pt, sct=NS(close=lambda: None))
             def best(image, refs, **kwargs):
+                if self.storage and "storage" in image.p.markers:
+                    for t in refs:
+                        if t.name == "routine_storage_full":
+                            return t, .99, (100, 100)
                 if self.replay and image.p.screen == "final_summary":
                     for t in refs:
                         if t.name == "click_one_more_round":
@@ -138,8 +148,15 @@ class RuntimeFixture:
                         game_area=lambda:(0,0,1920,1080), mouse_down=lambda:False)
             inputs = NS(press=lambda key:self.presses.append((self.index,key)),
                         click=lambda *pt:self.clicks.append((self.index,pt)))
+            def run_guarded(name, steps, screen, guard, observer=None):
+                self.routine_calls.append((name, observer is not None))
+                self.observers.append(observer)
+                if observer is not None:
+                    observer.begin(name, steps)
+                    observer.end(True)
+                return True
             for name, value in {"settings":settings, "inputs":inputs, "vision":vision,
-                                "winapi":winapi, "routines":NS()}.items():
+                                "winapi":winapi, "routines":NS(run_guarded=run_guarded)}.items():
                 stack.enter_context(patch.object(bloodhunt, name, value, create=True))
             stack.enter_context(patch.dict(sys.modules, {"bloodhunt.common":common}))
             stack.enter_context(patch.object(wave_runtime, "time", self.clock))
@@ -321,6 +338,45 @@ class TraceDoesNotChangeDecisionsTests(unittest.TestCase):
         f = RuntimeFixture(frames=ARM+[UNK]*400, trace=True).run()
         self.assertLessEqual(len(f.trace_rows), 2000)
         self.assertGreater(len(f.trace_rows), 1)
+
+
+STORAGE_PLAIN = frame(Phase.POST_MATCH, screen="final_summary", markers=("victory_header", "summary"))
+STORAGE_WARN = frame(Phase.POST_MATCH, screen="final_summary", markers=("victory_header", "summary", "storage"))
+STORAGE_FRAMES = (ARM + [ACTIVE] * 6 + [END, STORAGE_PLAIN, STORAGE_PLAIN, STORAGE_WARN, STORAGE_WARN,
+                                        STORAGE_WARN, frame(Phase.UNKNOWN, screen="match_found")] * 1)
+
+
+class StorageObserverWiringTests(unittest.TestCase):
+    """BUG-004 Phase 2: the storage observer is wired in without changing any decision."""
+
+    def test_routine_runs_and_observer_passed_only_when_tracing(self):
+        on = RuntimeFixture(STORAGE_FRAMES, storage=True, trace=True).run()
+        off = RuntimeFixture(STORAGE_FRAMES, storage=True, trace=False).run()
+        self.assertEqual(on.routine_calls, [("storage_full", True)])
+        self.assertEqual(off.routine_calls, [("storage_full", False)])
+
+    def test_every_decision_and_output_identical_with_observer_on_and_off(self):
+        on = RuntimeFixture(STORAGE_FRAMES, storage=True, trace=True).run()
+        off = RuntimeFixture(STORAGE_FRAMES, storage=True, trace=False).run()
+        self.assertEqual(on.presses, off.presses)
+        self.assertEqual(on.clicks, off.clicks)
+        self.assertEqual(on.events, off.events)
+        self.assertEqual(on.samples, off.samples)
+        self.assertEqual(dict(on.status.stats), dict(off.status.stats))
+        self.assertEqual(on.termination(), off.termination())
+        self.assertEqual(on.count("sequence_done"), 1)
+
+    def test_protective_stop_after_routine_is_unchanged(self):
+        f = RuntimeFixture(STORAGE_FRAMES, storage=True, trace=True).run()
+        self.assertIn("storage warning after launch", f.termination())
+
+    def test_observer_failure_inside_the_runtime_is_contained(self):
+        """The fixture's frames are not images, so the real observer's arm() fails for real."""
+        on = RuntimeFixture(STORAGE_FRAMES, storage=True, trace=True).run()
+        off = RuntimeFixture(STORAGE_FRAMES, storage=True, trace=False).run()
+        self.assertTrue(on.observers[0].disabled)
+        self.assertEqual(on.events, off.events)
+        self.assertEqual(on.presses, off.presses)
 
 
 if __name__ == "__main__":

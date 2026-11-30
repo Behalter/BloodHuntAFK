@@ -12,6 +12,7 @@ from . import settings as cfg
 from .common import DEBUG, imread, imwrite, log
 
 MAGENTA, BLACK, WHITE = (255, 0, 255), (0, 0, 0), (255, 255, 255)
+PROBE_LEAD = 0.15   # observation only: seconds before a step's wait ends at which the observer may look
 SETTING_IN_TEXT = re.compile(r"\{([A-Z][A-Z0-9_]*)\}")   # {SMELT_RATING} in a "type" step
 
 
@@ -106,7 +107,35 @@ def run(name, steps, screen, keys):
     return True
 
 
-def run_guarded(name, steps, screen, guard):
+def run_guarded(name, steps, screen, guard, observer=None):
+    """Run the guarded sequence, optionally with an observation-only recorder.
+
+    observer (scripts.storage_trace.StorageObserver or None) only watches: it is told when the
+    routine begins and ends and is asked to look at the screen inside each step's existing wait.
+    It cannot send input, change a step, a wait or a guard, or alter the result; any error in it
+    switches it off for the rest of the run. With observer=None this is exactly _run_guarded.
+    """
+    state = {"observer": observer}
+
+    def observe(method, *args):
+        current = state["observer"]
+        if current is None:
+            return
+        try:
+            getattr(current, method)(*args)
+        except Exception:
+            state["observer"] = None
+
+    observe("begin", name, steps)
+    result = False
+    try:
+        result = _run_guarded(name, steps, screen, guard, observe if observer is not None else None)
+    finally:
+        observe("end", result)
+    return result
+
+
+def _run_guarded(name, steps, screen, guard, observe=None):
     """Reuse the original profile sequence without refocus or blind resume.
 
     guard() checks operator stop/pause, exact window and capture geometry,
@@ -122,7 +151,7 @@ def run_guarded(name, steps, screen, guard):
         log(f"routine {name}: invalid click coordinates")
         return False
 
-    def wait_checked(seconds):
+    def wait_checked(seconds, probe=None):
         end = time.monotonic() + seconds
         while True:
             if not guard():
@@ -130,6 +159,12 @@ def run_guarded(name, steps, screen, guard):
             remaining = end - time.monotonic()
             if remaining <= 0:
                 return True
+            if probe is not None and remaining <= PROBE_LEAD:
+                # Observation only: looks inside the existing wait. `end` is absolute, so the
+                # time it takes comes out of this wait and the next step is not delayed.
+                look, probe = probe, None
+                look()
+                continue
             time.sleep(min(0.05, remaining))
 
     log(f"guarded routine {name}: {len(steps)} steps")
@@ -152,8 +187,17 @@ def run_guarded(name, steps, screen, guard):
         else:
             inputs.press(step["key"])
             log(f"  {i}/{len(steps)} {step['name']}: pressed {step['key']}")
-        if not wait_checked(step["wait"]):
+        probe = None
+        if observe is not None:
+            looked = []
+
+            def probe(i=i, step=step, looked=looked):
+                looked.append(True)
+                observe("after_step", i, step, screen)
+        if not wait_checked(step["wait"], probe):
             return False
+        if probe is not None and not looked:
+            probe()                    # a wait too short to look inside (e.g. the final START)
     log(f"guarded routine {name} done")
     return True
 

@@ -39,6 +39,7 @@ def run(profile, refit, keys, status, start_delay):
     from scripts.stun_recovery import AbilityDetector, RecoveryRetryBudget, observe_recovery
     from scripts.stun_runtime_policy import accounted, deferred_matches, resolve_pending
     from scripts.detector_trace import DetectorTrace
+    from scripts.storage_trace import StorageObserver
 
     if settings.PAUSE_KEY in {0x46, 0x20} or settings.QUIT_KEY in {0x46, 0x20} or settings.PAUSE_KEY == settings.QUIT_KEY:
         fail("Pause and Stop must be distinct from F and Space.")
@@ -216,7 +217,7 @@ def run(profile, refit, keys, status, start_delay):
     chrono_latch = RewardLatch()
     chrono_flow = None
     outcome = "STOPPED: MAX_HOURS reached."
-    trace = None
+    trace = storage_observer = None
     try:
         with (args.output / "samples.csv").open("x", newline="", encoding="utf-8") as sf, \
              (args.output / "actions.csv").open("x", newline="", encoding="utf-8") as af:
@@ -229,6 +230,9 @@ def run(profile, refit, keys, status, start_delay):
             # Observation-only diagnostics (BUG-002); no effect on decisions.
             if getattr(settings, "WAVE_TRACE", True):
                 trace = DetectorTrace(args.output / "detector_trace.csv", on_error=app_log)
+                storage_observer = StorageObserver(
+                    args.output / "storage_trace.csv", on_error=app_log,
+                    classify=lambda grabbed: post.classify(normalize(grabbed)).screen)
 
             def log(intent, status, details):
                 now = time.monotonic() - start
@@ -365,7 +369,10 @@ def run(profile, refit, keys, status, start_delay):
                         return (not stop_requested() and not keys.paused
                                 and not time_limit() and foreground()
                                 and winapi.game_area() == area and winapi._game_hwnd == hwnd)
-                    if not routines.run_guarded("storage_full", steps, screen, guard):
+                    if storage_observer is not None:
+                        storage_observer.arm(frame)      # observation only; no decision uses it
+                    if not routines.run_guarded("storage_full", steps, screen, guard,
+                                                observer=storage_observer):
                         return False
                     status.stats["storage_full routines"] += 1
                     log("storage_full", "sequence_done", "waiting for next-match recognition")
@@ -1007,6 +1014,8 @@ def run(profile, refit, keys, status, start_delay):
     finally:
         if trace is not None:
             trace.close()
+        if storage_observer is not None:
+            storage_observer.close()
         screen.sct.close()
         status.state, status.next_f = "stopped", None
         app_log(outcome)
