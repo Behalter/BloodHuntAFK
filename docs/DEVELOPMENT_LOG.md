@@ -101,3 +101,10 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 - Phase B: detector_trace.csv instrumentation, commit c28b55c976cad8f7bc12812ca6f9aa4a7cf883c4: 196 tests OK locally, A1 trace-on/off equivalence across 8 scenarios, replay_phase == detect() at threshold edges, benchmark 41 us/frame idle. CI run 46473330970: success (all 14 job steps succeeded incl. frozen wave-check and archive checks; step conclusions verified via API, job log text not readable without a token).
 - Outstanding: gaming-PC acceptance of the trace; RC3 build not yet made; a recovery change for BUG-002 is intentionally not part of this work and needs trace evidence first.
 - Housekeeping: corrected a stray LF line ending in PROJECT_STATE.md.
+
+## 2026-11-30 -- BUG-003 matrix, BUG-004 postcondition design, trace overhead and read-only proof
+- BUG-003: 14 characterization tests (tests/test_pause_resume_matrix.py) over pre-pause acknowledged / pending / phase-changed / unreliable-resume cases; no runtime change. Today's protective stop on an unresolved pre-pause tap is asserted, including the phase-changed shape reported in RC2. Mutation check confirms the tests discriminate.
+- BUG-002: read-only tests for rune_detail and trace record(); benchmark now separates F-icon probe, row/ring and CSV-write costs and measures full-tick work with and without the trace. Quiet machine 41 us, loaded 129-325 us per frame (0.2-0.8% of recognition work). Noted a mistake corrected during this work: the earlier benchmark reported only the quiet-machine figure; the loaded runs are now reported with it.
+- BUG-004: postcondition design document and unwired model with tests; recommends a new Acquired-screen crop as the highest-value signal and an observation-only Phase 2 before any gating. No retries.
+- Wave-five lead: PM asked for existing Kingpin recordings of the wave-five transition if available; none are on the development machine. Not assumed: the logged stun_detected time is not the true stun onset.
+- Result on the development machine: 226 tests OK. CI for the pushed head is recorded in PROJECT_STATE when verified.
