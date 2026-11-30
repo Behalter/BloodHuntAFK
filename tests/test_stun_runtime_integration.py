@@ -56,7 +56,7 @@ class Clock:
 
 class RuntimeFixture:
     def __init__(self, frames, *, focus_after=None, pause_after=None, stop_after=None,
-                 replay=False, trace=None, storage=False):
+                 replay=False, trace=None, storage=False, pause_seconds=1.):
         self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
         self.storage = storage          # True: summary frames marked "storage" show the warning
         self.routine_calls = []         # (observer is not None) per guarded routine call
@@ -66,9 +66,14 @@ class RuntimeFixture:
         self.index = 0
         self.last_capture = -1.
         self.focus_after = focus_after
-        self.pause_after = pause_after
+        # pause_after: one frame index, or a list of them (one pause cycle each);
+        # pause_seconds: how long each pause lasts (a number, or one per cycle). Default 1 s.
+        points = [] if pause_after is None else (
+            list(pause_after) if isinstance(pause_after, (list, tuple)) else [pause_after])
+        lengths = pause_seconds if isinstance(pause_seconds, (list, tuple)) else [pause_seconds] * len(points)
+        self.pauses = list(zip(points, lengths))
         self.stop_after = stop_after
-        self.did_pause = False
+        self.pause_log = []             # (clock when paused, clock when resumed) per cycle
         self.pause_until = None
         self.keys = NS(paused=False, quit=False, poll=self.poll)
         self.status = NS(stats=defaultdict(int))
@@ -88,10 +93,11 @@ class RuntimeFixture:
             if self.index >= len(self.frames) or (
                     self.stop_after is not None and self.index >= self.stop_after):
                 self.keys.quit = True
-            elif self.pause_after is not None and self.index >= self.pause_after and not self.did_pause:
+            elif self.pauses and self.index >= self.pauses[0][0]:
+                _, seconds = self.pauses.pop(0)
                 self.keys.paused = True
-                self.did_pause = True
-                self.pause_until = self.clock.now + 1.
+                self.pause_until = self.clock.now + seconds
+                self.pause_log.append((self.clock.now, self.pause_until))
 
     def foreground(self):
         if self.focus_after is not None and self.index >= self.focus_after and self.elapsed_frame():
