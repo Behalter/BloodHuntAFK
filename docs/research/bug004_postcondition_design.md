@@ -51,6 +51,16 @@ These are hypotheses until real screens are scored. The model only says what to 
 2. **Observation only, no behavior change:** score each routine step's expected-next-screen crop and record the numbers in a private trace beside the session CSVs, as the BUG-002 trace does. The sequence, timing, inputs and stops stay exactly as today. This should localize the failing step on the next occurrence.
 3. **Gating, separate review:** require `success` before the runtime continues; otherwise stop. The existing protective stop already covers the warning case, so this mostly adds precision to the stop reason. Retries remain out of scope.
 
+### Phase 2 status (implemented, observation only)
+
+`scripts/storage_trace.py` and an optional `observer` argument on `routines.run_guarded` record a private `storage_trace.csv` during the guarded routine. Per step it logs how much the screen changed since the previous step (an overall mean absolute difference and a 4x4 grid on a 64x36 grey thumbnail), the existing classifier's screen label, and timing. A step that is expected to change the screen but barely did is flagged `suspect_no_effect`, and the summary row names the first such step: that is the point where the observed screen diverges from a working sequence.
+
+- **Read-only:** looks happen inside each step's existing absolute-time wait, so no input, step, order, wait or guard changes. Tests prove identical inputs and fake-time timestamps with and without it (capture time is charged to the fake clock), and fault injection (a slow observer, an input-sending observer) made that test fail as it should. With `observer=None` the original path runs.
+- **Cost (development machine):** about 25 ms per step (capture 16.5, classify 7, thumbnail 1.2), inside a 150 ms lead. Two small timing effects exist: the baseline thumbnail adds about 1 ms before the first click, and the final START step (no wait) is looked at after its click, delaying `sequence_done` by about 25 ms.
+- **Bounded and isolated:** a few rows per run, 500 per session, numbers only, and any error disables it for the session.
+- **Limits:** this is not visual verification. It cannot say a step reached the *right* screen, only that the screen changed. Ambient animation can hide a no-effect click, the 1.0 threshold is uncalibrated (raw numbers are authoritative), and steps that may legitimately not change the screen (typing, the confirmation popup variant, dismissing rewards) are never flagged. The rewards-screen reference crop remains the outstanding evidence dependency, and no full-verification claim is made.
+- The characterization harness's copy of `run_guarded` characterizes the RC2 function; the current function adds only the optional observer.
+
 ## 6. Evidence requested from the owner (private; never committed)
 
 - The third-session console log lines for the 13 steps (clicked coordinates, any warnings).

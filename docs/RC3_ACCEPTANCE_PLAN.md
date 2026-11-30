@@ -23,7 +23,11 @@ No behavior change is proposed yet. The synthetic matrix (tests/test_pause_resum
 
 ## D. BUG-004 (smelting)
 
-No behavior change is proposed yet. Owner provides the evidence listed in docs/research/bug004_postcondition_design.md section 6.
+Phase 2 observation is in the build: a guarded storage routine writes `storage_trace.csv` beside the other private session files. Acceptance:
+1. Produced when a storage routine runs; absent otherwise. At most a few rows per routine, numbers only.
+2. No behavior change: the routine's steps, clicks and waits look as in RC2, and `sequence_done` arrives within about 0.1 s of where it otherwise would. The summary row's `first_suspect_no_effect` names the first step that should have changed the screen but barely did, if any.
+3. Return the file privately. It narrows where a failure happened; it does not verify the smelt. The rewards-screen crop and the other items in docs/research/bug004_postcondition_design.md section 6 are still needed.
+No gating, retries or changed smelting actions are included.
 
 ## E. BUG-001 (Chrono Rush)
 
