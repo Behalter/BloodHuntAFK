@@ -131,3 +131,7 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 - PM approved the RC3 candidate for supervised gaming-PC acceptance only. Source frozen at 51965f6 (CI run 46493125131; artifacts 15413531109 elevated, 15412374619 non-elevated; digests in PROJECT_STATE). No rebuild solely because the non-elevated artifact expires 2026-12-07.
 - Checklist clarified: detector_trace.csv is trigger-based, so a missing row cannot establish a negative on an unrecorded screen; negatives must be cross-checked against actions.csv (the single boss_phase row marks the first upgrade of a session), samples.csv labels, console events and counters, and visual evidence, with unmatched screens reported as unverified.
 - No code change. Waiting for the owner's RC3 test findings.
+
+## 2026-11-30 -- RC3 finding A: pending cancel versus the blessing-shop overlay
+- Could not locate the RC3 session folders (searched Downloads, Desktop, Documents, scratch); reproduction from the CSVs and the diagnostic-sufficiency check against real data are blocked and stated as such.
+- Identified the rule from source and checked it against the reported timeline; wrote 10 characterization tests and a proposal (P0 diagnostics, P1 suspend, P2 nothing). Behavior change not proposed for now. A weak placeholder test of mine was replaced before commit.
