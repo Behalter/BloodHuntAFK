@@ -38,6 +38,7 @@ def run(profile, refit, keys, status, start_delay):
     from scripts.pause_recovery import ResumeGate, pending_reconciled
     from scripts.stun_recovery import AbilityDetector, RecoveryRetryBudget, observe_recovery
     from scripts.stun_runtime_policy import accounted, deferred_matches, resolve_pending
+    from scripts.detector_trace import DetectorTrace
 
     if settings.PAUSE_KEY in {0x46, 0x20} or settings.QUIT_KEY in {0x46, 0x20} or settings.PAUSE_KEY == settings.QUIT_KEY:
         fail("Pause and Stop must be distinct from F and Space.")
@@ -215,6 +216,7 @@ def run(profile, refit, keys, status, start_delay):
     chrono_latch = RewardLatch()
     chrono_flow = None
     outcome = "STOPPED: MAX_HOURS reached."
+    trace = None
     try:
         with (args.output / "samples.csv").open("x", newline="", encoding="utf-8") as sf, \
              (args.output / "actions.csv").open("x", newline="", encoding="utf-8") as af:
@@ -224,12 +226,17 @@ def run(profile, refit, keys, status, start_delay):
             aw.writerow(("seconds", "match", "intent", "status", "details"))
             sf.flush()
             af.flush()
+            # Observation-only diagnostics (BUG-002); no effect on decisions.
+            if getattr(settings, "WAVE_TRACE", True):
+                trace = DetectorTrace(args.output / "detector_trace.csv", on_error=app_log)
 
             def log(intent, status, details):
                 now = time.monotonic() - start
                 aw.writerow((f"{now:.3f}", match, intent, status, details))
                 af.flush()
                 app_log(f"{now:7.2f}s M{match} {status:<14} {intent} {details}")
+                if trace is not None:
+                    trace.note(status, now, details)
 
             while not time_limit():
                 tick = time.monotonic()
@@ -573,6 +580,11 @@ def run(profile, refit, keys, status, start_delay):
                 ability = (ability_detector.classify(frame) if closeout_since is None
                            and row.screen in {"preparation", "combat", "unknown"}
                            and row.reason in {"wave_observed", "no_positive_classification"} else None)
+                if trace is not None:
+                    trace.record(now, match, d, p, row, ability, image=image,
+                                 f_glyph=getattr(wave, "f_glyph", None),
+                                 recovery=recovery_origin, closeout=closeout_since is not None,
+                                 pending=pending[0] if pending is not None else "")
                 terminal_candidate = (
                     pending is not None and pending[0] == "activate"
                     and pending[1] == "combat" and confirmed_cancels == 4
@@ -993,6 +1005,8 @@ def run(profile, refit, keys, status, start_delay):
         outcome = f"ABORTED: {type(exc).__name__}: {exc}"
         raise
     finally:
+        if trace is not None:
+            trace.close()
         screen.sct.close()
         status.state, status.next_f = "stopped", None
         app_log(outcome)

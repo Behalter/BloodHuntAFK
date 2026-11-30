@@ -262,6 +262,9 @@ def wave_check():
     count = len(arrays(wave, post, hero)) - 1
     print(f"PASS: {'Frozen executable' if FROZEN else 'Source'} wave runtime imports and {count} recognition templates.")
     print(f"Bundle: {bundle}")
+    from scripts.detector_trace import DetectorTrace, FIELDS as trace_fields
+    from scripts.analyze_video import rune_detail
+    print(f"PASS: Detector trace diagnostics imports ({len(trace_fields)} columns; observation only, no file written).")
     from scripts.chrono_detector import ChronoDetector
     from scripts.chrono_flow import ChronoFlow, RewardLatch
     chrono_bundle = HERE / "profiles" / "16x9" / "chrono_templates.npz"

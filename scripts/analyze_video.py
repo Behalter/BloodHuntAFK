@@ -175,6 +175,24 @@ def classify_rune(frame, reference_mask):
     return (Rune.READY, Rune.ACTIVE, Rune.COOLDOWN)[best]
 
 
+def rune_detail(frame, reference_mask):
+    """Diagnostic twin of classify_rune: same decision plus the three colour
+    coverages (white, gold, red) that decision uses and discards. Never used
+    to decide anything; tests/test_detector_trace.py asserts the returned rune
+    equals classify_rune's for every input."""
+    if reference_mask.sum() < 50:
+        return Rune.UNKNOWN, None
+    b, g, r = [c.astype(np.float32) for c in cv2.split(box(frame, F_GLYPH))]
+    white = (r > 130) & (g > 130) & (b > 130) & (np.abs(r-g) < 45)
+    gold = (r > 120) & (g > 95) & (b < 170) & (r > b*1.35)
+    red = (r > 65) & (r > g*1.25) & (r > b*1.3) & (g < 115)
+    coverage = tuple(float(mask[reference_mask].mean()) for mask in (white, gold, red))
+    best = int(np.argmax(coverage))
+    if coverage[best] < 0.70:
+        return Rune.UNKNOWN, coverage
+    return (Rune.READY, Rune.ACTIVE, Rune.COOLDOWN)[best], coverage
+
+
 @dataclass(frozen=True)
 class Detection:
     phase: Phase

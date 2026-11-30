@@ -56,7 +56,8 @@ class Clock:
 
 class RuntimeFixture:
     def __init__(self, frames, *, focus_after=None, pause_after=None, stop_after=None,
-                 replay=False):
+                 replay=False, trace=None):
+        self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
         self.frames = frames
         self.clock = Clock()
         self.index = 0
@@ -114,6 +115,8 @@ class RuntimeFixture:
                           QUIT_KEY=0x79, GAME_TITLE="synthetic", GAME_CLASS="synthetic",
                           ABILITY_KEY="f", WAVE_CHRONO=False, RUN_ROUTINES=False,
                           WAVE_HEAL=False, BACKUP_ROUTINE_AFTER=3, REPEAT_CLICK_AFTER=5)
+            if self.trace is not None:
+                settings.WAVE_TRACE = self.trace
             templates = [NS(name=name, kind="click", locked=True) for name in
                          ("click_skip", "click_one_more_round", "routine_storage_full")]
             profile = NS(screen=(1920, 1080), templates=lambda: templates, click_at={})
@@ -149,6 +152,13 @@ class RuntimeFixture:
             wave_runtime.run(profile, lambda _:profile, self.keys, self.status, 0)
             with (root/"wave_session_test"/"actions.csv").open(newline="", encoding="utf-8") as stream:
                 self.events = list(csv.DictReader(stream))
+            with (root/"wave_session_test"/"samples.csv").open(newline="", encoding="utf-8") as stream:
+                self.samples = list(csv.DictReader(stream))
+            trace_path = root/"wave_session_test"/"detector_trace.csv"
+            self.trace_rows = None
+            if trace_path.exists():
+                with trace_path.open(newline="", encoding="utf-8") as stream:
+                    self.trace_rows = list(csv.DictReader(stream))
         return self
 
     def count(self, status, intent=None):
@@ -247,6 +257,70 @@ class StunRuntimeIntegrationTests(unittest.TestCase):
         self.assertEqual(f.count("acknowledged"), 2)
         self.assertEqual(f.count("match_complete"), 1)
         self.assertEqual(len(f.clicks), 1)
+
+
+UNK = frame(Phase.UNKNOWN, ability=UNKNOWN)
+TRACE_SCENARIOS = {
+    "clean": dict(frames=ARM+[ACTIVE]*4),
+    "stun_recovered": dict(frames=ARM+[BLOCK]+[READY]*3+[ACTIVE]*3),
+    "stun_active_unknown_mix": dict(frames=ARM+[BLOCK,READY,combat(Rune.READY,UNKNOWN),READY,BLOCK]+[READY]*3+[ACTIVE]*3),
+    "hud_gone": dict(frames=ARM+[ACTIVE]*2+[UNK]*10+[ACTIVE]*3),
+    "ending": dict(frames=ARM+[BLOCK,END,END]),
+    "focus_loss": dict(frames=ARM+[BLOCK]+[READY]*4, focus_after=5),
+    "emergency_stop": dict(frames=ARM+[BLOCK]+[READY]*4, stop_after=5),
+    "pause": dict(frames=ARM+[BLOCK]+[READY]*4, pause_after=5),
+}
+
+
+class TraceDoesNotChangeDecisionsTests(unittest.TestCase):
+    """A1: enabling the detector trace must not change any runtime decision or output."""
+
+    def test_every_scenario_identical_with_trace_on_and_off(self):
+        for name, kwargs in TRACE_SCENARIOS.items():
+            with self.subTest(scenario=name):
+                off = RuntimeFixture(**kwargs, trace=False).run()
+                on = RuntimeFixture(**kwargs, trace=True).run()
+                self.assertEqual(on.presses, off.presses)
+                self.assertEqual(on.clicks, off.clicks)
+                self.assertEqual(on.events, off.events)      # actions.csv, every column
+                self.assertEqual(on.samples, off.samples)    # samples.csv, every column
+                self.assertEqual(dict(on.status.stats), dict(off.status.stats))
+                self.assertIsNone(off.trace_rows)
+
+    def test_default_setting_behaves_as_enabled(self):
+        a = RuntimeFixture(**TRACE_SCENARIOS["stun_recovered"]).run()
+        b = RuntimeFixture(**TRACE_SCENARIOS["stun_recovered"], trace=True).run()
+        self.assertEqual(a.events, b.events)
+        self.assertEqual(a.trace_rows, b.trace_rows)
+
+    def test_clean_session_creates_no_trace_file(self):
+        self.assertIsNone(RuntimeFixture(**TRACE_SCENARIOS["clean"], trace=True).run().trace_rows)
+
+    def test_stun_session_traces_stun_with_score_columns(self):
+        f = RuntimeFixture(**TRACE_SCENARIOS["stun_recovered"], trace=True).run()
+        self.assertIsNotNone(f.trace_rows)
+        tagged = [r for r in f.trace_rows if r["trigger"]]
+        self.assertEqual([r["trigger"] for r in tagged][0], "stun_detected")
+        blocked = [r for r in f.trace_rows if r["ab_state"] == "blocked"]
+        self.assertTrue(blocked)
+        self.assertEqual(blocked[0]["ab_disabled"], "0.9500")
+        # recovery state is the state when the frame was observed: the blocked frame
+        # itself precedes the stun decision, later frames carry it.
+        self.assertEqual(blocked[0]["recovery"], "")
+        self.assertIn("stun", {r["recovery"] for r in f.trace_rows})
+
+    def test_hud_loss_is_traced_before_any_stun_signal(self):
+        f = RuntimeFixture(**TRACE_SCENARIOS["hud_gone"], trace=True).run()
+        self.assertEqual(f.count("stun_detected"), 0)
+        first = next(r for r in f.trace_rows if r["trigger"])
+        self.assertEqual(first["trigger"], "unknown_run")
+        self.assertEqual(first["label_screen"], "unknown")
+        self.assertEqual(first["ab_state"], "unknown")
+
+    def test_trace_rows_are_bounded_per_session(self):
+        f = RuntimeFixture(frames=ARM+[UNK]*400, trace=True).run()
+        self.assertLessEqual(len(f.trace_rows), 2000)
+        self.assertGreater(len(f.trace_rows), 1)
 
 
 if __name__ == "__main__":
