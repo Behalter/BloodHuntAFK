@@ -89,3 +89,9 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 - Constraints recorded: assistant operates on a separate development machine with no access to the gaming PC or its private artifacts; evidence must be labeled by environment (development machine / GitHub Actions / gaming-PC acceptance). Chrono Rush runs Friday-Sunday; next live window 2026-12-04 to 2026-12-06; tentative RC3 readiness target Thursday 2026-12-03.
 - Observations noted, not yet actioned: PROJECT_STATE header still says RC2 ready for acceptance and cites 121 tests although later entries record RC2 failure and 171 tests; the closeout-timeout stop (approx 04:21, pre-RC2 overnight) has no issue of its own; the BUG-004 characterization harness has not been independently rerun.
 - Next: establish a local baseline (isolated venv, full unittest suite, BUG-004 harness), then BUG-002 per-frame diagnostic logging design. Pending project-management decisions: open closeout issue, fix stale header, whether diagnostics logging may ship in RC3.
+
+## 2026-11-30 -- PM approvals, local baseline, PROJECT_STATE header corrected
+- PM approvals recorded: bounded per-frame recognition diagnostics are approved for RC3 provided recognition, recovery, input, focus and protective-stop behavior are unchanged; BUG-005 (issue 5) tracks the closeout timeout; RC3 date 2026-12-03 is conditional and must not cost regression coverage or protective behavior.
+- Development-machine baseline at 192876d: 171 unittest tests OK; BUG-004 harness 3 tests OK and function-identical to routines.run_guarded. GitHub Actions run 46465050843 for 192876d: success (docs-only).
+- PROJECT_STATE header and baseline-CI line corrected to reflect failed RC2 acceptance and the 171-test RC2 baseline.
+- The private two-session Kingpin CSV ZIP was not received on the development machine; offline CSV analysis is pending its transfer.
