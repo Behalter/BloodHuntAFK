@@ -232,6 +232,52 @@ class RuneDetailEquivalenceTests(unittest.TestCase):
         self.assertIs(classify_rune(frame, mask), Rune.UNKNOWN)
 
 
+class ReadOnlyTests(unittest.TestCase):
+    """The extra F-icon classification must observe only: no input is mutated."""
+
+    def make(self):
+        frame = np.random.default_rng(7).integers(0, 255, (1080, 1920, 3), dtype=np.uint8)
+        x0, y0, x1, y1 = F_GLYPH
+        mask = np.zeros((y1 - y0, x1 - x0), dtype=np.bool_)
+        mask[12:-12, 15:-15] = True
+        return frame, mask
+
+    def test_rune_detail_does_not_modify_frame_or_mask(self):
+        frame, mask = self.make()
+        before_f, before_m = frame.tobytes(), mask.tobytes()
+        rune_detail(frame, mask)
+        self.assertEqual(frame.tobytes(), before_f)
+        self.assertEqual(mask.tobytes(), before_m)
+
+    def test_record_does_not_modify_frame_or_detection_inputs(self):
+        frame, mask = self.make()
+        before_f, before_m = frame.tobytes(), mask.tobytes()
+        with tempfile.TemporaryDirectory() as d:
+            t = DetectorTrace(Path(d) / "t.csv")
+            self.addCleanup(t.close)
+            det = Detection(Phase.COMBAT, Rune.READY, .1, .2, .3, .4, .5, 6, .7)
+            obs = ScreenObservation("unknown", ("m",))
+            row = combine(1., "combat", "ready", "unknown")
+            t.record(1., 1, det, obs, row, CLEAR, image=frame, f_glyph=mask)
+            t.note("stun_detected", 1.)
+            t.close()
+            self.assertEqual((det.incoming_score, det.phase), (.1, Phase.COMBAT))
+        self.assertEqual(frame.tobytes(), before_f)
+        self.assertEqual(mask.tobytes(), before_m)
+
+    def test_trace_returns_nothing_a_caller_could_act_on(self):
+        frame, mask = self.make()
+        with tempfile.TemporaryDirectory() as d:
+            t = DetectorTrace(Path(d) / "t.csv")
+            self.addCleanup(t.close)
+            det = Detection(Phase.UNKNOWN, Rune.UNKNOWN, 0, 0, 0)
+            row = combine(1., "unknown", "unknown", "unknown")
+            self.assertIsNone(t.record(1., 1, det, ScreenObservation("unknown", ()), row, None,
+                                       image=frame, f_glyph=mask))
+            self.assertIsNone(t.note("stun_detected", 1.))
+            t.close()
+
+
 class ReplayPhaseTests(unittest.TestCase):
     """The trace's logged scores must reproduce detect()'s phase at every threshold edge."""
 
