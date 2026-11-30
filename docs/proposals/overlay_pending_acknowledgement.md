@@ -69,7 +69,7 @@ Do not treat cooldown alone as proof of cancellation, and do not turn this into 
 
 ## 7. Remaining risks
 
-- The shop overlay's origin is unknown (opened by the player, or by the game at wave breaks). If the game opens it routinely in preparation, this abort could recur often, and that frequency decides whether P1 is worth a separate design. The session CSVs and the owner's recollection would settle it.
+- **Resolved:** the owner confirmed opening the Arcana Store by hand, and the CSVs show it never appeared in 805 s of session 2, so the overlay is operator-triggered, not routine game behavior. The abort therefore fires only when the operator opens a shop menu while an acknowledgement is unresolved, which is the protective behavior intended. P1 remains unapproved and nothing further is proposed for it.
 - Nothing here is verified against the real session data.
 
 ## 8. Needed from the owner

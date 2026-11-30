@@ -140,3 +140,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 - Reproduced Findings A, B and C from the supplied CSVs (details in docs/research/rc3_session_findings.md). Corrected my own first-pass script, which used the first rather than the last cancel in session 1, before quoting any number. Found a fourth real guard rejection (session 1, 104.107 s) and corrected the setting-on and preparation-phase counts after checking them.
 - Implemented P0 as approved: distinct causes and context in the abort text, legacy phrase preserved, no decision change; proved by a golden snapshot taken before the change. Updated my own characterization tests that compared the exact text. P1 not implemented.
 - The branch head no longer equals the frozen RC3 source; recorded so the frozen artifacts are not confused with later builds.
+
+## 2026-11-30 -- RC3 review complete; decisions recorded
+- Finding A classified as operator-triggered (owner opened the Arcana Store by hand). P0 accepted for a future candidate and not deployed during RC3 acceptance; P1 unapproved. Frozen RC3 source and artifacts unchanged. Feature #6 (Arcana Store automation) noted as a future item. Documentation only; waiting for further gaming-PC acceptance evidence.
