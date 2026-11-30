@@ -55,9 +55,11 @@ class WaveIdentityTests(unittest.TestCase):
         self.assertEqual(f.count("reconciled", "activate"), 1)
 
     def test_the_same_observation_gives_the_same_result_whatever_the_pause_length_today(self):
-        outcomes = {seconds: run(ARM + [ACTIVE] * 10, pause_after=5, pause_seconds=seconds).events[-2]["status"]
-                    for seconds in (1., 14., 40., 300.)}
-        self.assertEqual(len(set(outcomes.values())), 1)     # pause length is not consulted today
+        def tap_outcome(seconds):
+            f = run(ARM + [ACTIVE] * 10, pause_after=5, pause_seconds=seconds)
+            return [r["status"] for r in f.events if r["intent"] == "activate"][-1]
+        outcomes = {seconds: tap_outcome(seconds) for seconds in (1., 14., 40., 300.)}
+        self.assertEqual(set(outcomes.values()), {"reconciled"})   # pause length is not consulted today
 
 
 class RepeatedPauseTests(unittest.TestCase):
