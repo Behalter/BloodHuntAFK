@@ -264,7 +264,8 @@ def wave_check():
     print(f"Bundle: {bundle}")
     from scripts.detector_trace import DetectorTrace, FIELDS as trace_fields
     from scripts.analyze_video import rune_detail
-    print(f"PASS: Detector trace diagnostics imports ({len(trace_fields)} columns; observation only, no file written).")
+    from scripts.storage_trace import StorageObserver, FIELDS as storage_fields
+    print(f"PASS: Detector and storage trace diagnostics imports ({len(trace_fields)} + {len(storage_fields)} columns; observation only, no file written).")
     from scripts.chrono_detector import ChronoDetector
     from scripts.chrono_flow import ChronoFlow, RewardLatch
     chrono_bundle = HERE / "profiles" / "16x9" / "chrono_templates.npz"
