@@ -143,3 +143,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-11-30 -- RC3 review complete; decisions recorded
 - Finding A classified as operator-triggered (owner opened the Arcana Store by hand). P0 accepted for a future candidate and not deployed during RC3 acceptance; P1 unapproved. Frozen RC3 source and artifacts unchanged. Feature #6 (Arcana Store automation) noted as a future item. Documentation only; waiting for further gaming-PC acceptance evidence.
+
+## 2026-11-30 -- BUG-001 Chrono Rush post-match timing investigation
+- Traced the latch, SPACE, summary and replay ordering from source; measured the detector on both recordings and its tolerances on synthetic frames; compared SPACE timing in the RC2 claim with the RC3 sessions. No defect demonstrated; diagnostics proposed (D1, D2), no behavior change. First-pass mistakes corrected: two test frames meant to isolate the screen rule also lacked the victory_header marker, so a mutation slipped through until I fixed them.
