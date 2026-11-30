@@ -103,3 +103,31 @@ The RC3 build has no Chrono diagnostics, so Friday is **evidence collection with
 5. After the session return `actions.csv` and `samples.csv` (private). A claim shows as `chrono available`, `begin`, `claim_tokens acknowledged`. A visible card with no `chrono available` row is the failure to investigate: record its time against the SPACE rows.
 6. Classify every match: card visible and claimed; card visible and **not** claimed (the failure); card not visible.
 7. Keep the Friday to Sunday data separate by day. P0 and any diagnostics are not in this build.
+
+## 8. D1 and D2 implemented (development branch only, observation only)
+
+**Not in the frozen RC3 build** (`51965f6`, elevated artifact `15413531109`). Friday 2026-12-04 is still evidence collection on RC3. Any CI artifact built from this branch is a development artifact, not an accepted candidate. P0 is likewise not in RC3.
+
+**D1.** One `chrono match_summary` row in `actions.csv` per Chrono-enabled match (columns unchanged, no commas in the details). It is written at replay, when the Chrono claim sequence finishes, at the next match arm, or at session end (before `terminated`), whichever comes first, and only once. Fields, `; `-separated:
+
+| Field                                  | Meaning                                                                                       |
+|----------------------------------------|-----------------------------------------------------------------------------------------------|
+| outcome                                | `claim_verified`, `collection_incomplete`, `latched_not_collected`, `not_latched`             |
+| evidence                               | `not_evaluated` (no eligible frame was classified), `not_recognized`, `recognized_not_claimable`, `claimable_seen_once`, `claimable_latched` |
+| status, ended_by                       | `completed` (replay, chrono_flow_done) or `interrupted` (session_end, next_match); `end_reason` carries the stop text |
+| eligible, evaluated, window            | eligible samples, samples the detector classified, first-last eligible time (sample clock)    |
+| heading_best, message_best             | best scores seen, including below threshold; `not_evaluated` if the detector gave none        |
+| states, longest_streak                 | counts of absent / not_confirmed / available; longest consecutive claimable streak            |
+| first_recognized, first_claimable      | sample-clock times; `_rel` is relative to the first eligible sample                           |
+| space, space_vs_first_sighting         | each SPACE relative to the window start and to the first recognized card                      |
+| latched, collection_began, claim_verified, deferred | times and count                                                                  |
+
+After a latch the runtime stops classifying (unchanged), so `evaluated` can be lower than `eligible`.
+
+**D2.** SPACE attempt details keep the legacy phrase `original SPACE template score=...` and add `[latch_streak=N/2; latched=yes|no; card=absent|not_confirmed|available|not_evaluated:latched|not_evaluated:ineligible_frame]`, or `[chrono=off]`. The values are those after the same tick's latch feed, which runs before SPACE.
+
+**Equivalence to the pre-change runtime.** `tests/golden_chrono_equivalence.json` was generated from the unmodified runtime over 23 mocked scenarios (success shape, single sighting, flicker, progress-only, below-threshold heading, no card, Chrono off, full claim, storage defer, SPACE limit, and interruptions by stop, focus loss, pause and frame exhaustion). Compared after the change: key presses, clicks, every action row (apart from the new summary rows and the SPACE suffix), every sample row, counters, termination text and the **number of detector calls**: all identical. Mutation checks (an extra detector call, a changed SPACE spacing, a missing summary, a duplicate summary, an altered legacy phrase) each fail the suite.
+
+**Cost.** One tracker update is about 0.4 microseconds (0.11 when the frame is not eligible), the SPACE text 0.16 microseconds, the summary about 4 microseconds once per match; no detector call and no image work was added (dev-machine micro-benchmark, not a gaming-PC measurement).
+
+**Limitations.** (1) The summary reports what the existing detector concluded; it cannot say a card was on screen that the detector scored as absent, so Friday still needs the recording. A below-threshold heading score is reported only when the detector exposes it. (2) After a latch no further card evidence is collected. (3) Times use the sample clock; a SPACE row's own `seconds` is logged a few milliseconds later. (4) The `next_match` ending is covered by the shared once-only guard, not by a mocked second-match scenario (the fixture cannot yet reach a second arm). (5) Dev-machine mocks only; no live Chrono validation.

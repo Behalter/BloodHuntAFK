@@ -146,3 +146,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-11-30 -- BUG-001 Chrono Rush post-match timing investigation
 - Traced the latch, SPACE, summary and replay ordering from source; measured the detector on both recordings and its tolerances on synthetic frames; compared SPACE timing in the RC2 claim with the RC3 sessions. No defect demonstrated; diagnostics proposed (D1, D2), no behavior change. First-pass mistakes corrected: two test frames meant to isolate the screen rule also lacked the victory_header marker, so a mutation slipped through until I fixed them.
+
+## 2026-11-30 -- BUG-001 D1 and D2 implemented
+- Added scripts/chrono_diagnostics.py and wired it into the closeout block of wave_runtime.py reusing the existing classify result. Golden snapshot taken from the unmodified runtime before the change; no behavioral difference. Two existing latch-timing tests that asserted no chrono rows now expect exactly one match_summary row. Mistakes caught on the way: an inline shell edit collapsed backslashes and broke the end-reason sanitizer (repaired and verified with ast.parse).
