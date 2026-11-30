@@ -17,5 +17,13 @@ Read this file, [current project state](docs/PROJECT_STATE.md), and [development
 4. Verify the branch ref and read back the files after each checkpoint commit. Report what is actually committed versus local only. For CI, save run ID, tested SHA and status; do not claim completion while pending. A docs-only checkpoint is not evidence of new runtime testing.
 5. Before returning control to the owner, persist the latest recoverable milestone. If tools prevent a commit, explicitly report the gap and provide a recoverable local artifact if available. Resume from the last durable checkpoint after any interruption.
 
+## Environments and evidence labels
+- Three separate environments exist. The assistant works only on the development machine and has no direct access to the gaming PC, its install directories, local settings, screenshots, recordings or diagnostic logs.
+  - **Development machine (assistant):** source inspection, offline recognition tests, mocked integration tests, local unit tests. Never runs Marvel Rivals or BloodHuntAFK against the game.
+  - **GitHub Actions:** Windows CI validation (tests, template checks, frozen/elevated packaging, archive integrity) and build artifacts. GitHub is the shared source of truth and the build distribution channel.
+  - **Gaming PC (owner):** the only place Windows acceptance testing happens. The owner installs candidate builds from GitHub artifacts and returns sanitized results; private diagnostic artifacts are transferred by the owner on request.
+- Every reported result must name the environment it came from. Label evidence as one of: source inspection, development-machine test, GitHub Actions run (run ID + SHA), or gaming-PC acceptance. A result from one environment is not evidence for another; only gaming-PC acceptance can close an issue.
+- Chrono Rush is live only Friday through Sunday. Live Chrono testing windows: 2026-12-04 to 2026-12-06, then each following weekend. Target RC3 readiness is Thursday 2026-12-03, tentative and conditional on satisfactory engineering and QA results. Chrono work during the week is offline only.
+
 ## Restart prompt
 Continue BloodHuntAFK development in Behalter/BloodHuntAFK on feature/wave-aware-rune. Read AGENTS.md, docs/PROJECT_STATE.md and docs/DEVELOPMENT_LOG.md, verify HEAD, then resume the next action. Update the checkpoint as work progresses.

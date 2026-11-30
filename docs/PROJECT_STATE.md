@@ -2,6 +2,12 @@
 
 Checkpoint date: 2026-11-29. RC2 has passed full Windows CI and is ready for supervised owner acceptance. It has not yet been accepted or formally released.
 
+## Environments and schedule constraints (added 2026-11-30)
+- The assistant works on a separate development machine from the Windows gaming PC. No direct access to the gaming PC, its installs, settings, screenshots, recordings or logs. GitHub is the shared source of truth and build distribution; the owner transfers private artifacts on request and performs all Windows acceptance. See AGENTS.md "Environments and evidence labels".
+- Chrono Rush runs Friday through Sunday. Next live testing window: 2026-12-04 to 2026-12-06. Tentative RC3 readiness target: Thursday 2026-12-03, subject to satisfactory engineering and QA results. Before then BUG-001 work is offline only.
+- Artifact expiry to plan around: RC2 non-elevated validation artifact expires 2026-12-06 and elevated artifact 2026-12-13. RC3 must be built from the exact tested SHA by Actions, with a fresh run ID recorded, before the owner installs it.
+- Development-machine status: runtime dependencies (cv2, numpy, pytest) not yet installed; no local test run yet. Write access to the repository from the development machine is unconfirmed until the first push.
+
 ## Baseline and goal
 - Branch: feature/wave-aware-rune. Last verified candidate commit: 2303bcb0de86313d6c879204165acc85dffb5fc6. Subsequent checkpoint commits need not change runtime.
 - Last verified baseline CI: [46202528470](https://github.com/Behalter/BloodHuntAFK/actions/runs/46202528470), 121 tests reported passing; job steps verified successful, including source checks, 19 wave and 12 Chrono templates, non-elevated frozen checks/settings migration, elevated packaging and archive integrity. Elevated executable not run in CI.
