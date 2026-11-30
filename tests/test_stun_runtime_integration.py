@@ -56,9 +56,10 @@ class Clock:
 
 class RuntimeFixture:
     def __init__(self, frames, *, focus_after=None, pause_after=None, stop_after=None,
-                 replay=False, trace=None, storage=False, pause_seconds=1., boss=None):
+                 replay=False, trace=None, storage=False, pause_seconds=1., boss=None, chrono=False):
         self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
         self.boss = boss    # None = leave WAVE_BOSS_PHASE unset (runtime default: off)
+        self.chrono = chrono   # True: WAVE_CHRONO on; frames carry a `chrono` observation (default: no card)
         self.storage = storage          # True: summary frames marked "storage" show the warning
         self.routine_calls = []         # (observer is not None) per guarded routine call
         self.observers = []
@@ -131,6 +132,10 @@ class RuntimeFixture:
                 settings.WAVE_TRACE = self.trace
             if self.boss is not None:
                 settings.WAVE_BOSS_PHASE = self.boss
+            if self.chrono:
+                settings.WAVE_CHRONO = True
+                (root / 'profiles' / '16x9').mkdir(parents=True, exist_ok=True)
+                (root / 'profiles' / '16x9' / 'chrono_templates.npz').touch()
             templates = [NS(name=name, kind="click", locked=True) for name in
                          ("click_skip", "click_one_more_round", "routine_storage_full")]
             profile = NS(screen=(1920, 1080), templates=lambda: templates, click_at={},
@@ -143,6 +148,8 @@ class RuntimeFixture:
                     for t in refs:
                         if t.name == "routine_storage_full":
                             return t, .99, (100, 100)
+                if getattr(image, 'skip', False) and any(t.name == 'click_skip' for t in refs):
+                    return next(t for t in refs if t.name == 'click_skip'), .99, (100, 100)
                 if self.replay and image.p.screen == "final_summary":
                     for t in refs:
                         if t.name == "click_one_more_round":
