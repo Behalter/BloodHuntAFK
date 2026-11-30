@@ -45,7 +45,14 @@ Turn `WAVE_BOSS_PHASE` on (docs/RC3_SETTINGS.md), stay with the bot, and stop it
 
 **Positive check (Kingpin):** the log shows the "EXPERIMENTAL ... ON" line; `actions.csv` gets a `boss_phase` row; after the first stun the run recovers (`stun_recovered`) instead of stopping with "resume state not verified within 30 seconds". Phase recognition in the boss window should be at the offline rate or better (about 96%).
 
-**Negative checks (the cases the offline data could not cover).** Run or observe sessions that include each of these with the setting on, and confirm `detector_trace.csv` shows **no `boss_applied = 1` row** and no combat decision on them:
+**Negative checks (the cases the offline data could not cover).** Run or observe sessions that include each of these with the setting on, and confirm that the experimental path made no combat decision on them. **`detector_trace.csv` alone cannot show this:** it is written only around a trigger (an unknown-HUD run, a stun, a HUD suspension or an abnormal stop), so a missing row says nothing about a screen that never triggered it. Establish each negative from several independent sources:
+- `actions.csv`: the path logs exactly one `boss_phase` row, the first time it upgrades a frame in a session. No `boss_phase` row in a session where the setting was on and the log has no "boss-phase recognition disabled" line means the path upgraded nothing in that whole session. A `boss_phase` row marks the first upgrade only, so its timestamp must fall inside a boss fight, not on any other screen.
+- `samples.csv`: every frame the bot saw is there with its label. Look at the labels around each negative screen listed below; a `combat` label on preparation, ending, results, loading or lobby time is a failure whether or not the trace has a row. (Upgraded and standard combat frames look the same here, which is why the other sources are also needed.)
+- The console log and the window's counters (`boss phase upgrades` should stay 0 in a session without a boss fight).
+- Visual evidence: a screen recording or screenshots with the time of each negative screen noted, so a log time can be matched to what was actually on screen. Where a screen cannot be matched to a log time, report the result as **unverified**, not as passed.
+- `detector_trace.csv`, when it exists, adds the scores for the frames it covers: no `boss_applied = 1` row on those, but only for those.
+
+The negative screens:
 - preparation of every wave, including the boss wave's "INCOMING" banner and countdown;
 - the match-ending banner and the results, MVP and summary screens;
 - loading, hero selection, the lobby and menus;

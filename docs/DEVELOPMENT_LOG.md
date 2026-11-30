@@ -126,3 +126,8 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 - Integrated behind WAVE_BOSS_PHASE (default off) with trace scores, settings migration, wave-check coverage and rc3 artifact names. A union template was tried first and dropped boss frames below the unchanged 0.88; per-clip templates with best-score and short-circuit fixed it.
 - Mistakes corrected during this work: the panel/ring overlap above; inline shell commands lost doubled backslashes and produced a syntactically broken settings_file.py edit, caught by the parse check and redone from script files; two of my wiring tests used scenarios too short to reach the wedge timeout, fixed before commit.
 - Not done, by direction: BUG-003 patch not integrated; no storage gating or retries.
+
+## 2026-11-30 -- RC3 candidate frozen for acceptance; checklist clarification
+- PM approved the RC3 candidate for supervised gaming-PC acceptance only. Source frozen at 51965f6 (CI run 46493125131; artifacts 15413531109 elevated, 15412374619 non-elevated; digests in PROJECT_STATE). No rebuild solely because the non-elevated artifact expires 2026-12-07.
+- Checklist clarified: detector_trace.csv is trigger-based, so a missing row cannot establish a negative on an unrecorded screen; negatives must be cross-checked against actions.csv (the single boss_phase row marks the first upgrade of a session), samples.csv labels, console events and counters, and visual evidence, with unmatched screens reported as unverified.
+- No code change. Waiting for the owner's RC3 test findings.
