@@ -200,3 +200,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Feature #6: offline evidence validation and requirements baseline
 - Reviewing my own labels found two wrong counts in the assessment (interference tallies derived from the wording of free-text notes rather than from fixed tags); fixed with a tag vocabulary and checked against the pixels. The catalog data and the controller, ledger and model docstrings still carry stale statements; they were left alone because the assignment forbade changing them, and are listed as D9. Two mutations of the new consistency tool survive as equivalents (a guard that only suppresses OpenCV warnings and a dead return).
+
+## 2026-12-01 -- Feature #6: supplemental overview screenshots and the catalog's scope
+- The owner's clarification that Common Arcana are universal overturned the catalog's Thor naming and my own earlier statement that other heroes were uncovered; recorded as N1 without renaming anything. The screenshots are 1-2 px off 1920x1080, which the classifier rejects unless normalized the way the runtime does, so both offline tools now apply the runtime's own normalization instead of rejecting the images. Treated the two scroll positions as one interface, not two examples.

@@ -21,7 +21,7 @@ Consequence for match scope: the owner-confirmed route to a new match passes thr
 
 ## 2. How the frames were labeled
 
-One labeler (the assistant) viewed all 28 frames individually and recorded what is visible, using the framework in `scripts/arcana_fixtures.py`: 17 store frames and 11 gameplay frames (negatives), of which two store frames are labeled ambiguous. Every label passes the framework's own consistency checks (a test enforces this). Unreadable values are labeled as unreadable (null), never as zero or absent. **There was no second labeler**, so no agreement figure exists, and a labeling error would not have been caught by comparison.
+One labeler (the assistant) viewed all 28 frames (and, later, the two overview screenshots of section 12) individually and recorded what is visible, using the framework in `scripts/arcana_fixtures.py`: 17 store frames and 13 negatives (11 gameplay frames and the two overview screenshots), of which two store frames are labeled ambiguous. Every label passes the framework's own consistency checks (a test enforces this). Unreadable values are labeled as unreadable (null), never as zero or absent. **There was no second labeler**, so no agreement figure exists, and a labeling error would not have been caught by comparison.
 
 ## 3. Labeled evidence
 
@@ -110,7 +110,7 @@ The tool `scripts/arcana_title_assessment.py` (offline, reads images only, not i
 The animation frame and the frames with the cursor, dialogue and notifications are included in the 17 and still scored 0.999, because none of them touches the title region.
 
 ### 5.1 What this does and does not show
-It shows that, on these 28 frames, the production title marker agrees with the labels on every frame and does not fire on gameplay. It does **not** show general recognition accuracy and it does not justify any threshold: 28 frames from one machine, one session and one resolution (1920x1080) were assessed, the gameplay frames are all from the same level and camera, there are no look-alike screens (the Arcana overview page, other shops or menus), and the same labeler produced the labels. It also says nothing about card, price or balance recognition, for which no reader exists.
+It shows that, on these 28 frames, the production title marker agrees with the labels on every frame and does not fire on gameplay (and, section 12, not on the Arcana overview either). It does **not** show general recognition accuracy and it does not justify any threshold: 28 frames from one machine, one session and one resolution (1920x1080) were assessed, the gameplay frames are all from the same level and camera, the only related interface is the Arcana overview (two correlated screenshots; other shops and menus are absent), and the same labeler produced the labels. It also says nothing about card, price or balance recognition, for which no reader exists.
 
 ## 6. Adequacy of the evidence for visual recognition testing
 
@@ -123,7 +123,7 @@ It shows that, on these 28 frames, the production title marker agrees with the l
 | Testing a balance reader                              | Partly            | Values 0, 1 and 2 only; no 3 to 5; one frame with a ghosted digit.                                                                  |
 | Testing a price reader                                | Weak              | The price is always 1; a reader could pass without reading.                                                                         |
 | Judging occlusion robustness                          | Weak              | The cursor overlapped part of a name in two frames and never covered a price digit; nothing else covered a name or price.           |
-| Measuring false positives                             | No                | No look-alike screens.                                                                                                              |
+| Measuring false positives                             | Barely            | One related interface (the overview: two correlated screenshots; the title crop scored 0.378 on one of them); nothing else.         |
 | Judging purchase confirmation                         | No                | One animation frame and one flare frame; timing and reliability unknown.                                                            |
 | Other resolutions                                     | No                | None supplied.                                                                                                                      |
 | Setting any threshold                                 | No                | Not justified by this collection.                                                                                                   |
@@ -150,7 +150,7 @@ BUG-006 stays open.
 
 ## 8. Is more owner evidence genuinely necessary?
 Not for the title marker or the card names at 1920x1080. Only if the project wants to go further:
-1. **Look-alike screens** (the Arcana overview page, any other shop or menu) to measure false positives. Low risk, but the only way to measure it.
+1. **Other look-alike screens** (any other shop or menu; the Arcana overview is now supplied) to measure false positives. Low risk, but the only way to measure it.
 2. **More sightings of Lethal Strike, Final Prey and Swift Evasion**, ideally in different slots. These would arrive for free in further recordings.
 3. **A selection captured at finer time spacing** (about a quarter of a second), only if the selected card or a confirmation is to be read from the screen. One frame shows the highlight; its duration and reliability are unknown.
 4. **Balance values 3, 4 and 5** (a longer accumulation), only if a balance reader is built.
@@ -189,4 +189,29 @@ Lethal Strike, Final Prey and Swift Evasion each appear in one offer set only, i
 | Any threshold                                                   | None exists                  | Nothing was tuned on the evidence                                                        |
 
 ### 10.6 Correlated frames
-The 28 frames are not 28 observations. They form ten clusters of near-duplicate frames (five visits of the first recording and five clusters of the second). Nine clusters show the store and carry eight distinct offer sets; the gameplay frames are one level and camera in six clusters. The "17 of 17" in section 5 is therefore at most about nine independent store openings from two recordings, one machine and one session, and the 48 card instances in 10.1 are correlated copies of a few sets. Adjacent frames are not treated as separate encounters anywhere in these documents.
+The 28 frames are not 28 observations. They form ten clusters of near-duplicate frames (five visits of the first recording and five clusters of the second); the two overview screenshots add an eleventh (one interface at two scroll positions). Nine clusters show the store and carry eight distinct offer sets; the gameplay frames are one level and camera in six clusters. The "17 of 17" in section 5 is therefore at most about nine independent store openings from two recordings, one machine and one session, and the 48 card instances in 10.1 are correlated copies of a few sets. Adjacent frames are not treated as separate encounters anywhere in these documents.
+
+## 12. Supplemental evidence: the two Arcana overview screenshots (2026-12-01)
+
+### 12.1 What they are
+Two screenshots of the Hero > Arcana overview, titled COMMON ARCANA, with the tabs GEAR, TRAITS, REALM and ARCANA at the top and eleven cards in a grid of six and five. They were the original reference for the 11-card catalog. They are **private** and not committed (the same account text strip appears at the bottom left); the originals' names carry only a capture date and time and were renamed locally. The owner confirmed that the overview is reachable outside active play, is the only other Arcana-specific interface in the mode, and is distinct from the in-match BLESSING SHOP.
+
+**Original dimensions: 1919x1079 and 1918x1079**, one and two pixels short of 1920x1080 (screenshots, not recording frames). The production classifier refuses any other shape, so the runtime's own step (`normalize`, which resizes a 16:9 frame to 1920x1080 with area interpolation) was applied first, exactly as the runtime does.
+
+### 12.2 Two scroll positions, not two examples
+The shots show the same interface about 90 pixels apart: the top 150 rows are nearly identical (mean absolute difference 0.99) and the card area differs (46.09). They count as **one cluster and one interface example**, not two. The second shot appears to be the end of the list (the scroll bar thumb is at the bottom and no further card appears).
+
+### 12.3 Production classification, reported as measured
+
+| Image              | Original size | Title (shop) score | Label at the production setting (0.85) | Markers over 0.85 | Highest other marker |
+|--------------------|---------------|--------------------|----------------------------------------|-------------------|----------------------|
+| Overview, scroll 1 | 1919x1079     | 0.378              | unknown                                | none              | match_found 0.467    |
+| Overview, scroll 2 | 1918x1079     | -0.239             | unknown                                | none              | map_title 0.255      |
+
+Both images are labeled `unknown`, not `blessing_shop`, at the existing production setting, which was not modified. The first image scores 0.378 on the title crop, far above the gameplay frames (at most 0.014) and far below the store frames (0.999) and below 0.85 by 0.47. That is one related interface in one cluster: it shows the title crop is not zero on a neighboring Arcana screen, and says nothing about any other screen or about general accuracy. The crop (890, 200, 1030, 230) falls on the header band and the gap above the cards on this screen.
+
+### 12.4 As a catalog reference
+All 11 cards appear exactly once with their names. The effect numbers match the catalog for every card (Lethal Strike 10%; Deep Freeze 3% and 0.5 s; Chain Lightning 20%; Close Quarters 20%; First Blood 30%; Boss Hunter 20%; Final Prey 30% Ultimate charge; Iron Body 15%; Indomitable 5%; Ironclad 5%; Swift Evasion 2%). The catalog's texts are paraphrases of the game's wording. The wording on the overview is the same as in the shop for every card. Every card carries the same one-star row. The header carries three filter icons (red, blue, and a purple star); no card among the 11 belongs to the purple one and its meaning is unknown, which is an open observation only: whether other rarities or categories exist, and whether the shop could offer them, is not established.
+
+### 12.5 Limits
+One interface, two correlated screenshots, one machine, one session; the capture is 1 to 2 pixels off the reference size; no other menu or shop; the 0.378 is a single value. The production setting and the runtime were not changed, and no threshold follows.
