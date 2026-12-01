@@ -125,8 +125,9 @@ class Inputs:
     hero_confirm_sent_at: object = None   # time of the one Confirm click, once it has happened
     hero_ack_seen: bool = False           # Thor + Cancel observed after the click
     # S1c policy (default False = the S1/S1b behavior, an operator decides): with the Chrono setting on, a final
-    # summary whose reward window was NOT observed proceeds to the guarded replay instead of holding. The owner
-    # accepts that an unobserved reward of the previous match may be forfeited. A card that WAS seen, a latched
+    # summary whose reward window was NOT observed proceeds to the guarded replay instead of holding (owner
+    # policy: continuous farming is not blocked by an unobserved window). The window being unobserved is all that
+    # is known: it does not show that a reward existed or that one was lost. A card that WAS seen, a latched
     # reward and an active ChronoFlow still block.
     proceed_if_unobserved: bool = False
 
@@ -387,12 +388,12 @@ class AdoptionMachine:
         if inp.proceed_if_unobserved and inp.chrono_enabled and a.chrono_card_seen and not inp.latch_available:
             return emit(HOLD_OPERATOR, "chrono_card_seen: a claimable reward card was seen and nothing claimed it; "
                         "an operator decides", (), blocked + ["replay", "space"])
-        forfeit = False
+        proceeded_unobserved = False
         if collecting and cov != sc.COVERAGE_FULL:
             label = "chrono_window_partial" if cov == sc.COVERAGE_PARTIAL else "chrono_window_unobserved"
             if (inp.proceed_if_unobserved and cov == sc.COVERAGE_UNOBSERVED and not a.chrono_card_seen
                     and not inp.chrono_flow_active):
-                forfeit = True                            # S1c: logged below, never silent, never a hold
+                proceeded_unobserved = True               # S1c: logged below, never silent, never a hold
             else:
                 return emit(HOLD_OPERATOR, f"{label} (coverage={cov}): an operator decides", (), blocked + ["replay", "space"])
         if not inp.victory_verified:
@@ -401,5 +402,6 @@ class AdoptionMachine:
         if not inp.replay_button_active:
             return emit(ADOPT_CLOSEOUT, "final summary: waiting for an active One More Round button", (),
                         blocked + ["replay"])
-        tag = " [chrono_window_unobserved: a reward of the previous match may be forfeited (accepted)]" if forfeit else ""
+        tag = (" [chrono_window_unobserved: the previous match's reward window was not observed, so its reward state "
+               "is unknown; replay proceeds under the S1c policy]") if proceeded_unobserved else ""
         return emit(ADOPT_CLOSEOUT, "final summary: verified victory and active button" + tag, ("guarded_replay",), blocked)

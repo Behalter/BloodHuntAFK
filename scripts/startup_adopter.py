@@ -65,6 +65,7 @@ class StartupAdopter:
         self.last_key = None
         self.summary_run = []            # times of the current run of consecutive exact final-summary samples
         self.last_coverage = "n/a"        # the Chrono reward-window coverage of the latest decision
+        self.card_frames = 0             # frames on which the reward-card detector actually ran (diagnostic only)
 
     @staticmethod
     def victory_frame(row):
@@ -86,6 +87,8 @@ class StartupAdopter:
         """`replay_provider()` returns the One More Round template hit or None; it is called only on a stable final
         summary with a verified victory, so it costs nothing elsewhere."""
         self.victory_streak = self.victory_streak + 1 if self.victory_frame(row) else 0
+        if chrono_obs is not None:
+            self.card_frames += 1
         assessment = self.observer.feed(now, row, chrono_obs, cue)
         exact = self._summary_run(now, assessment.state, focus_ok)
         verified = self.victory_streak >= 2
@@ -113,7 +116,7 @@ class StartupAdopter:
         return (("adopt_decision", "; ".join([
             f"mode={d.mode}", f"status={d.status or 'none'}", f"state={a.state}", f"stable={'yes' if a.stable else 'no'}",
             f"reason={_clean(d.reason)}", f"victory_frames={min(self.victory_streak, 9)}",
-            f"summary_samples={min(len(self.summary_run), 9)}",
+            f"summary_samples={min(len(self.summary_run), 9)}", f"card_frames_evaluated={min(self.card_frames, 99)}",
             f"chrono={'on' if self.chrono_enabled else 'off'}", f"chrono_event={self.chrono_event}",
             f"collecting={'yes' if d.collecting else 'no'}", f"chrono_window={d.coverage}",
             f"future={'|'.join(d.future) or 'none'}", f"gates={'|'.join(d.gates) or 'none'}",
@@ -132,4 +135,4 @@ class StartupAdopter:
 
     def replay_text(self):
         return (f"[adopted_partial; startup adoption; victory_frames={min(self.victory_streak, 9)}; "
-                f"chrono={'on' if self.chrono_enabled else 'off'}; chrono_event={self.chrono_event}; chrono_window={self.last_coverage}]")
+                f"chrono={'on' if self.chrono_enabled else 'off'}; chrono_event={self.chrono_event}; chrono_window={self.last_coverage}; card_frames_evaluated={min(self.card_frames, 99)}]")

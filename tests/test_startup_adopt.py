@@ -609,13 +609,16 @@ class ChronoCompatibleReplayTests(unittest.TestCase):
         click = [s for s in steps if s.action][0]
         self.assertEqual(click.decision.coverage, "unobserved")
         self.assertIn("chrono_window_unobserved", click.decision.reason)
-        self.assertIn("forfeited", click.decision.reason)
+        self.assertIn("reward state is unknown", click.decision.reason)
+        for implied in ("forfeit", "lost", "accepted", "missed"):          # no claim that a reward existed or was lost
+            self.assertNotIn(implied, click.decision.reason)
+            self.assertNotIn(implied, a.replay_text())
         self.assertIn("chrono_window=unobserved", a.replay_text())
         rows_ = [r for s in steps for r in s.rows]
         self.assertTrue(any("chrono_window=unobserved" in d for _, d in rows_))
         off = sa.StartupAdopter(False)
         o = [s for s in drive(off, summary_seq(0., 5)) if s.action][0]
-        self.assertNotIn("forfeited", o.decision.reason)
+        self.assertNotIn("unknown", o.decision.reason)
 
     def test_a_seen_claimable_card_blocks_for_every_event_state(self):
         for event in self.EVENTS:
@@ -627,6 +630,21 @@ class ChronoCompatibleReplayTests(unittest.TestCase):
                 self.assertFalse(any(s.action for s in steps))
                 self.assertIn("chrono_card_seen", steps[-1].decision.reason)
                 self.assertEqual(steps[-1].decision.mode, sad.HOLD_OPERATOR)
+
+    def test_evaluated_card_frames_are_counted_and_do_not_change_the_unobserved_coverage(self):
+        """Absence of a latch feed is not a verified absence of a reward: the coverage stays 'unobserved' even when the
+        detector ran on card screens and saw no card; the count is what lets a reader tell the two cases apart."""
+        from tests.chrono_scenarios import obs as _obs
+        a = sa.StartupAdopter(True, "active")
+        seq = [(i * .5, "results", ("victory_header",), _obs("absent")) for i in range(4)] + summary_seq(2., 5)
+        steps = drive(a, seq)
+        click = [s for s in steps if s.action][0]
+        self.assertEqual(click.decision.coverage, "unobserved")
+        self.assertIn("card_frames_evaluated=4", a.replay_text())
+        b = sa.StartupAdopter(True, "active")
+        click_b = [s for s in drive(b, summary_seq(0., 5)) if s.action]
+        self.assertTrue(click_b)
+        self.assertIn("card_frames_evaluated=0", b.replay_text())
 
     def test_a_card_seen_with_the_chrono_setting_off_does_not_block(self):
         a = sa.StartupAdopter(False)
