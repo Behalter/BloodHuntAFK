@@ -254,13 +254,13 @@ class PmDecisionTests(unittest.TestCase):
 
     def test_final_summary_with_chrono_on_and_the_window_unobserved_holds_for_the_operator(self):
         a, p = self.summary_after([sc.FINAL_SUMMARY] * 4, True)
-        self.assertFalse(a.window_observed)
+        self.assertEqual(a.window_coverage, "unobserved")
         self.assertEqual((p.action, p.ready, p.chrono_priority), ("hold_for_operator", False, True))
         self.assertIn("chrono_window_unobserved", p.abstain)
 
-    def test_final_summary_with_chrono_on_and_the_window_observed_follows_the_normal_closeout(self):
-        a, p = self.summary_after([sc.MVP, sc.RESULTS, sc.FINAL_SUMMARY, sc.FINAL_SUMMARY, sc.FINAL_SUMMARY], True)
-        self.assertTrue(a.window_observed)
+    def test_final_summary_with_chrono_on_and_the_window_fully_observed_follows_the_normal_closeout(self):
+        a, p = self.summary_after([sc.MVP, sc.MVP, sc.RESULTS, sc.RESULTS, sc.RESULTS] + [sc.FINAL_SUMMARY] * 3, True)
+        self.assertEqual(a.window_coverage, "full")
         self.assertEqual((p.action, p.ready, p.abstain), ("adopt_closeout_summary", True, ""))
 
     def test_final_summary_with_chrono_off_is_a_future_guarded_replay(self):
@@ -270,7 +270,7 @@ class PmDecisionTests(unittest.TestCase):
 
     def test_the_window_is_not_observed_by_menu_or_transition_screens(self):
         a = feed(sc.StartupObserver(), [sc.MATCH_FOUND, sc.MATCH_FOUND, sc.FINAL_SUMMARY, sc.FINAL_SUMMARY, sc.FINAL_SUMMARY])
-        self.assertFalse(a.window_observed)
+        self.assertEqual(a.window_coverage, "unobserved")
 
     def test_an_adopted_match_is_adopted_partial_never_fully_managed(self):
         for state in (sc.COMBAT, sc.MVP, sc.RESULTS, sc.FINAL_SUMMARY, sc.MATCH_FOUND):
@@ -328,6 +328,118 @@ class PmDecisionTests(unittest.TestCase):
         self.assertTrue(sc.propose(feed(sc.StartupObserver(), [sc.PREPARATION]), False).abstain)
 
 
+class CoverageTests(unittest.TestCase):
+    """Chrono reward-window coverage: full, partial and unobserved are evidence, not a guess from the first screen."""
+
+    @staticmethod
+    def observe(states, step=.5, pause_at=None, gap_at=None):
+        o = sc.StartupObserver()
+        t = 0.
+        a = None
+        for i, s in enumerate(states):
+            if pause_at == i:
+                o.note_pause()
+                t += 3
+            if gap_at == i:
+                t += 5
+            a = o.feed(t, row(s) if isinstance(s, str) else s)
+            t += step
+        return a
+
+    FULL = [sc.MVP, sc.MVP, sc.RESULTS, sc.RESULTS, sc.RESULTS, sc.FINAL_SUMMARY]
+
+    def test_values_are_only_the_documented_ones(self):
+        values = {self.observe(self.FULL[:n]).window_coverage for n in range(1, len(self.FULL) + 1)}
+        self.assertLessEqual(values, {"n/a", "unobserved", "partial", "full"})
+
+    def test_no_post_match_screen_is_not_applicable(self):
+        self.assertEqual(self.observe([sc.COMBAT] * 4).window_coverage, "n/a")
+        self.assertEqual(self.observe([sc.MATCH_FOUND] * 4).window_coverage, "n/a")
+
+    def test_an_early_first_screen_alone_never_gives_full_coverage(self):
+        for state in sc.EARLY_WINDOW:
+            a = self.observe([state] * 6)
+            with self.subTest(state):
+                self.assertEqual((a.window_coverage, a.window_began), ("unobserved", "early"))
+
+    def test_full_needs_the_whole_window_watched_and_then_seen_to_end(self):
+        self.assertEqual(self.observe(self.FULL).window_coverage, "full")
+        self.assertEqual(self.observe(self.FULL[:-1]).window_coverage, "partial")        # still on the results screen
+        self.assertEqual(self.observe([sc.MVP, sc.RESULTS, sc.FINAL_SUMMARY]).window_coverage, "partial")  # 1 card sample
+
+    def test_a_late_start_is_partial_and_a_summary_start_is_unobserved(self):
+        for state in sc.CARD_SCREENS:
+            a = self.observe([state] * 3 + [sc.FINAL_SUMMARY] * 3)
+            with self.subTest(state):
+                self.assertEqual((a.window_coverage, a.window_began), ("partial", "late"))
+        a = self.observe([sc.FINAL_SUMMARY] * 4)
+        self.assertEqual((a.window_coverage, a.window_began), ("unobserved", "summary"))
+
+    def test_an_early_start_that_jumps_to_the_summary_never_saw_a_card_screen(self):
+        self.assertEqual(self.observe([sc.MVP, sc.MVP, sc.FINAL_SUMMARY, sc.FINAL_SUMMARY]).window_coverage, "unobserved")
+        self.assertEqual(self.observe([sc.MVP, sc.UNKNOWN, sc.UNKNOWN, sc.FINAL_SUMMARY]).window_coverage, "unobserved")
+
+    def test_watching_the_match_end_from_combat_counts_as_a_full_start(self):
+        a = self.observe([sc.COMBAT, sc.COMBAT, sc.MATCH_ENDING, sc.MVP, sc.RESULTS, sc.RESULTS, sc.FINAL_SUMMARY])
+        self.assertEqual((a.window_coverage, a.window_began), ("full", "from_match"))
+
+    def test_unknown_before_the_first_card_screen_does_not_break_continuity(self):
+        a = self.observe([sc.MVP, sc.UNKNOWN, sc.RESULTS, sc.RESULTS, sc.RESULTS, sc.FINAL_SUMMARY])
+        self.assertEqual(a.window_coverage, "full")
+
+    def test_unknown_conflict_or_overlay_inside_the_card_screens_breaks_continuity(self):
+        bad = combine(0., "combat", "ready", "mvp", ("mvp",))
+        for hole in (sc.UNKNOWN, bad, sc.BLESSING_SHOP):
+            a = self.observe([sc.MVP, sc.RESULTS, hole, sc.RESULTS, sc.RESULTS, sc.FINAL_SUMMARY])
+            with self.subTest(hole if isinstance(hole, str) else "conflict"):
+                self.assertEqual(a.window_coverage, "partial")
+
+    def test_a_sampling_gap_inside_the_window_breaks_continuity_but_one_after_it_does_not(self):
+        self.assertEqual(self.observe(self.FULL, gap_at=3).window_coverage, "partial")
+        a = self.observe(self.FULL + [sc.FINAL_SUMMARY], gap_at=6)
+        self.assertEqual(a.window_coverage, "full")
+
+    def test_a_pause_inside_the_window_is_partial_and_one_before_it_is_not(self):
+        self.assertEqual(self.observe(self.FULL, pause_at=3).window_coverage, "partial")
+        a = self.observe([sc.COMBAT, sc.COMBAT, sc.MATCH_ENDING, sc.MVP, sc.RESULTS, sc.RESULTS, sc.FINAL_SUMMARY], pause_at=2)
+        self.assertEqual(a.window_coverage, "full")                       # the pause fell before the window began
+
+    def test_a_pause_between_combat_and_the_ending_loses_the_from_match_start_only(self):
+        a = self.observe([sc.COMBAT, sc.COMBAT, sc.MATCH_ENDING, sc.MATCH_ENDING], pause_at=2)
+        self.assertEqual(a.window_began, "early")
+
+    def test_leaving_the_card_screens_for_a_known_state_ends_the_window(self):
+        a = self.observe([sc.MVP, sc.RESULTS, sc.RESULTS, sc.MATCH_FOUND])
+        self.assertEqual(a.window_coverage, "full")
+
+    def test_results_that_flicker_with_mvp_still_count_and_the_window_can_reopen(self):
+        a = self.observe([sc.MVP, sc.RESULTS, sc.MVP, sc.RESULTS, sc.FINAL_SUMMARY])
+        self.assertEqual(a.window_coverage, "full")
+
+    def test_a_new_match_resets_the_tracker(self):
+        a = self.observe(self.FULL + [sc.COMBAT])
+        self.assertEqual((a.window_coverage, a.window_began), ("n/a", ""))
+
+    def test_the_summary_proposal_follows_coverage(self):
+        for states, action, label in ((self.FULL + [sc.FINAL_SUMMARY] * 2, "adopt_closeout_summary", None),
+                                      ([sc.RESULTS] * 3 + [sc.FINAL_SUMMARY] * 3, "hold_for_operator", "chrono_window_partial"),
+                                      ([sc.FINAL_SUMMARY] * 4, "hold_for_operator", "chrono_window_unobserved")):
+            a = self.observe(states)
+            p = sc.propose(a, True)
+            with self.subTest(label or "full"):
+                self.assertEqual(p.action, action)
+                if label:
+                    self.assertIn(label, p.abstain)
+                    self.assertIn(label, p.chrono_note)
+
+    def test_hero_selection_proposal_names_the_missing_evidence(self):
+        p = sc.propose(feed(sc.StartupObserver(), [sc.HERO_SELECTION] * 4), True)
+        self.assertEqual(p.abstain, "hero_confirm_evidence_not_read_at_startup")
+        for text in ("verified Thor", "verified Nightmare 1", "active Confirm button"):
+            self.assertIn(text, p.chrono_note)
+        self.assertFalse(p.sends_input)
+
+
 class AdoptionTests(unittest.TestCase):
     def assess(self, state, n=4):
         o = sc.StartupObserver()
@@ -359,19 +471,17 @@ class AdoptionTests(unittest.TestCase):
         self.assertTrue(plan.adopt)
         self.assertFalse(plan.flags["adopted"])
 
-    def test_closeout_adoption_marks_the_chrono_window_as_partial_or_missed(self):
-        for state in sc.CHRONO_WINDOW:
+    def test_closeout_adoption_reports_coverage_evidence_never_the_first_screen(self):
+        expected = {sc.MATCH_ENDING: "unobserved", sc.VICTORY_BANNER: "unobserved", sc.MVP: "unobserved",
+                    sc.PROGRESSION: "partial", sc.RESULTS: "partial", sc.FINAL_SUMMARY: "unobserved"}
+        for state, coverage in expected.items():
             a, _ = self.assess(state)
             plan = sc.adoption_plan(a)
             with self.subTest(state):
                 self.assertTrue(plan.adopt)
-                self.assertTrue(plan.flags["chrono_window_partial"])
-                self.assertFalse(plan.flags["chrono_window_complete"])
-        a, _ = self.assess(sc.FINAL_SUMMARY)
-        plan = sc.adoption_plan(a)
-        self.assertTrue(plan.adopt)
-        self.assertFalse(plan.flags["chrono_window_partial"])
-        self.assertFalse(plan.flags["chrono_window_complete"])
+                self.assertEqual(plan.flags["chrono_window"], coverage)
+                self.assertNotIn("chrono_window_partial", plan.flags)
+                self.assertNotIn("chrono_window_complete", plan.flags)
 
     def test_no_match_to_adopt_for_menus_overlays_and_unknown(self):
         for state in (sc.UNKNOWN, sc.BLESSING_SHOP):
@@ -412,7 +522,7 @@ class SequenceTests(unittest.TestCase):
         a = feed(o, [sc.MVP, sc.MVP, sc.PROGRESSION, sc.RESULTS], chrono_obs=chrono(card="available"))
         p = sc.propose(a, True)
         self.assertEqual((p.action, p.chrono_priority, a.chrono_card_seen), ("adopt_closeout", True, True))
-        self.assertTrue(sc.adoption_plan(a).flags["chrono_window_partial"])
+        self.assertEqual(sc.adoption_plan(a).flags["chrono_window"], "partial")
 
     def test_start_during_the_gap_between_post_match_screens_waits_then_settles(self):
         o = sc.StartupObserver()

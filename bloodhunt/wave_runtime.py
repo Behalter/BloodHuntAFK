@@ -321,6 +321,8 @@ def run(profile, refit, keys, status, start_delay):
                     if pending is not None:
                         # The old acknowledgement clock is no longer meaningful.
                         pending = (*pending[:4], resumed + 30, 0)
+                    if startup_shadow is not None:
+                        startup_shadow.note_pause()           # observation only: discard its settling window too
                     log("", "resume", "fresh recognition; action counters and ending latch preserved")
                     continue
                 if not foreground():

@@ -46,6 +46,19 @@ class Driver:
     def skip(self, seconds):
         self.t += seconds
 
+    def hold(self, state, seconds, **kw):
+        """Keep ticking every 0.5 s for `seconds` (a long skip would be a sampling gap and restart settling)."""
+        d = None
+        for _ in range(int(round(seconds / .5))):
+            d = self.tick(state, **kw)
+        return d
+
+    def pause(self, seconds=3.):
+        """What the runtime does on a pause: discard the observation and tell the machine it resumed."""
+        self.observer.note_pause()
+        self.t += seconds
+        self.machine.resume(self.t)
+
 
 def combat_row(rune):
     return combine(0., "combat", rune, "unknown", ())
@@ -69,17 +82,17 @@ class StartStateTests(unittest.TestCase):
         self.assertEqual((d.mode, d.status), (ad.OBSERVE, ""))
         self.assertIn("rune_press", d.blocked)
 
-    def test_early_post_match_start_is_adopted_with_full_window_coverage(self):
+    def test_early_post_match_start_is_adopted_but_has_no_coverage_evidence_yet(self):
         for state in (sc.MATCH_ENDING, sc.VICTORY_BANNER, sc.MVP):
             d = Driver().run(state, 4)
             with self.subTest(state):
-                self.assertEqual((d.mode, d.status, d.coverage), (ad.ADOPT_CLOSEOUT, "adopted_partial", "full"))
+                self.assertEqual((d.mode, d.status, d.coverage), (ad.ADOPT_CLOSEOUT, "adopted_partial", "unobserved"))
 
-    def test_results_start_has_partial_coverage_and_summary_start_none(self):
+    def test_results_start_has_partial_coverage_and_summary_start_is_unobserved(self):
         self.assertEqual(Driver().run(sc.RESULTS, 4).coverage, "partial")
         self.assertEqual(Driver().run(sc.PROGRESSION, 4).coverage, "partial")
         d = Driver().run(sc.FINAL_SUMMARY, 4)
-        self.assertEqual((d.coverage, d.status), ("none", "adopted_partial"))
+        self.assertEqual((d.coverage, d.status), ("unobserved", "adopted_partial"))
 
     def test_loading_screens_have_no_match_to_adopt(self):
         for state in (sc.MATCH_FOUND, sc.MAP_LOADING):
@@ -88,10 +101,10 @@ class StartStateTests(unittest.TestCase):
                 self.assertEqual((d.mode, d.status, d.requires_approval), (ad.NEXT_MATCH_WAIT, "", ""))
                 self.assertTrue({"rune", "replay", "space"} <= set(d.blocked))
 
-    def test_hero_selection_needs_approval_because_the_existing_hero_check_clicks(self):
+    def test_hero_selection_without_the_confirm_evidence_holds_for_the_operator(self):
         d = Driver().run(sc.HERO_SELECTION, 4)
-        self.assertEqual((d.mode, d.status), (ad.NEXT_MATCH_WAIT, ""))
-        self.assertIn("hero confirmation click", d.requires_approval)
+        self.assertEqual((d.mode, d.status), (ad.HOLD_OPERATOR, ""))
+        self.assertIn("hero_confirm_evidence_missing", d.reason)
 
     def test_lobby_event_page_shop_and_unknown_hold(self):
         d = Driver().run(sc.UNKNOWN, 4, ) if False else None
@@ -260,13 +273,16 @@ class ProtectionTests(unittest.TestCase):
         drv.skip(ad.CLOSEOUT_LIMIT)
         d = drv.tick(sc.RESULTS)
         self.assertEqual((d.mode, d.terminal), (ad.PROTECTIVE_STOP, True))
-        self.assertIn("possible defeat or draw", d.reason)
+        self.assertIn("closeout_timeout", d.reason)
 
-    def test_a_verified_victory_disarms_the_closeout_stop(self):
+    def test_a_verified_victory_does_not_extend_the_closeout_limit(self):
+        """The runtime stops 90 s after the closeout began whether or not a victory was verified."""
         drv = Driver()
         drv.run(sc.RESULTS, 4, victory_verified=True)
         drv.skip(ad.CLOSEOUT_LIMIT + 10)
-        self.assertNotEqual(drv.tick(sc.RESULTS, victory_verified=True).mode, ad.PROTECTIVE_STOP)
+        d = drv.tick(sc.RESULTS, victory_verified=True)
+        self.assertEqual((d.mode, d.terminal), (ad.PROTECTIVE_STOP, True))
+        self.assertIn("closeout_timeout", d.reason)
 
     def test_summary_without_a_verified_victory_holds_and_never_navigates(self):
         d = Driver().run(sc.FINAL_SUMMARY, 4, replay_button_active=True)
@@ -304,12 +320,17 @@ class ProtectionTests(unittest.TestCase):
         drv.machine.resume(drv.t)
         self.assertEqual(drv.tick(sc.MVP).mode, ad.PROTECTIVE_STOP)
 
-    def test_resume_restarts_the_startup_limit_only_when_nothing_is_adopted(self):
+    def test_resume_restarts_the_startup_clock_unconditionally_like_arm_since(self):
         drv = Driver()
         drv.run(sc.UNKNOWN, 2)
         drv.skip(ad.UNKNOWN_STOP_AFTER - 5)
-        drv.machine.resume(drv.t)
+        drv.pause(1.)
+        self.assertEqual(drv.machine.first_t, drv.t)
         self.assertNotEqual(drv.tick(sc.UNKNOWN).mode, ad.PROTECTIVE_STOP)
+        adopted = Driver(ability="clear")
+        adopted.run(combat_row("ready"), 4)
+        adopted.pause(1.)
+        self.assertEqual(adopted.machine.first_t, adopted.t)
 
 
 class ChronoPriorityTests(unittest.TestCase):
@@ -334,26 +355,46 @@ class ChronoPriorityTests(unittest.TestCase):
         self.assertEqual((d.mode, d.future), (ad.ADOPT_CLOSEOUT, ("chrono_flow",)))
         self.assertIn("replay", d.blocked)
 
-    def test_summary_after_a_partial_or_missing_window_holds_for_the_operator(self):
-        for start in (sc.RESULTS, sc.PROGRESSION, sc.FINAL_SUMMARY):
+    def test_summary_after_a_partial_or_unobserved_window_holds_for_the_operator(self):
+        for start, label in ((sc.RESULTS, "chrono_window_partial"), (sc.PROGRESSION, "chrono_window_partial"),
+                             (sc.FINAL_SUMMARY, "chrono_window_unobserved")):
             drv = Driver(chrono_enabled=True)
             drv.run(start, 3)
             d = drv.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
             with self.subTest(start):
                 self.assertEqual(d.mode, ad.HOLD_OPERATOR)
-                self.assertIn("chrono_window_unobserved", d.reason)
+                self.assertIn(label, d.reason)
                 self.assertTrue({"replay", "space"} <= set(d.blocked))
 
-    def test_summary_after_a_full_window_follows_the_normal_closeout(self):
+    def test_summary_after_a_fully_watched_window_follows_the_normal_closeout(self):
         drv = Driver(chrono_enabled=True)
-        drv.run(sc.MVP, 3)
+        drv.run(sc.MVP, 2)
+        drv.run(sc.RESULTS, 3)
         d = drv.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
         self.assertEqual((d.mode, d.coverage, d.future), (ad.ADOPT_CLOSEOUT, "full", ("guarded_replay",)))
+
+    def test_an_early_first_screen_alone_never_unlocks_the_summary(self):
+        for states in ([sc.MVP] * 3, [sc.MVP, sc.RESULTS], [sc.MATCH_ENDING] * 2 + [sc.MVP] * 2):
+            drv = Driver(chrono_enabled=True)
+            for s in states:
+                drv.tick(s)
+            d = drv.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
+            with self.subTest(len(states)):
+                self.assertEqual(d.mode, ad.HOLD_OPERATOR)
+                self.assertNotEqual(d.coverage, "full")
+
+    def test_coverage_stays_partial_until_the_window_is_seen_to_end(self):
+        drv = Driver(chrono_enabled=True)
+        drv.run(sc.MVP, 2)
+        self.assertEqual(drv.run(sc.RESULTS, 4).coverage, "partial")
+        self.assertEqual(drv.run(sc.FINAL_SUMMARY, 2).coverage, "full")
 
     def test_a_match_watched_from_combat_has_full_coverage_at_the_summary(self):
         drv = Driver(chrono_enabled=True, ability="clear")
         drv.run(combat_row("ready"), 4)
-        drv.run(sc.MATCH_ENDING, 3)
+        drv.run(sc.MATCH_ENDING, 2)
+        drv.run(sc.MVP, 2)
+        drv.run(sc.RESULTS, 3)
         d = drv.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
         self.assertEqual((d.mode, d.coverage), (ad.ADOPT_CLOSEOUT, "full"))
         self.assertEqual(d.status, "adopted_partial")
@@ -383,6 +424,411 @@ class JourneyTests(unittest.TestCase):
         self.assertEqual(drv.run(sc.MAP_LOADING, 4).mode, ad.NEXT_MATCH_WAIT)
         d = drv.run(sc.PREPARATION, 4)
         self.assertEqual((d.mode, d.status), (ad.ARM_NORMAL, "fully_managed"))
+
+
+class HeroConfirmTests(unittest.TestCase):
+    """A future guarded hero Confirm: verified Thor, verified Nightmare 1, active Confirm without Cancel, safe focus,
+    exactly one bounded click, acknowledged by Thor + Cancel. Offline model only: nothing here clicks."""
+    FULL = dict(hero_thor=True, hero_nightmare1=True, hero_confirm_active=True)
+
+    def at_hero(self, n=4, **kw):
+        drv = Driver()
+        return drv, drv.run(sc.HERO_SELECTION, n, **kw)
+
+    def test_no_evidence_holds_and_names_everything_missing(self):
+        _, d = self.at_hero()
+        self.assertEqual(d.mode, ad.HOLD_OPERATOR)
+        for name in ("verified_thor", "verified_nightmare_1", "active_confirm_button_without_cancel"):
+            self.assertIn(name, d.reason)
+        self.assertIn("hero_confirm", d.blocked)
+        self.assertNotIn("hero_confirm", d.future)
+
+    def test_each_single_missing_item_holds_and_is_named(self):
+        for missing, label in (("hero_thor", "verified_thor"), ("hero_nightmare1", "verified_nightmare_1"),
+                               ("hero_confirm_active", "active_confirm_button_without_cancel")):
+            kw = {**self.FULL, missing: False}
+            _, d = self.at_hero(**kw)
+            with self.subTest(missing):
+                self.assertEqual(d.mode, ad.HOLD_OPERATOR)
+                self.assertIn(label, d.reason)
+                self.assertEqual(d.reason.count(","), 0)                       # only that one item
+
+    def test_a_visible_cancel_button_means_the_confirm_is_not_active(self):
+        _, d = self.at_hero(**self.FULL, hero_cancel_visible=True)
+        self.assertEqual(d.mode, ad.HOLD_OPERATOR)
+        self.assertIn("active_confirm_button_without_cancel", d.reason)
+
+    def test_the_realistic_case_today_holds_because_no_nightmare_1_reader_exists(self):
+        """The existing hero check verifies the Thor portrait and the Confirm button; its log line says
+        'Nightmare 1' but no template reads the difficulty on that screen."""
+        _, d = self.at_hero(hero_thor=True, hero_confirm_active=True)
+        self.assertEqual((d.mode, d.future), (ad.HOLD_OPERATOR, ()))
+        self.assertIn("verified_nightmare_1", d.reason)
+
+    def test_complete_evidence_allows_exactly_one_future_confirm_and_still_needs_approval(self):
+        _, d = self.at_hero(**self.FULL)
+        self.assertEqual((d.mode, d.future, d.sends_input), (ad.NEXT_MATCH_WAIT, ("hero_confirm",), False))
+        self.assertIn("PM approval", d.requires_approval)
+        self.assertTrue({"rune", "replay", "space"} <= set(d.blocked))
+
+    def test_after_the_click_the_confirm_is_never_offered_again(self):
+        drv, _ = self.at_hero(**self.FULL)
+        sent = drv.t
+        for _ in range(8):
+            d = drv.tick(sc.HERO_SELECTION, **self.FULL, hero_confirm_sent_at=sent)
+            self.assertNotIn("hero_confirm", d.future)
+            self.assertIn("hero_confirm", d.blocked)
+            if d.terminal:
+                break
+
+    def test_acknowledgement_by_thor_and_cancel_hands_back_to_the_next_match_wait(self):
+        drv, _ = self.at_hero(**self.FULL)
+        d = drv.tick(sc.HERO_SELECTION, **self.FULL, hero_confirm_sent_at=drv.t - 1, hero_ack_seen=True)
+        self.assertEqual((d.mode, d.future), (ad.NEXT_MATCH_WAIT, ("existing_next_match_wait",)))
+        self.assertIn("acknowledged", d.reason)
+
+    def test_an_unacknowledged_click_waits_then_stops_and_is_never_repeated(self):
+        drv, _ = self.at_hero(**self.FULL)
+        sent = drv.t
+        d = drv.tick(sc.HERO_SELECTION, **self.FULL, hero_confirm_sent_at=sent)
+        self.assertEqual(d.mode, ad.NEXT_MATCH_WAIT)
+        self.assertIn("never repeated", d.reason)
+        d = drv.hold(sc.HERO_SELECTION, ad.HERO_ACK_LIMIT - 1, **self.FULL, hero_confirm_sent_at=sent)
+        self.assertEqual(d.mode, ad.NEXT_MATCH_WAIT)                        # still waiting, still no repeat
+        self.assertNotIn("hero_confirm", d.future)
+        d = drv.hold(sc.HERO_SELECTION, 1.5, **self.FULL, hero_confirm_sent_at=sent)
+        self.assertEqual((d.mode, d.terminal), (ad.PROTECTIVE_STOP, True))
+        self.assertIn("hero_confirm_not_acknowledged", d.reason)
+        self.assertNotIn("hero_confirm", drv.tick(sc.HERO_SELECTION, **self.FULL).future)
+
+    def test_focus_loss_at_hero_selection_stops_before_any_confirm(self):
+        drv, _ = self.at_hero(**self.FULL)
+        d = drv.tick(sc.HERO_SELECTION, **self.FULL, focus_ok=False)
+        self.assertEqual((d.mode, d.future), (ad.PROTECTIVE_STOP, ()))
+
+    def test_a_hero_screen_that_never_gets_evidence_is_bounded_by_the_runtime_limits(self):
+        drv, _ = self.at_hero()
+        drv.skip(ad.NEXT_MATCH_LIMIT + 1)
+        d = drv.tick(sc.HERO_SELECTION)
+        self.assertEqual((d.mode, d.terminal), (ad.PROTECTIVE_STOP, True))
+        self.assertTrue(d.reason.startswith(("startup_timeout", "next_match_not_confirmed")), d.reason)
+
+    def test_a_fully_managed_match_at_hero_selection_is_left_to_the_existing_flow(self):
+        drv = Driver()
+        drv.run(sc.PREPARATION, 4)
+        d = drv.run(sc.HERO_SELECTION, 4)
+        self.assertEqual((d.mode, d.future, d.blocked), (ad.MANAGED, (), ()))
+
+    def test_the_next_match_timer_starts_at_the_first_transition_screen(self):
+        drv = Driver()
+        drv.run(sc.PREPARATION, 4)
+        drv.run(sc.MAP_LOADING, 4)
+        started = drv.machine.next_since
+        drv.run(sc.HERO_SELECTION, 4)
+        self.assertEqual(drv.machine.next_since, started)
+
+
+class ConflictAccountingTests(unittest.TestCase):
+    """10 s of CONTINUOUS conflicting evidence (offline design). Unknown and loading frames are separate."""
+    BAD = combine(0., "combat", "ready", "mvp", ("mvp",))
+
+    def test_continuous_conflict_is_reported_in_seconds_and_stops_after_the_bound(self):
+        drv = Driver()
+        seen = [drv.tick(self.BAD).conflict_seconds for _ in range(5)]
+        self.assertEqual(seen, [0.0, .5, 1.0, 1.5, 2.0])
+        drv.skip(ad.CONFLICT_STOP_AFTER)
+        d = drv.tick(self.BAD)
+        self.assertEqual((d.mode, d.reason), (ad.PROTECTIVE_STOP, "persistent_conflicting_evidence"))
+
+    def test_the_bound_is_strictly_greater_than_ten_seconds(self):
+        drv = Driver()
+        drv.tick(self.BAD)
+        drv.skip(ad.CONFLICT_STOP_AFTER - .5)
+        self.assertEqual(drv.tick(self.BAD).mode, ad.PROTECTIVE_HOLD)
+        self.assertEqual(drv.tick(self.BAD).mode, ad.PROTECTIVE_STOP)
+
+    def test_a_transient_unknown_frame_ends_the_run_and_is_not_counted_as_conflict(self):
+        drv = Driver()
+        for _ in range(12):
+            d = drv.tick(self.BAD)
+        self.assertEqual(d.mode, ad.PROTECTIVE_HOLD)
+        d = drv.tick(sc.UNKNOWN)
+        self.assertEqual((d.mode, d.conflict_seconds), (ad.OBSERVE, 0.0))
+        self.assertNotEqual(d.mode, ad.PROTECTIVE_HOLD)
+        for _ in range(12):                                   # another 6 s: total conflict time above the bound
+            d = drv.tick(self.BAD)
+        self.assertEqual(d.mode, ad.PROTECTIVE_HOLD)
+        self.assertLess(d.conflict_seconds, ad.CONFLICT_STOP_AFTER)
+
+    def test_unknown_time_is_tracked_separately_and_does_not_feed_the_conflict_timer(self):
+        drv = Driver()
+        decisions = [drv.tick(sc.UNKNOWN) for _ in range(6)]
+        self.assertEqual([d.conflict_seconds for d in decisions], [0.0] * 6)
+        self.assertEqual(decisions[-1].unknown_seconds, 2.5)
+        d = drv.tick(self.BAD)
+        self.assertEqual((d.unknown_seconds, d.conflict_seconds), (0.0, 0.0))
+
+    def test_loading_screens_also_end_a_conflict_run(self):
+        for loading in (sc.MATCH_FOUND, sc.MAP_LOADING):
+            drv = Driver()
+            drv.run(self.BAD, 12)
+            for _ in range(4):
+                d = drv.tick(loading)
+            with self.subTest(loading):
+                self.assertEqual((d.mode, d.conflict_seconds, d.unknown_seconds), (ad.NEXT_MATCH_WAIT, 0.0, 0.0))
+
+    def test_flapping_between_conflict_and_unknown_is_bounded_by_the_startup_limit_not_the_conflict_timer(self):
+        drv = Driver()
+        last = None
+        for i in range(260):
+            last = drv.tick(self.BAD if i % 2 else sc.UNKNOWN)
+            if last.terminal:
+                break
+        self.assertTrue(last.terminal)
+        self.assertTrue(last.reason.startswith("startup_timeout"), last.reason)
+
+    def test_a_conflict_run_that_clears_does_not_carry_over(self):
+        drv = Driver()
+        drv.run(self.BAD, 16)
+        drv.run(sc.PREPARATION, 4)
+        d = drv.run(self.BAD, 2)
+        self.assertEqual(d.mode, ad.PROTECTIVE_HOLD)
+        self.assertLess(d.conflict_seconds, 2.0)
+
+    def test_a_chrono_flow_owns_input_even_if_the_evidence_conflicts(self):
+        drv = Driver()
+        d = drv.tick(self.BAD, chrono_flow_active=True)
+        self.assertEqual(d.mode, ad.CHRONO_FLOW)
+
+
+class ProtectedCloseoutTests(unittest.TestCase):
+    """An adopted match in the card window with Chrono on and no latch: SPACE and replay are held. Both ways a
+    results screen can behave are covered, and every path ends in a latch, an operator decision or a safe stop."""
+
+    def adopt_at_results(self, **kw):
+        drv = Driver(chrono_enabled=True, **kw)
+        drv.run(sc.RESULTS, 4)
+        return drv
+
+    def test_results_that_advance_by_themselves_end_at_an_operator_hold_never_a_navigation(self):
+        drv = self.adopt_at_results()
+        window = drv.run(sc.RESULTS, 8)
+        self.assertEqual(window.mode, ad.ADOPT_CLOSEOUT)
+        self.assertTrue({"space", "replay"} <= set(window.blocked))
+        d = drv.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
+        self.assertEqual(d.mode, ad.HOLD_OPERATOR)
+        self.assertIn("chrono_window_partial", d.reason)
+        for decision in drv.decisions:
+            self.assertNotIn("space_advance", decision.future)
+            self.assertNotIn("guarded_replay", decision.future)
+            self.assertFalse(decision.sends_input)
+
+    def test_the_operator_hold_at_the_summary_ends_in_the_existing_closeout_stop(self):
+        drv = self.adopt_at_results()
+        drv.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
+        d = None
+        while drv.t < 200 and not (d and d.terminal):
+            d = drv.tick(sc.FINAL_SUMMARY, victory_verified=True, replay_button_active=True)
+        self.assertEqual((d.mode, d.terminal), (ad.PROTECTIVE_STOP, True))
+        self.assertIn("closeout_timeout", d.reason)
+        self.assertLess(drv.t, ad.CLOSEOUT_LIMIT + 8)
+
+    def test_a_reward_latched_during_naturally_advancing_results_goes_to_the_chrono_flow(self):
+        drv = self.adopt_at_results()
+        drv.run(sc.RESULTS, 2, latch_available=True)
+        d = drv.run(sc.FINAL_SUMMARY, 4, latch_available=True, victory_verified=True)
+        self.assertEqual((d.mode, d.future), (ad.ADOPT_CLOSEOUT, ("chrono_flow",)))
+        flow = drv.tick(sc.FINAL_SUMMARY, latch_available=True, chrono_flow_active=True)
+        self.assertEqual((flow.mode, flow.future), (ad.CHRONO_FLOW, ("chrono_flow (owns input)",)))
+
+    def test_results_that_need_space_hold_the_space_then_ask_the_operator_then_stop(self):
+        drv = self.adopt_at_results()
+        modes = {}
+        d = None
+        while drv.t < 100 and not (d and d.terminal):
+            d = drv.tick(sc.RESULTS, victory_verified=True)
+            modes.setdefault(d.mode, drv.t)
+            self.assertTrue("space" in d.blocked or "everything" in d.blocked)      # held the whole time
+            self.assertNotIn("space_advance", d.future)
+        self.assertEqual(list(modes), [ad.ADOPT_CLOSEOUT, ad.HOLD_OPERATOR, ad.PROTECTIVE_STOP])
+        self.assertGreater(modes[ad.HOLD_OPERATOR], ad.PROTECTED_WINDOW_LIMIT)
+        self.assertLess(modes[ad.HOLD_OPERATOR], ad.PROTECTED_WINDOW_LIMIT + 3)
+        self.assertGreaterEqual(modes[ad.PROTECTIVE_STOP], ad.CLOSEOUT_LIMIT)
+        self.assertIn("closeout_timeout", d.reason)
+
+    def test_the_operator_hold_says_why_and_that_a_manual_space_is_acceptable(self):
+        drv = self.adopt_at_results()
+        d = drv.hold(sc.RESULTS, ad.PROTECTED_WINDOW_LIMIT + 1, victory_verified=True)
+        self.assertEqual(d.mode, ad.HOLD_OPERATOR)
+        self.assertIn("results_not_advancing", d.reason)
+        self.assertIn("operator may press SPACE", d.reason)
+
+    def test_a_manual_space_by_the_operator_moves_on_to_the_summary_decision(self):
+        drv = self.adopt_at_results()
+        self.assertEqual(drv.hold(sc.RESULTS, ad.PROTECTED_WINDOW_LIMIT + 1, victory_verified=True).mode, ad.HOLD_OPERATOR)
+        d = drv.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
+        self.assertEqual(d.mode, ad.HOLD_OPERATOR)
+        self.assertIn("chrono_window_partial", d.reason)
+
+    def test_results_that_need_space_with_the_reward_latched_may_advance_after_a_verified_victory(self):
+        drv = self.adopt_at_results()
+        d = drv.run(sc.RESULTS, 4, latch_available=True)
+        self.assertIn("space", d.blocked)                           # latched but no verified victory yet
+        d = drv.run(sc.RESULTS, 2, latch_available=True, victory_verified=True)
+        self.assertEqual((d.mode, "space_advance" in d.future, "space" in d.blocked), (ad.ADOPT_CLOSEOUT, True, False))
+        d = drv.hold(sc.RESULTS, ad.PROTECTED_WINDOW_LIMIT + 1, latch_available=True, victory_verified=True)
+        self.assertEqual(d.mode, ad.ADOPT_CLOSEOUT)                         # no operator hold once latched
+
+    def test_with_chrono_off_results_that_need_space_follow_the_victory_rule_and_the_closeout_limit(self):
+        drv = Driver()
+        drv.run(sc.RESULTS, 4)
+        d = drv.run(sc.RESULTS, 2)
+        self.assertIn("space", d.blocked)
+        d = drv.run(sc.RESULTS, 2, victory_verified=True)
+        self.assertIn("space_advance", d.future)
+        stuck = Driver()
+        stuck.run(sc.RESULTS, 4)
+        stuck.skip(ad.CLOSEOUT_LIMIT)
+        d = stuck.tick(sc.RESULTS)
+        self.assertEqual((d.mode, d.terminal), (ad.PROTECTIVE_STOP, True))
+
+    def test_gameplay_returning_during_the_chrono_flow_is_a_terminal_stop(self):
+        for state in (sc.PREPARATION, combat_row("ready"), sc.BLESSING_SHOP):
+            drv = Driver(chrono_enabled=True)
+            drv.run(sc.FINAL_SUMMARY, 3, chrono_flow_active=True)
+            d = drv.tick(state, chrono_flow_active=True)
+            with self.subTest(state if isinstance(state, str) else "combat"):
+                self.assertEqual((d.mode, d.terminal), (ad.PROTECTIVE_STOP, True))
+                self.assertEqual(d.reason, "gameplay_returned_during_chrono_flow")
+
+    def test_protection_applies_to_adopted_matches_only(self):
+        drv = Driver(chrono_enabled=True)
+        drv.run(sc.PREPARATION, 4)
+        d = drv.run(sc.RESULTS, 4)
+        self.assertEqual((d.mode, d.blocked), (ad.MANAGED, ()))
+
+    def test_a_protected_window_never_sends_input_on_any_path(self):
+        drv = self.adopt_at_results()
+        for _ in range(60):
+            drv.tick(sc.RESULTS, victory_verified=True)
+        self.assertTrue(all(not d.sends_input for d in drv.decisions))
+
+
+class PauseResumeTests(unittest.TestCase):
+    """Pause and resume aligned with the runtime: arm_since, closeout_since and next_since restart; observation is
+    discarded; identity, counters and the latch survive; an active ChronoFlow turns a pause into a stop."""
+
+    def test_the_startup_limit_counts_from_the_resume(self):
+        drv = Driver()
+        drv.run(sc.UNKNOWN, 4)
+        drv.skip(100)
+        drv.pause(1.)
+        drv.skip(ad.UNKNOWN_STOP_AFTER - 3)
+        self.assertNotEqual(drv.tick(sc.UNKNOWN).mode, ad.PROTECTIVE_STOP)
+        drv.skip(5)
+        d = drv.tick(sc.UNKNOWN)
+        self.assertEqual((d.mode, d.terminal), (ad.PROTECTIVE_STOP, True))
+        self.assertTrue(d.reason.startswith("startup_timeout"))
+
+    def test_the_closeout_timer_restarts_on_resume(self):
+        drv = Driver()
+        drv.run(sc.MVP, 4)
+        drv.skip(80)
+        drv.pause(1.)
+        self.assertEqual(drv.machine.closeout_since, drv.t)
+        drv.skip(80)
+        self.assertNotEqual(drv.run(sc.MVP, 4).mode, ad.PROTECTIVE_STOP)         # 160 s after the start, 82 after resume
+        drv.skip(ad.CLOSEOUT_LIMIT)
+        self.assertEqual(drv.tick(sc.MVP).mode, ad.PROTECTIVE_STOP)
+
+    def test_the_next_match_timer_restarts_on_resume(self):
+        drv = Driver()
+        drv.run(sc.PREPARATION, 4)
+        drv.run(sc.MATCH_FOUND, 4)
+        drv.skip(100)
+        drv.pause(1.)
+        self.assertEqual(drv.machine.next_since, drv.t)
+        drv.skip(100)
+        self.assertNotEqual(drv.run(sc.MATCH_FOUND, 3).mode, ad.PROTECTIVE_STOP)
+        drv.skip(ad.NEXT_MATCH_LIMIT)
+        d = drv.tick(sc.MATCH_FOUND)
+        self.assertEqual((d.mode, d.reason), (ad.PROTECTIVE_STOP, "next_match_not_confirmed (existing 120 s limit)"))
+
+    def test_timers_that_were_never_started_stay_unset(self):
+        drv = Driver()
+        drv.run(sc.UNKNOWN, 2)
+        drv.pause(1.)
+        self.assertIsNone(drv.machine.closeout_since)
+        self.assertIsNone(drv.machine.next_since)
+
+    def test_a_pause_with_an_active_chrono_flow_is_a_terminal_stop(self):
+        drv = Driver(chrono_enabled=True)
+        drv.run(sc.MVP, 2)
+        drv.run(sc.RESULTS, 3, latch_available=True)
+        d = drv.run(sc.FINAL_SUMMARY, 3, latch_available=True, chrono_flow_active=True)
+        self.assertEqual(d.mode, ad.CHRONO_FLOW)
+        drv.pause(2.)
+        self.assertEqual(drv.machine.mode, ad.PROTECTIVE_STOP)
+        self.assertIn("chrono_flow_interrupted_by_pause", drv.machine.stop_reason)
+        d = drv.run(sc.FINAL_SUMMARY, 3, latch_available=True)         # flow gone, good inputs: still stopped
+        self.assertEqual((d.mode, d.terminal), (ad.PROTECTIVE_STOP, True))
+        self.assertIn("inspect the current screen", d.reason)
+
+    def test_a_pause_after_the_flow_has_ended_is_not_a_stop(self):
+        drv = Driver(chrono_enabled=True)
+        drv.run(sc.FINAL_SUMMARY, 3, chrono_flow_active=True)
+        drv.run(sc.FINAL_SUMMARY, 2)                                   # the flow object is gone
+        drv.pause(2.)
+        self.assertEqual(drv.machine.mode, ad.OBSERVE)
+
+    def test_identity_counters_and_the_latch_survive_a_pause(self):
+        drv = Driver(chrono_enabled=True)
+        drv.run(sc.MVP, 2)
+        drv.run(sc.RESULTS, 4, latch_available=True)
+        before = drv.decisions[-1]
+        drv.pause(2.)
+        self.assertEqual((drv.machine.adopted, drv.machine.status), (True, "adopted_partial"))
+        d = drv.run(sc.RESULTS, 4, latch_available=True)
+        self.assertEqual((d.status, d.counters), (before.status, before.counters))
+        d = drv.run(sc.FINAL_SUMMARY, 4, latch_available=True, victory_verified=True)
+        self.assertEqual(d.future, ("chrono_flow",))
+
+    def test_a_pause_makes_the_machine_observe_again_until_it_resettles(self):
+        drv = Driver(ability="clear")
+        drv.run(combat_row("ready"), 4)
+        drv.pause(2.)
+        d = drv.tick(combat_row("ready"))
+        self.assertEqual(d.mode, ad.OBSERVE)
+        self.assertEqual(d.status, "adopted_partial")
+        d = drv.run(combat_row("ready"), 3)
+        self.assertEqual(d.mode, ad.ADOPT_COMBAT)
+
+    def test_a_pause_inside_the_card_window_leaves_partial_coverage_and_the_summary_holds(self):
+        drv = Driver(chrono_enabled=True)
+        drv.run(sc.MVP, 2)
+        drv.run(sc.RESULTS, 2)
+        drv.pause(2.)
+        drv.run(sc.RESULTS, 3)
+        d = drv.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
+        self.assertEqual((d.coverage, d.mode), ("partial", ad.HOLD_OPERATOR))
+        undisturbed = Driver(chrono_enabled=True)
+        undisturbed.run(sc.MVP, 2)
+        undisturbed.run(sc.RESULTS, 5)
+        d = undisturbed.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
+        self.assertEqual((d.coverage, d.mode), ("full", ad.ADOPT_CLOSEOUT))
+
+    def test_a_pause_clears_a_running_conflict_run(self):
+        bad = combine(0., "combat", "ready", "mvp", ("mvp",))
+        drv = Driver()
+        drv.run(bad, 8)
+        drv.pause(1.)
+        self.assertEqual(drv.tick(bad).conflict_seconds, 0.0)
+
+    def test_resume_never_clears_a_stop(self):
+        drv = Driver()
+        drv.tick(sc.MVP, focus_ok=False)
+        drv.pause(1.)
+        self.assertEqual(drv.tick(sc.MVP).mode, ad.PROTECTIVE_STOP)
 
 
 class PurityTests(unittest.TestCase):

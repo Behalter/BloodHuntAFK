@@ -36,6 +36,8 @@ CONFLICT = "conflict"
 POST_MATCH_SCREENS = (MATCH_ENDING, POST_MATCH, VICTORY_BANNER, MVP, PROGRESSION, RESULTS, FINAL_SUMMARY)
 # Screens before the final summary: the Chrono card can still appear on these.
 CHRONO_WINDOW = (MATCH_ENDING, POST_MATCH, VICTORY_BANNER, MVP, PROGRESSION, RESULTS)
+EARLY_WINDOW = (MATCH_ENDING, POST_MATCH, VICTORY_BANNER, MVP)     # before the card can appear
+CARD_SCREENS = (PROGRESSION, RESULTS)                              # the screens that feed the reward latch
 TRANSITION_SCREENS = (MATCH_FOUND, MAP_LOADING, HERO_SELECTION)
 ALL_STATES = (PREPARATION, COMBAT, MATCH_ENDING, POST_MATCH, VICTORY_BANNER, MVP, PROGRESSION, RESULTS,
               FINAL_SUMMARY, MATCH_FOUND, MAP_LOADING, HERO_SELECTION, BLESSING_SHOP, LOBBY, CHRONO_EVENT,
@@ -52,6 +54,13 @@ STABLE_SAMPLES = 3          # consecutive samples of one state/family before any
 STABLE_SPAN = 1.0           # ... spanning at least this many seconds (the runtime ticks every 0.5 s)
 MAX_SAMPLE_GAP = 2.5        # a gap longer than this restarts the window (same limit as the runtime's gap abort)
 RUNE_READY_SAMPLES = 2      # consecutive combat samples with a visible Rune state before adoption may act
+WINDOW_MIN_ELIGIBLE = 2     # card-screen samples needed for full coverage (the latch needs two in a row)
+
+# Chrono reward-window coverage values. Evidence so far, final at the summary:
+COVERAGE_NA = "n/a"                # no post-match screen has been seen
+COVERAGE_UNOBSERVED = "unobserved"  # no card screen (progression, results) was observed
+COVERAGE_PARTIAL = "partial"        # some card screens observed, but not provably all of them
+COVERAGE_FULL = "full"              # the run watched the window from its start to its end without a gap
 
 
 @dataclass(frozen=True)
@@ -108,9 +117,86 @@ class Assessment:
     reason: str
     chrono_card_seen: bool = False       # a claimable card was seen at any point in the run or earlier in the window
     visible_rune: str = "unknown"        # last Rune state seen in preparation or combat
-    window_observed: bool = False        # a post-match screen before the summary (the card window) was seen
+    window_coverage: str = COVERAGE_NA   # n/a, unobserved, partial or full (see WindowTracker)
     evidence: tuple = ()                 # evidence of the latest sample
     lobby_solo: bool = False
+    window_began: str = ""               # how window observation started: from_match, early, late or summary
+
+
+class WindowTracker:
+    """How much of the Chrono reward-card window this run actually saw.
+
+    The card appears only on progression and results frames, and the reward latch needs two consecutive claimable
+    samples there. Starting at an early post-match screen is NECESSARY for full coverage but not sufficient: full
+    is declared only after the run has watched the window without a gap and then seen it end.
+
+      unobserved  no card screen was observed (for example a start at the summary, or an early start that
+                  jumped to the summary without a card screen)
+      partial     some card screens were observed but not provably all: the run began at progression or results,
+                  or a sampling gap, a pause, or an unknown or conflicting frame fell inside the window
+      full        the run began at the start of the window (an early screen, or it watched the match end from
+                  combat), saw at least WINDOW_MIN_ELIGIBLE card-screen samples, nothing broke the continuity,
+                  and it then saw the window end (the summary, or any other known state)
+
+    Unknown frames before the first card-screen sample do not break continuity (the card cannot be hidden there);
+    after it they do. The value is evidence so far: it is final at the summary.
+    """
+
+    def __init__(self):
+        self.began = ""
+        self.broken = False
+        self.eligible = 0
+        self.exited = False
+        self.prev_state = None
+        self.prev_t = None
+
+    def feed(self, t, state):
+        contiguous = self.prev_t is not None and 0 <= t - self.prev_t <= MAX_SAMPLE_GAP
+        if state in (PREPARATION, COMBAT):
+            if self.began:
+                self.__init__()                                  # a new match
+            self.prev_state, self.prev_t = state, t
+            return
+        if state in POST_MATCH_SCREENS:
+            if not self.began:
+                if contiguous and self.prev_state in (PREPARATION, COMBAT):
+                    self.began = "from_match"
+                elif state in EARLY_WINDOW:
+                    self.began = "early"
+                elif state in CARD_SCREENS:
+                    self.began = "late"
+                else:
+                    self.began = "summary"
+            elif not contiguous and not self.exited:
+                self.broken = True                               # a sampling gap inside the window
+            if state in CARD_SCREENS:
+                self.eligible += 1
+                self.exited = False
+            elif self.eligible:
+                self.exited = True                               # left the card screens after seeing them
+        elif self.began and not self.exited:
+            if state in (UNKNOWN, CONFLICT, BLESSING_SHOP):
+                if self.eligible:
+                    self.broken = True                           # could have hidden card frames
+            elif self.eligible:
+                self.exited = True                               # a known state after the card screens
+        self.prev_state, self.prev_t = state, t
+
+    def pause(self):
+        """A pause discards the runtime's observation streaks. Inside the window it breaks continuity."""
+        if self.began and not self.exited:
+            self.broken = True
+        self.prev_t = None
+
+    def coverage(self):
+        if not self.began:
+            return COVERAGE_NA
+        if self.eligible == 0:
+            return COVERAGE_UNOBSERVED
+        if (self.began in ("from_match", "early") and not self.broken and self.exited
+                and self.eligible >= WINDOW_MIN_ELIGIBLE):
+            return COVERAGE_FULL
+        return COVERAGE_PARTIAL
 
 
 class StartupObserver:
@@ -122,7 +208,13 @@ class StartupObserver:
         self.rune_run = 0
         self.last_t = None
         self.last_rune = "unknown"
-        self.window_seen = False
+        self.window = WindowTracker()
+
+    def note_pause(self):
+        """The runtime paused: like the runtime, discard the settling window and the Rune run; the coverage
+        tracker records that a pause fell inside the window."""
+        self.run, self.rune_run, self.last_t = [], 0, None
+        self.window.pause()
 
     def feed(self, t, row, chrono=None, cue=None):
         frame = classify_frame(row, chrono, cue)
@@ -131,8 +223,7 @@ class StartupObserver:
         self.last_t = t
         if frame.chrono_card:
             self.card_seen = True
-        if frame.state in CHRONO_WINDOW:
-            self.window_seen = True
+        self.window.feed(t, frame.state)
         if self.run and not self._agrees(self.run[-1][1].state, frame.state):
             self.run = []
         self.run.append((t, frame, row.visible_rune))
@@ -152,18 +243,18 @@ class StartupObserver:
     def assess(self):
         if not self.run:
             return Assessment(UNKNOWN, FAMILY[UNKNOWN], False, 0, 0., "no samples", self.card_seen, self.last_rune,
-                              self.window_seen)
+                              self.window.coverage(), (), False, self.window.began)
         t0, last = self.run[0][0], self.run[-1]
         state = last[1].state
         span = last[0] - t0
         if state == CONFLICT:
             return Assessment(CONFLICT, "conflict", False, len(self.run), span,
                               "conflicting evidence: " + ",".join(last[1].conflicts), self.card_seen, self.last_rune,
-                              self.window_seen, last[1].evidence)
+                              self.window.coverage(), last[1].evidence, False, self.window.began)
         stable = len(self.run) >= STABLE_SAMPLES and span >= STABLE_SPAN
         reason = "stable" if stable else f"settling ({len(self.run)}/{STABLE_SAMPLES} samples, {span:.1f}/{STABLE_SPAN:.1f} s)"
         return Assessment(state, FAMILY[state], stable, len(self.run), span, reason, self.card_seen, self.last_rune,
-                          self.window_seen, last[1].evidence, last[1].lobby_solo)
+                          self.window.coverage(), last[1].evidence, last[1].lobby_solo, self.window.began)
 
 
 # -- dry-run policy ----------------------------------------------------------------------------------------------
@@ -191,12 +282,12 @@ POLICY = {
     PROGRESSION: Policy("adopt_closeout", False, "as MATCH_ENDING; Chrono card still possible", "as MATCH_ENDING", "as MATCH_ENDING"),
     RESULTS: Policy("adopt_closeout", False, "as MATCH_ENDING; Chrono card still possible", "as MATCH_ENDING", "as MATCH_ENDING"),
     FINAL_SUMMARY: Policy("adopt_closeout_summary", False,
-                          "Chrono on: card window observed, else hold for the operator; Chrono off: guarded replay after two final-summary samples and an active One More Round button",
+                          "Chrono on: full window coverage, else hold for the operator; Chrono off: guarded replay after two final-summary samples and an active One More Round button",
                           "match_found / map_loading / hero_selection observed after the click", "existing replay retry rules"),
     MATCH_FOUND: Policy("adopt_transition", False, "transition family stable", "hero_selection then preparation observed", "existing 120 s limit"),
     MAP_LOADING: Policy("adopt_transition", False, "transition family stable", "hero_selection then preparation observed", "existing 120 s limit"),
-    HERO_SELECTION: Policy("adopt_transition", False, "Thor, Confirm and no Cancel for two samples (existing hero check)",
-                           "Thor + CANCEL observed, then preparation", "existing 120 s limit"),
+    HERO_SELECTION: Policy("adopt_transition", False, "future guarded Confirm (phase E+): verified Thor, verified Nightmare 1, active Confirm button with no Cancel, safe focus, one bounded click",
+                           "Thor + CANCEL observed, then preparation; never repeat the click", "existing 120 s limit"),
     BLESSING_SHOP: Policy("hold", False, "overlay behavior at startup is not characterized", "none", "wait for the overlay to clear; operator decides"),
     LOBBY: Policy("hold", False, "future Start click (phase E): verified solo Blood Hunt, Nightmare 1, active Start button, safe focus, one bounded click",
                   "match_found or map_loading within a bounded time after the one Start click", "stop; never repeat the click"),
@@ -239,18 +330,24 @@ def propose(assessment, chrono_enabled=False):
         note = ("hold SPACE and replay until the latch window has been observed: latch feed first, as in a normal "
                 "closeout; a card seen before startup cannot be recovered")
     elif state == FINAL_SUMMARY:
-        if chrono_enabled and not assessment.window_observed:
-            # PM decision 1: Chrono collection on and the card window not observed -> operator input.
+        if chrono_enabled and assessment.window_coverage != COVERAGE_FULL:
+            # PM decision 1 (refined): Chrono collection on and the card window not FULLY observed -> operator input.
+            label = ("chrono_window_partial" if assessment.window_coverage == COVERAGE_PARTIAL
+                     else "chrono_window_unobserved")
             priority, action = True, "hold_for_operator"
-            note = ("chrono_window_unobserved: the reward-card window was not seen, so the claim state is unknown; "
+            note = (f"{label}: the reward-card window was not seen in full, so the claim state is unknown; "
                     "an operator decides (a normal replay could leave a reward behind)")
-            abstain = "chrono_window_unobserved: hold for operator"
+            abstain = f"{label}: hold for operator"
         elif chrono_enabled:
             priority = True
-            note = "card window observed; the normal closeout (latch, then claim or replay) applies"
+            note = "card window observed in full; the normal closeout (latch, then claim or replay) applies"
             action = "adopt_closeout_summary"
         else:
             action = "guarded_replay_future"                 # Chrono off: replay after positive confirmation only
+    elif state == HERO_SELECTION:
+        note = ("a future guarded Confirm needs verified Thor, verified Nightmare 1 and an active Confirm button "
+                "with no Cancel; none of them is read at startup")
+        abstain = "hero_confirm_evidence_not_read_at_startup"
     elif state == LOBBY:
         candidate = assessment.lobby_solo
         note = "future start (phase E) requires: " + LOBBY_START_REQUIREMENTS
@@ -299,8 +396,8 @@ def adoption_plan(assessment, rune_run=0):
     zero = {"matches_completed": 0, "fully_managed_matches": 0, "verified_victories": 0, "rune_attempts": 0,
             "rune_acknowledged": 0, "rune_interrupted": 0, "chrono_claims": 0}
     flags = {"adopted": True, "match_status": MATCH_ADOPTED_PARTIAL, "rune_history_known": False,
-             "victory_verified": False, "chrono_latched": False, "chrono_window_complete": False,
-             "chrono_window_partial": False, "started_in": assessment.state}
+             "victory_verified": False, "chrono_latched": False, "chrono_window": assessment.window_coverage,
+             "started_in": assessment.state}
     if not assessment.stable:
         return AdoptionPlan(False, "state not stable: " + assessment.reason, zero, flags)
     if assessment.state == PREPARATION:
@@ -312,8 +409,7 @@ def adoption_plan(assessment, rune_run=0):
             return AdoptionPlan(False, f"no visible Rune state for {RUNE_READY_SAMPLES} samples", zero, flags)
         return AdoptionPlan(True, "mid-match: observe, act only on a visible ready Rune; earlier presses unknown", zero, flags)
     if assessment.state in POST_MATCH_SCREENS:
-        # Started inside the card window: the latch sees only the rest of it. Started at the summary: none of it.
-        flags["chrono_window_partial"] = assessment.state in CHRONO_WINDOW
+        # Coverage is evidence so far (full, partial or unobserved), never inferred from the first screen alone.
         return AdoptionPlan(True, "closeout: the runtime's own two-frame rule later verifies the victory; Rune "
                                   "acknowledgements stay unknown", zero, flags)
     if assessment.state in TRANSITION_SCREENS:

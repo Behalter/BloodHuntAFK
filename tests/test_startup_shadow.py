@@ -175,6 +175,75 @@ class RowSemanticsTests(unittest.TestCase):
             self.assertEqual(f.termination(), golden()[name]["termination"])
 
 
+class CoverageReportingTests(unittest.TestCase):
+    """Chrono reward-window coverage in the advisory rows: full, partial and unobserved."""
+    ALLOWED = {"n/a", "unobserved", "partial", "full"}
+
+    def last_row(self, name):
+        return assessments(name)[-1]
+
+    def test_every_row_carries_a_known_coverage_value_and_the_summary_reports_the_last(self):
+        for name in list(ss.SCENARIOS) + list(ss.EXTRA_SCENARIOS):
+            f = ss.run(name, True)
+            for r in rows(f, "assessment"):
+                with self.subTest((name, r["seconds"])):
+                    self.assertIn(fields(r)["chrono_window"], self.ALLOWED)
+            self.assertIn(fields(rows(f, "summary")[0])["chrono_window"], self.ALLOWED)
+
+    def test_a_fully_watched_window_is_reported_full_and_proposes_the_normal_closeout(self):
+        a = self.last_row("results_window_undisturbed")
+        self.assertEqual((a["chrono_window"], a["action"], a["abstain"]), ("full", "adopt_closeout_summary", "none"))
+
+    def test_a_pause_inside_the_window_is_reported_partial_and_holds_for_the_operator(self):
+        a = self.last_row("pause_inside_results_window")
+        self.assertEqual((a["chrono_window"], a["action"]), ("partial", "hold_for_operator"))
+        self.assertIn("chrono_window_partial", a["abstain"])
+
+    def test_a_pause_before_the_window_does_not_reduce_coverage(self):
+        self.assertEqual(self.last_row("pause_before_the_window")["chrono_window"], "full")
+
+    def test_a_start_on_the_card_screens_is_partial_and_a_summary_start_is_unobserved(self):
+        self.assertEqual(self.last_row("start_in_results_chrono_on")["chrono_window"], "partial")
+        a = self.last_row("start_at_final_summary_chrono_on")
+        self.assertEqual((a["chrono_window"], a["action"]), ("unobserved", "hold_for_operator"))
+        self.assertIn("chrono_window_unobserved", a["abstain"])
+
+    def test_an_early_screen_alone_is_reported_unobserved_not_full(self):
+        states = [fields(r)["chrono_window"] for r in rows(ss.run("results_window_undisturbed", True), "assessment")]
+        self.assertEqual(states[0], "unobserved")                      # at the first MVP frame
+        self.assertIn("partial", states)                               # on the card screens, before the window ends
+        self.assertEqual(states[-1], "full")
+
+    def test_a_change_of_coverage_alone_writes_a_new_row(self):
+        s = shadow.StartupShadow(True)
+        from tests.test_startup_classifier import row
+        out = []
+        for i, state in enumerate(["mvp", "mvp", "mvp", "mvp", "results", "results", "results", "results"]):
+            out += s.feed(i * .5, row(state))
+        coverages = [fields({"details": d})["chrono_window"] for _, d in out]
+        self.assertEqual(coverages[0], "unobserved")
+        self.assertIn("partial", coverages)
+
+    def test_the_wrapper_records_a_pause_as_a_break_in_the_window(self):
+        from tests.test_startup_classifier import row
+        for pause, expected in ((False, "full"), (True, "partial")):
+            s = shadow.StartupShadow(True)
+            for i, state in enumerate(["mvp", "mvp", "results", "results", "results", "final_summary"]):
+                if pause and i == 4:
+                    s.note_pause()
+                s.feed(i * .5, row(state))
+            with self.subTest(pause):
+                self.assertEqual(s.last[0].window_coverage, expected)
+
+    def test_extra_scenarios_change_nothing_with_the_shadow_on(self):
+        for name in ss.EXTRA_SCENARIOS:
+            off, on = ss.snapshot(name, None), ss.snapshot(name, True)
+            with self.subTest(name):
+                calls = on.pop("classify_calls") - off.pop("classify_calls")
+                self.assertEqual(on, off)
+                self.assertGreaterEqual(calls, 0)
+
+
 class ContainmentTests(unittest.TestCase):
     def test_a_failing_shadow_never_changes_the_run(self):
         g = golden()

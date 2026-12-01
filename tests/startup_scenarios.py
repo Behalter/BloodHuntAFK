@@ -41,12 +41,21 @@ SCENARIOS = {
 }
 
 
+# Scenarios added after the golden file was taken from the unmodified runtime: they are checked shadow ON versus
+# shadow OFF (the OFF runs of every golden scenario already prove the runtime is unchanged).
+EXTRA_SCENARIOS = {
+    "results_window_undisturbed": dict(flow=[MVP] * 2 + [RES(CARD)] * 3 + [SUMM] * 3),
+    "pause_inside_results_window": dict(flow=[MVP] * 2 + [RES(CARD)] * 3 + [SUMM] * 3, pause_after=3),
+    "pause_before_the_window": dict(flow=[UNK] * 3 + [MVP] * 2 + [RES(CARD)] * 3 + [SUMM] * 3, pause_after=2),
+}
+
+
 class Counter:
     calls = 0
 
 
 def run(name, shadow=None):
-    kw = dict(SCENARIOS[name])
+    kw = dict({**SCENARIOS, **EXTRA_SCENARIOS}[name])
     flow = kw.pop("flow")
     chrono = kw.pop("chrono", True)
     Counter.calls = 0

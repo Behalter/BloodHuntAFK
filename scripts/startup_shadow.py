@@ -5,9 +5,10 @@ values it ALREADY computed (the combined timeline row, plus optionally a Chrono 
 returns are written to actions.csv as `startup` rows. Nothing it returns feeds a decision.
 
 Rows (columns unchanged, no commas):
-  startup assessment  written only when the settled picture changes (state, stable, action or abstention reason),
-                      at most MAX_ROWS per session:
+  startup assessment  written only when the settled picture changes (state, stable, action, abstention reason or
+                      Chrono window coverage), at most MAX_ROWS per session:
                       state, stable, family, settled_for (samples and seconds), evidence, action, ready, abstain,
+                      chrono_window (n/a, unobserved, partial or full: evidence so far, final at the summary),
                       chrono_priority, adoption
   startup summary     exactly one per session, when the bot arms or the session ends
 
@@ -46,6 +47,11 @@ class StartupShadow:
         self.last = None                  # (assessment, proposal)
         self.finished = False
 
+    def note_pause(self):
+        """The runtime paused and resumed: its observation streaks were discarded, so the shadow's settling
+        window and the Chrono window continuity are too (a pause inside the window is not full coverage)."""
+        self.observer.note_pause()
+
     def wants_chrono(self, screen_label):
         """The Chrono detector is only needed to tell a lobby or event page from an unknown frame."""
         return self.chrono_enabled and screen_label == "unknown"
@@ -59,7 +65,7 @@ class StartupShadow:
         self.last = (assessment, proposal)
         if assessment.stable and self.first_stable is None:
             self.first_stable = (assessment.state, t - self.first_t)
-        key = (assessment.state, assessment.stable, proposal.action, proposal.abstain)
+        key = (assessment.state, assessment.stable, proposal.action, proposal.abstain, assessment.window_coverage)
         if key == self.last_key or self.rows >= MAX_ROWS:
             return []
         self.last_key = key
@@ -71,7 +77,7 @@ class StartupShadow:
             f"settled_for={assessment.samples}x/{assessment.span:.2f}s",
             "evidence=" + "|".join(_clean(e) for e in assessment.evidence),
             f"action={proposal.action}", f"ready={'yes' if proposal.ready else 'no'}",
-            f"abstain={_clean(proposal.abstain) or 'none'}",
+            f"abstain={_clean(proposal.abstain) or 'none'}", f"chrono_window={assessment.window_coverage}",
             f"chrono_priority={'yes' if proposal.chrono_priority else 'no'}", f"adoption={adoption}",
             "sends_input=no",
         ])
@@ -88,6 +94,7 @@ class StartupShadow:
                  f"last_state={assessment.state if assessment else 'none'}",
                  f"last_action={proposal.action if proposal else 'none'}",
                  f"last_abstain={(_clean(proposal.abstain) or 'none') if proposal else 'none'}",
+                 f"chrono_window={assessment.window_coverage if assessment else 'n/a'}",
                  f"rows={self.rows}" + ("+" if self.rows >= MAX_ROWS else ""), "sends_input=no"]
         if end_reason:
             parts.append(f"end_reason={_clean(end_reason)}")
