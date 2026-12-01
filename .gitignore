@@ -19,3 +19,6 @@ profiles/*/shots/
 /Screenshot*.png
 
 profiles/*/routines/
+
+# Owner-supplied Arcana Store screenshots and their label manifest: private (UID, name), never committed
+tests/fixtures/arcana_private/
