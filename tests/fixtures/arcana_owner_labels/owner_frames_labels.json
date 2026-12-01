@@ -855,8 +855,36 @@
    "resolution": "1920x1080",
    "screen": "other_screen",
    "tags": []
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Overview_Screenshots/overview_083224.png",
+   "id": "c-overview-scroll-1",
+   "kind": "negative",
+   "notes": "Hero > Arcana overview titled COMMON ARCANA (not the BLESSING SHOP): eleven cards in two rows, scrolled to the top, lower row cut off; original size 1919x1079 (a screenshot, 1 px short of 1920x1080)",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1919x1079",
+   "screen": "other_screen",
+   "tags": []
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Overview_Screenshots/overview_083247.png",
+   "id": "c-overview-scroll-2",
+   "kind": "negative",
+   "notes": "the same overview scrolled to the bottom (about 90 px lower): second row complete, tops of the first row cut off; the header is identical; a second scroll position of ONE interface, not an independent example; original size 1918x1079",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1918x1079",
+   "screen": "other_screen",
+   "tags": []
   }
  ],
- "labeling_notes": "Labels only; the images are private. One labeler. owned='absent' means NO owned marker is visible; it does not mean the card is not owned (ownership was unknown in every frame). currency is the REMAINING value; null means unreadable. tags are a fixed vocabulary of visible interference, set by the labeler and not computed from the notes.",
+ "labeling_notes": "Labels only; the images are private. One labeler. The two c- frames are two scroll positions of one interface (the Hero > Arcana overview), not independent examples. owned='absent' means NO owned marker is visible; it does not mean the card is not owned (ownership was unknown in every frame). currency is the REMAINING value; null means unreadable. tags are a fixed vocabulary of visible interference, set by the labeler and not computed from the notes.",
  "schema": 1
 }

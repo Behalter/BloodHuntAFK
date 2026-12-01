@@ -31,12 +31,14 @@ def fixtures():
 class OwnerLabelManifest(unittest.TestCase):
     def test_every_label_passes_the_framework_validation(self):
         fs = fixtures()
-        self.assertEqual(len(fs), 28)
+        self.assertEqual(len(fs), 30)
         self.assertEqual(sum(1 for f in fs if f.screen == "arcana_store"), 17)
-        self.assertEqual(sum(1 for f in fs if f.kind == "negative"), 11)
+        self.assertEqual(sum(1 for f in fs if f.kind == "negative"), 13)
         self.assertEqual(sorted(f.kind for f in fs if f.kind == "ambiguous"), ["ambiguous", "ambiguous"])
         for f in fs:
-            self.assertEqual((f.origin, f.resolution), ("owner", "1920x1080"))
+            self.assertEqual(f.origin, "owner")
+            # the two overview screenshots are 1919x1079 and 1918x1079; every other frame is exactly 1920x1080
+            self.assertEqual(f.resolution, {"c-overview-scroll-1": "1919x1079", "c-overview-scroll-2": "1918x1079"}.get(f.id, "1920x1080"))
             self.assertTrue(f.file.startswith(fx.PRIVATE_DIR + "/"))
 
     def test_all_eleven_cards_are_labeled_and_three_have_only_one_example_set(self):
@@ -95,13 +97,13 @@ class OwnerLabelManifest(unittest.TestCase):
         self.assertIn("One labeler", notes)
 
     def test_frames_are_correlated_clusters_not_independent_encounters(self):
-        """The 28 frames form ten clusters of near-duplicate frames; frames of one cluster must agree with each other."""
+        """The 30 images form eleven clusters of near-duplicate frames; frames of one cluster must agree with each other."""
         clusters = {}
         for f in fixtures():
-            key = f.id[:6] if f.id.startswith("a-") else {"b-s023": "b-1", "b-s027": "b-2", "b-s029": "b-2", "b-s129": "b-3",
+            key = "c" if f.id.startswith("c-") else f.id[:6] if f.id.startswith("a-") else {"b-s023": "b-1", "b-s027": "b-2", "b-s029": "b-2", "b-s129": "b-3",
                                                           "b-s131": "b-3", "b-s133": "b-4", "b-s135": "b-4", "b-s137": "b-5"}[f.id]
             clusters.setdefault(key, []).append(f)
-        self.assertEqual(len(clusters), 10)
+        self.assertEqual(len(clusters), 11)                                  # the two overview shots are one cluster
         for key, members in clusters.items():
             store = [m for m in members if m.screen == "arcana_store" and m.kind == "positive"]
             with self.subTest(key):
@@ -152,7 +154,7 @@ class TitleAssessmentTool(unittest.TestCase):
         with tempfile.TemporaryDirectory() as empty, contextlib.redirect_stdout(io.StringIO()) as out:
             code = ta.main([str(MANIFEST), empty])
         self.assertEqual(code, 1)
-        self.assertIn("unreadable or not 1920x1080 and skipped", out.getvalue())
+        self.assertIn("unreadable or not 16:9 and skipped", out.getvalue())
 
     def test_the_tool_is_not_imported_by_the_runtime(self):
         self.assertNotIn("arcana", (ROOT / "bloodhunt" / "wave_runtime.py").read_text(encoding="utf-8").lower())

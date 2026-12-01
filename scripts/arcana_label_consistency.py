@@ -71,6 +71,7 @@ def main(argv):
         print(__doc__)
         return 2
     import cv2
+    from scripts.analyze_video import normalize                 # the runtime's own step for near-16:9 frames
     manifest_path, root = argv
     with open(manifest_path, encoding="utf-8") as handle:
         manifest = json.load(handle)
@@ -79,7 +80,11 @@ def main(argv):
         rel = raw["file"]
         path = os.path.join(root, rel[len(PRIVATE_PREFIX):] if rel.startswith(PRIVATE_PREFIX) else rel)
         img = cv2.imread(path, cv2.IMREAD_COLOR) if os.path.isfile(path) else None
-        if img is None or img.shape != (1080, 1920, 3):
+        try:
+            img = normalize(img) if img is not None else None
+        except ValueError:
+            img = None
+        if img is None:
             missing.append(raw["id"])
         else:
             frames[raw["id"]] = img
@@ -107,7 +112,7 @@ def main(argv):
     for f in store:
         print(f"   {f['id']:26s} red share {red_price_share(frames[f['id']]):5.2f}  balance={f['currency']}")
     if missing:
-        print(f"{len(missing)} frame(s) unreadable or not 1920x1080 and skipped: {', '.join(missing)}")
+        print(f"{len(missing)} frame(s) unreadable or not 16:9 and skipped: {', '.join(missing)}")
         return 1
     return 0
 

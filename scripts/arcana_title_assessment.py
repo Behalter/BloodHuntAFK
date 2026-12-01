@@ -67,7 +67,7 @@ def summarize(rows, threshold):
         lines.append(f"non-store frames: {len(other)}; labeled {STORE_LABEL}: {wrong}; title score min {min(r.shop_score for r in other):.3f}"
                      f" max {max(r.shop_score for r in other):.3f}")
     lines.append("DESCRIPTIVE ONLY: a small set from one machine, one resolution and one session; this is not general recognition "
-                 "accuracy, it covers no look-alike screens, and it sets no threshold")
+                 "accuracy, it covers at most one related interface and no other look-alike screen, and it sets no threshold")
     return "\n".join(lines)
 
 
@@ -76,25 +76,35 @@ def main(argv):
         print(__doc__)
         return 2
     import cv2                                                  # imported here so the module imports without it
+    from scripts.analyze_video import normalize                 # the runtime's own step: any 16:9 frame is resized to 1920x1080
     manifest_path, images_root = argv
     with open(manifest_path, encoding="utf-8") as handle:
         manifest = json.load(handle)
     detector = load_production_detector(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    frames, missing = [], []
+    frames, missing, resized = [], [], {}
     for raw in manifest["fixtures"]:
         rel = raw["file"]
         path = os.path.join(images_root, rel[len(PRIVATE_PREFIX):] if rel.startswith(PRIVATE_PREFIX) else rel)
-        image = cv2.imread(path, cv2.IMREAD_COLOR) if os.path.isfile(path) else None
-        if image is None or image.shape != (1080, 1920, 3):
+        original = cv2.imread(path, cv2.IMREAD_COLOR) if os.path.isfile(path) else None
+        image = None
+        if original is not None:
+            try:
+                image = normalize(original)
+            except ValueError:                                  # not 16:9: the runtime would refuse it too
+                image = None
+        if image is None:
             missing.append(raw["id"])
             continue
+        if original.shape != image.shape:
+            resized[raw["id"]] = f"{original.shape[1]}x{original.shape[0]}"
         frames.append((raw["id"], raw["screen"] == "arcana_store", image))
     rows = assess(frames, detector)
     for r in rows:
-        print(f"{r.frame_id:28s} store={str(r.expected_store):5s} shop_score={r.shop_score:7.3f} label={r.label:14s} hits={','.join(r.hits) or '-'}")
+        extra = f"  (resized from {resized[r.frame_id]} by the runtime step)" if r.frame_id in resized else ""
+        print(f"{r.frame_id:28s} store={str(r.expected_store):5s} shop_score={r.shop_score:7.3f} label={r.label:14s} hits={','.join(r.hits) or '-'}{extra}")
     print(summarize(rows, detector.threshold))
     if missing:
-        print(f"{len(missing)} frame(s) unreadable or not 1920x1080 and skipped: {', '.join(missing)}")
+        print(f"{len(missing)} frame(s) unreadable or not 16:9 and skipped: {', '.join(missing)}")
         return 1
     return 0
 
