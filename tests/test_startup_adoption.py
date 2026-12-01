@@ -1037,6 +1037,108 @@ class PreservedPhaseDDecisionsTests(unittest.TestCase):
         self.assertEqual((ad.CLOSEOUT_LIMIT, ad.UNKNOWN_STOP_AFTER, ad.NEXT_MATCH_LIMIT), (90.0, 120.0, 120.0))
 
 
+class ChronoEventStateTests(unittest.TestCase):
+    """Chrono Rush is intermittent. Startup is not blocked outside event periods, a possible claim is never skipped,
+    and unknown is never mistaken for inactive."""
+    EVENTS = ("active", "inactive", "unknown")
+
+    @staticmethod
+    def summary_decision(start, enabled, event, latch=False, feed=True):
+        drv = Driver(chrono_enabled=enabled, chrono_event=event, latch_feed_active=feed, defeat_handling_available=True)
+        if start == "summary":
+            pass
+        elif start == "partial":
+            drv.run(sc.RESULTS, 3, latch_available=latch)
+        elif start == "full":
+            drv.run(sc.MVP, 2)
+            drv.run(sc.RESULTS, 3, latch_available=latch)
+        return drv.run(sc.FINAL_SUMMARY, 4, latch_available=latch, victory_verified=True, replay_button_active=True)
+
+    @staticmethod
+    def expected(start, enabled, event, latch, feed):
+        collecting = enabled and (event != "inactive" or latch)
+        if collecting and latch:
+            return "chrono_flow"
+        if collecting and not (start == "full" and feed):
+            return "hold_for_operator"
+        return "guarded_replay"
+
+    def outcome(self, d):
+        return "hold_for_operator" if d.mode == ad.HOLD_OPERATOR else (d.future[0] if d.future else d.mode)
+
+    def test_every_combination_follows_the_rule(self):
+        for start in ("summary", "partial", "full"):
+            for enabled in (False, True):
+                for event in self.EVENTS:
+                    for latch in (False, True):
+                        for feed in (True, False):
+                            d = self.summary_decision(start, enabled, event, latch, feed)
+                            with self.subTest((start, enabled, event, latch, feed)):
+                                self.assertEqual(self.outcome(d), self.expected(start, enabled, event, latch, feed))
+                                self.assertEqual(d.collecting, enabled and (event != "inactive" or latch))
+
+    def test_with_the_chrono_setting_off_startup_is_never_blocked_whatever_the_event_says(self):
+        for event in self.EVENTS:
+            d = self.summary_decision("summary", False, event)
+            self.assertEqual((d.future, d.collecting), (("guarded_replay",), False), event)
+
+    def test_a_known_inactive_event_does_not_block_startup_even_with_the_setting_on(self):
+        for start in ("summary", "partial"):
+            d = self.summary_decision(start, True, "inactive")
+            with self.subTest(start):
+                self.assertEqual((d.mode, d.future), (ad.ADOPT_CLOSEOUT, ("guarded_replay",)))
+
+    def test_active_and_unknown_hold_when_the_window_was_not_fully_watched(self):
+        for event in ("active", "unknown"):
+            for start in ("summary", "partial"):
+                d = self.summary_decision(start, True, event)
+                with self.subTest((event, start)):
+                    self.assertEqual(d.mode, ad.HOLD_OPERATOR)
+                    self.assertNotIn("guarded_replay", d.future)
+
+    def test_unknown_is_never_treated_as_inactive(self):
+        for start in ("summary", "partial", "full"):
+            for latch in (False, True):
+                unknown = self.summary_decision(start, True, "unknown", latch)
+                active = self.summary_decision(start, True, "active", latch)
+                self.assertEqual((unknown.mode, unknown.future, unknown.blocked), (active.mode, active.future, active.blocked))
+
+    def test_a_reward_that_is_already_latched_is_never_skipped_even_if_the_event_is_called_inactive(self):
+        d = self.summary_decision("partial", True, "inactive", latch=True)
+        self.assertEqual((d.future, d.collecting), (("chrono_flow",), True))
+        self.assertIn("replay", d.blocked)
+
+    def test_a_fully_watched_window_without_a_latch_is_not_a_claim_being_skipped(self):
+        d = self.summary_decision("full", True, "active")
+        self.assertEqual((d.mode, d.future, d.coverage), (ad.ADOPT_CLOSEOUT, ("guarded_replay",), "full"))
+
+    def test_screens_seen_without_the_latch_feed_do_not_count_as_a_watched_window(self):
+        d = self.summary_decision("full", True, "active", feed=False)
+        self.assertEqual((d.mode, d.coverage), (ad.HOLD_OPERATOR, "unobserved"))
+        self.assertIn("chrono_window_unobserved", d.reason)
+
+    def test_while_the_event_is_inactive_the_results_do_not_hold_the_space_key(self):
+        for event, held in (("inactive", False), ("active", True), ("unknown", True)):
+            drv = Driver(chrono_enabled=True, chrono_event=event)
+            drv.run(sc.RESULTS, 4)
+            d = drv.run(sc.RESULTS, 2, victory_verified=True)
+            with self.subTest(event):
+                self.assertEqual("space_advance" in d.future, not held)
+                self.assertEqual("space" in d.blocked, held)
+
+    def test_the_event_status_is_a_hint_only_when_the_setting_is_on(self):
+        for event in self.EVENTS:
+            a = self.summary_decision("partial", False, event)
+            b = self.summary_decision("partial", False, "unknown")
+            self.assertEqual((a.mode, a.future), (b.mode, b.future))
+
+    def test_a_chrono_flow_that_already_exists_still_owns_input_in_every_event_state(self):
+        for event in self.EVENTS:
+            drv = Driver(chrono_enabled=True, chrono_event=event)
+            d = drv.tick(sc.FINAL_SUMMARY, chrono_flow_active=True)
+            self.assertEqual(d.mode, ad.CHRONO_FLOW)
+
+
 class PurityTests(unittest.TestCase):
     SEQUENCE = [(sc.UNKNOWN, {}), (sc.MVP, {}), (sc.MVP, {}), (sc.RESULTS, {"chrono_enabled": True}),
                 (sc.RESULTS, {"chrono_enabled": True}), (sc.FINAL_SUMMARY, {"chrono_enabled": True}),

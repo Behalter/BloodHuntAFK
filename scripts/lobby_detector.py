@@ -5,21 +5,28 @@ Not imported by the runtime. No capture or input. It reads only the six lobby te
 `chrono_templates.npz` (the file ships in every build whether or not Chrono is enabled), so a startup that must
 recognise the lobby never has to construct the full Chrono detector (reward card search, event page, popup).
 
-The game must keep whatever Nightmare difficulty the user selected, so NOTHING HERE DEPENDS ON THE DIFFICULTY:
+The game must keep whatever Nightmare difficulty the user selected, and the core bot must work whether or not a
+Chrono Rush event is running, so NOTHING HERE DEPENDS ON THE DIFFICULTY OR THE EVENT:
 
-    lobby         lobby_event, blood_hunt and start all >= 0.80 (each within a 4 px margin): the Blood Hunt mode is
+    lobby         blood_hunt and start both >= 0.80 (each within a 4 px margin): the Blood Hunt mode name is
                   showing and an idle Start control is present
     solo_verified lobby and team_solo >= 0.90 and autofill_off >= 0.95 (the party and matchmaking state)
 
-The shipped difficulty label template (`nightmare`) literally reads "NIGHTMARE 1": it is calibrated on the current
-acceptance configuration. It is scored only as INFORMATION, after the decision, and never required:
+Two shipped templates are calibrated on the Nov 28 recordings and are scored only as INFORMATION, after the
+decision, and never required:
+
+    event_icon         the Chrono Rush event icon (`lobby_event`) matched (>= 0.80). True is evidence that an event
+                       is live. False is NOT evidence that it is not: on the recordings the icon scores 0.000 on
+                       the frame where the lobby first fades in, and 0.796 to 0.805 at the edges of a lobby that
+                       the event is live in. It is the least stable lobby template.
+    calibrated_label   the difficulty label template, which literally reads "NIGHTMARE 1", matched (>= 0.80):
 
     calibrated_label   the "NIGHTMARE 1"-calibrated label matched (>= 0.80). False does NOT mean another
                        difficulty (a heavier digit or a different frame can also lower it), and True does not
                        prove one. The bot must not claim a particular difficulty was verified.
 
-`ChronoDetector.lobby` additionally requires that label, so `matches_chrono()` reproduces its answer exactly; the
-existing Chrono behavior is untouched.
+`ChronoDetector.lobby` additionally requires the icon and the label, so `matches_chrono()` reproduces its answer
+exactly; the existing Chrono behavior is untouched.
 
 What it does NOT verify (needs gaming-PC evidence, see docs/research/startup_screen_design.md): that the Start
 control is actionable rather than searching or disabled (the template is the idle START button, a light button
@@ -39,10 +46,11 @@ import numpy as np
 
 from scripts.chrono_detector import REFERENCES, find, mask, normalize
 
-LOBBY_KEYS = ("lobby_event", "blood_hunt", "start")                   # all required for `lobby`; none mention a difficulty
+LOBBY_KEYS = ("blood_hunt", "start")                                   # all required for `lobby`; no difficulty, no event
+EVENT_KEY = "lobby_event"                                              # informational only: the Chrono event icon
 SOLO_KEYS = ("team_solo", "autofill_off")                             # both required for `solo_verified`
 LABEL_KEY = "nightmare"                                               # informational only: reads "NIGHTMARE 1"
-KEYS = LOBBY_KEYS + SOLO_KEYS + (LABEL_KEY,)
+KEYS = LOBBY_KEYS + SOLO_KEYS + (EVENT_KEY, LABEL_KEY)
 LOBBY_THRESHOLD = .80
 SOLO_THRESHOLDS = {"team_solo": .90, "autofill_off": .95}
 LABEL_THRESHOLD = .80                                                 # the threshold ChronoDetector applies to it
@@ -57,10 +65,12 @@ class LobbyObservation:
     solo_verified: bool          # difficulty-agnostic
     scores: dict                 # only the templates actually evaluated (the test stops at the first failure)
     calibrated_label: bool = False    # the "NIGHTMARE 1"-calibrated label matched; information only
+    event_icon: bool = False          # the Chrono event icon matched; information only (absence proves nothing)
 
     def matches_chrono(self):
         """(lobby, solo_verified) as ChronoDetector would report them: it also requires the calibrated label."""
-        return (self.lobby and self.calibrated_label, self.solo_verified and self.calibrated_label)
+        both = self.event_icon and self.calibrated_label
+        return (self.lobby and both, self.solo_verified and both)
 
 
 class LobbyDetector:
@@ -135,5 +145,7 @@ class LobbyDetector:
             solo = solo and scores[name] >= SOLO_THRESHOLDS[name]
             if not solo:
                 break
-        scores[LABEL_KEY] = score(LABEL_KEY)                          # information only, after the decision
-        return LobbyObservation(True, solo, scores, scores[LABEL_KEY] >= LABEL_THRESHOLD)
+        scores[EVENT_KEY] = score(EVENT_KEY)                          # information only, after the decision
+        scores[LABEL_KEY] = score(LABEL_KEY)
+        return LobbyObservation(True, solo, scores, scores[LABEL_KEY] >= LABEL_THRESHOLD,
+                                scores[EVENT_KEY] >= LOBBY_THRESHOLD)

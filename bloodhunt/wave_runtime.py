@@ -222,7 +222,7 @@ def run(profile, refit, keys, status, start_delay):
     chrono_flow = None
     chrono_diag = ChronoMatchDiagnostics(match) if chrono is not None else None   # D1/D2: observation only
     outcome = "STOPPED: MAX_HOURS reached."
-    trace = storage_observer = boss_cue = startup_shadow = None
+    trace = storage_observer = boss_cue = startup_shadow = startup_adopter = None
     try:
         with (args.output / "samples.csv").open("x", newline="", encoding="utf-8") as sf, \
              (args.output / "actions.csv").open("x", newline="", encoding="utf-8") as af:
@@ -244,6 +244,13 @@ def run(profile, refit, keys, status, start_delay):
                 from scripts.startup_shadow import StartupShadow, black_cue
                 startup_shadow = StartupShadow(chrono is not None)
                 app_log("EXPERIMENTAL startup shadow assessment is ON (WAVE_STARTUP_SHADOW); observation only.")
+            # EXPERIMENTAL, default OFF: guarded startup adoption (Feature #7), the first input-capable transition.
+            # Only a final summary with a verified victory, an active One More Round button and no Chrono reward
+            # that could be bypassed ever leads to one click; see scripts/startup_adopter.py.
+            if getattr(settings, "WAVE_STARTUP_ADOPT", False):
+                from scripts.startup_adopter import StartupAdopter
+                startup_adopter = StartupAdopter(chrono is not None)
+                app_log("EXPERIMENTAL startup adoption is ON (WAVE_STARTUP_ADOPT); supervised testing only.")
             # Observation-only diagnostics (BUG-002); no effect on decisions.
             if getattr(settings, "WAVE_TRACE", True):
                 trace = DetectorTrace(args.output / "detector_trace.csv", on_error=app_log)
@@ -321,6 +328,12 @@ def run(profile, refit, keys, status, start_delay):
                     if pending is not None:
                         # The old acknowledgement clock is no longer meaningful.
                         pending = (*pending[:4], resumed + 30, 0)
+                    if startup_adopter is not None:
+                        try:
+                            startup_adopter.note_pause(resumed - start)
+                        except Exception as exc:
+                            app_log(f"startup adoption disabled: {type(exc).__name__}")
+                            startup_adopter = None
                     if startup_shadow is not None:
                         try:
                             startup_shadow.note_pause()       # observation only: discard its settling window too
@@ -637,6 +650,39 @@ def run(profile, refit, keys, status, start_delay):
                         continue
 
                 if not armed:
+                    if startup_adopter is not None and not waiting_next:
+                        adopt = None
+                        try:
+                            adopt = startup_adopter.step(
+                                now, row, lambda: vision.best(vision.shrink(frame), [nav_templates["click_one_more_round"]],
+                                                              skip_dimmed=True))
+                            for adopt_status, adopt_details in adopt.rows:
+                                log("startup", adopt_status, adopt_details)
+                        except Exception as exc:
+                            app_log(f"startup adoption disabled: {type(exc).__name__}")
+                            startup_adopter = adopt = None
+                        if adopt is not None and adopt.action == "guarded_replay":
+                            t, score, pos = adopt.replay_hit
+                            point = vision.click_point(t, pos, profile.click_at)
+                            if not click_local(point):
+                                if keys.paused and not keys.quit:
+                                    continue
+                                outcome = "ABORTED: startup replay preflight failed."
+                                break
+                            startup_adopter.note_click(now)
+                            # An adopted replay is not a match and not a victory: its Rune history is unknown.
+                            status.stats["adopted replays"] += 1
+                            log("replay", "attempt", f"original template score={score:.3f} " + startup_adopter.replay_text())
+                            status.stats["click_one_more_round"] += 1
+                            replay_clicks = 1
+                            last_replay_at = time.monotonic()
+                            launch_intent = "replay"
+                            waiting_next = True
+                            next_since = time.monotonic()
+                            replay_seen = hero_verified = hero_attempted = False
+                            hero_streak = cancel_streak = prep_streak = 0
+                            startup_finish("adopted_replay")
+                            continue
                     prep_streak = prep_streak + 1 if (
                         row.screen == "preparation" and row.visible_rune == "ready") else 0
                     if prep_streak >= 2:

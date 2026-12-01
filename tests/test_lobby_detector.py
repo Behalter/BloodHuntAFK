@@ -75,7 +75,7 @@ class DecisionTests(unittest.TestCase):
         self.assertTrue(all(o.scores[k] > .95 for k in ld.KEYS))
 
     def test_each_missing_lobby_marker_rejects_the_lobby(self):
-        for name in ("no_event_icon", "no_mode", "no_start", "only_solo_markers", "blank", "noise", "white"):
+        for name in ("no_mode", "no_start", "only_solo_markers", "blank", "noise", "white"):
             with self.subTest(name):
                 self.assertEqual(decision(LOBBY.classify(VARIANTS[name], "exact")), (False, False))
 
@@ -212,7 +212,7 @@ class DifficultyAgnosticTests(unittest.TestCase):
         self.assertEqual(list(blank.scores), [ld.LOBBY_KEYS[0]])
 
     def test_a_missing_mode_or_start_still_rejects_whatever_the_label_says(self):
-        for skip in ("blood_hunt", "start", "lobby_event"):
+        for skip in ("blood_hunt", "start"):
             f = lobby_frame(skip=(skip,))
             with self.subTest(skip):
                 self.assertFalse(LOBBY.classify(f, "exact").lobby)
@@ -226,6 +226,50 @@ class DifficultyAgnosticTests(unittest.TestCase):
             o = LOBBY.classify(lobby_frame(skip=(skip,)), "exact")
             with self.subTest(skip):
                 self.assertEqual(decision(o), (True, False))
+
+
+class EventIndependentTests(unittest.TestCase):
+    """The core bot must work whether or not a Chrono Rush event is running: the lobby verdict never needs the icon."""
+
+    def test_the_lobby_and_solo_verdicts_do_not_need_the_event_icon(self):
+        for mode in ("exact", "auto"):
+            o = LOBBY.classify(VARIANTS["no_event_icon"], mode)
+            with self.subTest(mode):
+                self.assertEqual(decision(o), (True, True))
+                self.assertFalse(o.event_icon)
+
+    def test_the_icon_is_reported_when_present_and_is_information_only(self):
+        o = LOBBY.classify(VARIANTS["full_solo_lobby"], "exact")
+        self.assertTrue(o.event_icon)
+        self.assertEqual(decision(o), decision(LOBBY.classify(VARIANTS["no_event_icon"], "exact")))
+
+    def test_the_observation_claims_no_inactive_event(self):
+        """An absent icon is not evidence of an inactive event (it is 0.000 as a live-event lobby fades in)."""
+        fields = set(vars(LOBBY.classify(VARIANTS["no_event_icon"], "exact")))
+        self.assertTrue({"event_icon"} <= fields)
+        self.assertFalse([f for f in fields if "inactive" in f or "no_event" in f])
+
+    def test_chrono_parity_needs_both_the_icon_and_the_label(self):
+        for name in ("full_solo_lobby", "no_event_icon", "lobby_without_team_solo"):
+            frame = VARIANTS[name]
+            with self.subTest(name):
+                self.assertEqual(LOBBY.classify(frame, "exact").matches_chrono(), reference(frame))
+        self.assertEqual(LOBBY.classify(VARIANTS["no_event_icon"], "exact").matches_chrono(), (False, False))
+
+    def test_the_icon_is_in_no_decision_key_set_and_is_scored_after_the_decision(self):
+        self.assertNotIn(ld.EVENT_KEY, ld.LOBBY_KEYS)
+        self.assertNotIn(ld.EVENT_KEY, ld.SOLO_KEYS)
+        self.assertIn(ld.EVENT_KEY, ld.KEYS)
+        self.assertNotIn(ld.EVENT_KEY, LOBBY.classify(VARIANTS["blank"], "exact").scores)
+        self.assertNotIn(ld.EVENT_KEY, LOBBY.classify(VARIANTS["no_start"], "exact").scores)
+
+    def test_the_prefilter_never_consults_the_icon(self):
+        o = LOBBY.classify(VARIANTS["no_event_icon"], "auto")
+        self.assertTrue(o.lobby)
+        self.assertEqual(LOBBY.classify(VARIANTS["blank"], "auto").scores.keys(), {ld.LOBBY_KEYS[0]})
+
+    def test_an_icon_alone_is_not_a_lobby(self):
+        self.assertEqual(decision(LOBBY.classify(lobby_frame(names=(ld.EVENT_KEY,)), "exact")), (False, False))
 
 
 class IndependenceTests(unittest.TestCase):

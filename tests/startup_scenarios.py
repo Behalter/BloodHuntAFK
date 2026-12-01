@@ -65,14 +65,41 @@ PAUSE_SCENARIOS = {
 }
 
 
+# Startup ADOPTION (the first input-capable transition: a guarded One More Round click at a final summary). The
+# golden tests/golden_adopt_equivalence.json was taken from the runtime BEFORE the adoption wiring, so with the
+# setting off (or unset) these runs must still match it. `chrono` is the Chrono setting; `replay=False` means the
+# One More Round button is not active; DEFEAT_LIKE is a summary without the victory header.
+DEFEAT_LIKE = post("final_summary", markers=("summary",))
+ADOPT_SCENARIOS = {
+    "adopt_summary_chrono_off": dict(flow=[SUMM] * 6 + [MATCH_FOUND] * 3, chrono=False),
+    "adopt_summary_chrono_on": dict(flow=[SUMM] * 6 + [MATCH_FOUND] * 3),
+    "adopt_results_then_summary_chrono_off": dict(flow=[MVP] * 2 + [RES()] * 3 + [SUMM] * 4 + [MATCH_FOUND] * 3, chrono=False),
+    "adopt_results_with_card_then_summary_chrono_on": dict(flow=[MVP] * 2 + [RES(CARD)] * 3 + [SUMM] * 4 + [MATCH_FOUND] * 3),
+    "adopt_summary_without_active_button": dict(flow=[SUMM] * 6, chrono=False, replay=False),
+    "adopt_summary_without_victory_header": dict(flow=[DEFEAT_LIKE] * 6, chrono=False),
+    "adopt_summary_flicker": dict(flow=[SUMM, UNK, SUMM, UNK, SUMM, UNK, SUMM, UNK, SUMM, UNK], chrono=False),
+    "adopt_pause_on_the_summary": dict(flow=[SUMM] * 8 + [MATCH_FOUND] * 3, chrono=False, pause_after=2),
+    "adopt_focus_loss_on_the_summary": dict(flow=[SUMM] * 8, chrono=False, focus_after=2),
+    "adopt_stop_on_the_summary": dict(flow=[SUMM] * 8, chrono=False, stop_after=2),
+    "adopt_focus_loss_after_the_first_stable_sample": dict(flow=[SUMM] * 8, chrono=False, focus_after=3),
+    "adopt_stop_after_the_first_stable_sample": dict(flow=[SUMM] * 8, chrono=False, stop_after=3),
+    "adopt_start_in_preparation": dict(flow=ARM + [ACTIVE] * 4, chrono=False),
+    "adopt_start_in_combat": dict(flow=[ACTIVE] * 8, chrono=False),
+    "adopt_start_in_unknown": dict(flow=[UNK] * 8, chrono=False),
+    "adopt_lobby_start": dict(flow=[lobby(lobby=True, solo=True)] * 8),
+    "adopt_summary_then_second_summary_storage_free": dict(flow=[SUMM] * 4 + [MATCH_FOUND] * 2 + [SUMM] * 6, chrono=False),
+}
+
+
 class Counter:
     calls = 0
 
 
-def run(name, shadow=None):
-    kw = dict({**SCENARIOS, **EXTRA_SCENARIOS, **PAUSE_SCENARIOS}[name])
+def run(name, shadow=None, adopt=None, mouse_down=False):
+    kw = dict({**SCENARIOS, **EXTRA_SCENARIOS, **PAUSE_SCENARIOS, **ADOPT_SCENARIOS}[name])
     flow = kw.pop("flow")
     chrono = kw.pop("chrono", True)
+    replay = kw.pop("replay", True)
     Counter.calls = 0
 
     def classify(image):
@@ -84,11 +111,12 @@ def run(name, shadow=None):
 
     StandIn.classify = staticmethod(classify)
     with patch.object(cd.ChronoDetector, "load", classmethod(lambda cls, path: StandIn())):
-        return RuntimeFixture(flow, chrono=chrono, replay=True, trace=False, startup_shadow=shadow, **kw).run()
+        return RuntimeFixture(flow, chrono=chrono, replay=replay, trace=False, startup_shadow=shadow,
+                              startup_adopt=adopt, mouse_down=mouse_down, **kw).run()
 
 
-def snapshot(name, shadow=None):
-    f = run(name, shadow)
+def snapshot(name, shadow=None, adopt=None):
+    f = run(name, shadow, adopt)
     events = []
     for r in f.events:
         if r["intent"] == "startup":

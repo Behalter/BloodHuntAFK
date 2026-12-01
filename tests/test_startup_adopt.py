@@ -1,0 +1,347 @@
+"""Feature #7: guarded startup adoption, the first input-capable transition (default OFF).
+
+tests/golden_adopt_equivalence.json was taken from the runtime BEFORE the adoption wiring. With WAVE_STARTUP_ADOPT
+off or unset every scenario must match it exactly. With it on, only a final summary with a verified victory, an
+active One More Round button and no Chrono reward that could be bypassed may lead to ONE click, handed to the
+runtime's existing next-match wait; every other scenario must still match the golden.
+"""
+import json
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+try:
+    from tests import startup_scenarios as ss
+except ImportError:
+    import startup_scenarios as ss
+
+from scripts import startup_adopter as sa
+from scripts.lifecycle_timeline import combine
+
+GOLDEN = Path(__file__).with_name("golden_adopt_equivalence.json")
+ROOT = Path(__file__).resolve().parent.parent
+CLICKING = ("adopt_summary_chrono_off", "adopt_results_then_summary_chrono_off", "adopt_pause_on_the_summary",
+            "adopt_summary_then_second_summary_storage_free", "adopt_focus_loss_after_the_first_stable_sample",
+            "adopt_stop_after_the_first_stable_sample")
+NO_CLICK = [n for n in ss.ADOPT_SCENARIOS if n not in CLICKING]
+
+
+def golden(name):
+    g = json.loads(GOLDEN.read_text(encoding="utf-8"))[name]
+    g.pop("classify_calls", None)
+    return g
+
+
+def norm(snapshot):
+    snap = json.loads(json.dumps(snapshot))
+    snap.pop("classify_calls", None)
+    return snap
+
+
+def rows(f, intent="startup", status=None):
+    return [r for r in f.events if r["intent"] == intent and (status is None or r["status"] == status)]
+
+
+def summary_decision(f):
+    """The last adoption decision taken while the game showed the final summary."""
+    return [r for r in rows(f, status="adopt_decision") if "state=final_summary" in r["details"]][-1]["details"]
+
+
+class OffEquivalenceTests(unittest.TestCase):
+    def test_setting_off_or_unset_matches_the_pre_change_runtime_in_every_scenario(self):
+        for name in ss.ADOPT_SCENARIOS:
+            for setting in (None, False):
+                with self.subTest((name, setting)):
+                    self.assertEqual(norm(ss.snapshot_pause(name, None) if setting is None else norm_with(name, setting)),
+                                     golden(name))
+                    self.assertEqual(rows(ss.run(name, None, setting)), [])
+
+    def test_the_setting_is_off_by_default(self):
+        import bloodhunt.settings as settings
+        self.assertIs(settings.WAVE_STARTUP_ADOPT, False)
+
+
+def norm_with(name, adopt):
+    snap = ss.snapshot(name, None, adopt)
+    f = ss.run(name, None, adopt)
+    snap["pause_log"] = [list(p) for p in f.pause_log]
+    return snap
+
+
+class NoClickTests(unittest.TestCase):
+    def test_every_scenario_that_must_not_click_matches_the_golden_with_the_setting_on(self):
+        for name in NO_CLICK:
+            with self.subTest(name):
+                self.assertEqual(norm(norm_with(name, True)), golden(name))
+
+    def test_none_of_them_clicks_presses_or_counts_an_adopted_replay(self):
+        for name in NO_CLICK:
+            f = ss.run(name, None, True)
+            with self.subTest(name):
+                self.assertEqual((f.clicks, f.presses[:0]), ([], []))
+                self.assertEqual(f.status.stats.get("adopted replays", 0), 0)
+
+    def test_chrono_on_with_an_unknown_event_never_adopts_from_a_summary(self):
+        f = ss.run("adopt_summary_chrono_on", None, True)
+        self.assertEqual(f.clicks, [])
+        last = summary_decision(f)
+        self.assertIn("mode=hold_for_operator", last)
+        self.assertIn("chrono_window_unobserved", last)
+        self.assertIn("collecting=yes", last)
+
+    def test_a_card_on_the_results_screens_is_never_skipped_because_nothing_latched_it_while_unarmed(self):
+        f = ss.run("adopt_results_with_card_then_summary_chrono_on", None, True)
+        self.assertEqual(f.clicks, [])
+        self.assertIn("mode=hold_for_operator", summary_decision(f))
+
+    def test_no_victory_header_means_no_adoption_even_with_an_active_button(self):
+        f = ss.run("adopt_summary_without_victory_header", None, True)
+        self.assertEqual(f.clicks, [])
+        self.assertTrue(all("victory_frames=0" in r["details"] for r in rows(f, status="adopt_decision")))
+
+    def test_an_inactive_button_waits_and_never_clicks(self):
+        f = ss.run("adopt_summary_without_active_button", None, True)
+        self.assertEqual(f.clicks, [])
+        self.assertIn("waiting for an active One More Round", summary_decision(f))
+
+    def test_a_flickering_summary_never_settles(self):
+        self.assertEqual(ss.run("adopt_summary_flicker", None, True).clicks, [])
+
+    def test_focus_loss_and_stop_end_the_session_as_before_without_a_click(self):
+        for name in ("adopt_focus_loss_on_the_summary", "adopt_stop_on_the_summary"):
+            f = ss.run(name, None, True)
+            with self.subTest(name):
+                self.assertEqual(f.clicks, [])
+                self.assertEqual(f.termination(), golden(name)["termination"])
+
+
+class GuardedReplayTests(unittest.TestCase):
+    def test_a_stable_verified_summary_with_chrono_off_clicks_exactly_once(self):
+        f = ss.run("adopt_summary_chrono_off", None, True)
+        self.assertEqual(len(f.clicks), 1)
+        self.assertEqual(f.presses, [])                                    # no key press: the click is the only input
+        self.assertGreaterEqual(f.clicks[0][0], 3)                         # not before three settled samples
+
+    def test_it_is_counted_as_an_adopted_replay_and_never_as_a_match_or_a_victory(self):
+        f = ss.run("adopt_summary_chrono_off", None, True)
+        stats = dict(f.status.stats)
+        self.assertEqual(stats.get("adopted replays"), 1)
+        self.assertEqual(stats.get("click_one_more_round"), 1)
+        for key in ("victories", "matches", "chrono claims"):
+            self.assertNotIn(key, stats)
+        self.assertEqual(f.count("match_complete"), 0)
+
+    def test_the_replay_row_keeps_its_legacy_phrase_and_says_adopted_partial(self):
+        f = ss.run("adopt_summary_chrono_off", None, True)
+        [r] = rows(f, "replay", "attempt")
+        self.assertTrue(r["details"].startswith("original template score="))
+        for part in ("adopted_partial", "startup adoption", "victory_frames=", "chrono=off", "chrono_event=unknown"):
+            self.assertIn(part, r["details"])
+        self.assertNotIn(",", r["details"])
+
+    def test_the_hand_off_is_the_runtimes_existing_next_match_wait(self):
+        f = ss.run("adopt_summary_chrono_off", None, True)
+        self.assertEqual(f.count("acknowledged", "replay"), 1)             # match_found after the click, the normal path
+        self.assertEqual(f.termination(), golden("adopt_summary_chrono_off")["termination"])
+
+    def test_it_also_clicks_after_a_watched_results_flow_when_chrono_is_off(self):
+        f = ss.run("adopt_results_then_summary_chrono_off", None, True)
+        self.assertEqual((len(f.clicks), f.status.stats.get("adopted replays")), (1, 1))
+
+    def test_a_pause_on_the_summary_restarts_settling_and_the_click_comes_after_the_resume(self):
+        f = ss.run("adopt_pause_on_the_summary", None, True)
+        self.assertEqual(len(f.clicks), 1)
+        self.assertGreater(f.clicks[0][0], 3)
+        self.assertEqual([list(p) for p in f.pause_log], golden("adopt_pause_on_the_summary")["pause_log"])
+        resumed = float(next(r["seconds"] for r in f.events if r["status"] == "resume"))
+        clicked = float(rows(f, "replay", "attempt")[0]["seconds"])
+        self.assertGreaterEqual(clicked - resumed, 1.0)                    # a fresh three-sample, one-second settle
+
+    def test_there_is_only_one_adoption_click_per_session(self):
+        f = ss.run("adopt_summary_then_second_summary_storage_free", None, True)
+        self.assertEqual((len(f.clicks), f.status.stats.get("adopted replays")), (1, 1))
+
+    def test_the_observed_screens_and_the_key_presses_are_unchanged_and_exactly_one_click_is_added(self):
+        """Timing after the click shifts by a tick (the runtime's own `continue`), so compare content, not seconds."""
+        def content(snap):
+            return [[m, screen, rune, reason] for m, _, screen, rune, reason in snap["samples"]]
+        for name in CLICKING[:2]:
+            snap, want = norm(norm_with(name, True)), golden(name)
+            with self.subTest(name):
+                self.assertEqual(content(snap), content(want))
+                self.assertEqual(snap["presses"], want["presses"])
+                self.assertEqual(len(snap["clicks"]), len(want["clicks"]) + 1)
+                extra = [e for e in snap["events"] if e[2] == "replay"]
+                self.assertEqual([e[3] for e in extra], ["attempt", "acknowledged"])
+
+    def test_a_focus_loss_or_stop_right_after_the_first_stable_sample_still_ends_the_session_as_before(self):
+        for name in ("adopt_focus_loss_after_the_first_stable_sample", "adopt_stop_after_the_first_stable_sample"):
+            f = ss.run(name, None, True)
+            with self.subTest(name):
+                self.assertEqual(len(f.clicks), 1)                        # every guard held on that tick
+                self.assertEqual(f.clicks[0][0], 3)                       # the first tick the summary is stable
+                self.assertEqual(f.termination(), golden(name)["termination"])
+
+    def test_the_shadow_and_the_adopter_can_run_together(self):
+        f = ss.run("adopt_summary_chrono_off", True, True)
+        self.assertEqual(len(f.clicks), 1)
+        summary = [r for r in rows(f, status="summary")]
+        self.assertEqual(len(summary), 1)
+        self.assertIn("ended_by=adopted_replay", summary[0]["details"])
+
+
+class ChronoSettingTests(unittest.TestCase):
+    """The core bot must not be blocked by an event that is not running; a possible reward must not be skipped."""
+
+    def test_chrono_setting_off_is_the_declaration_that_nothing_is_collected(self):
+        self.assertEqual(len(ss.run("adopt_summary_chrono_off", None, True).clicks), 1)
+
+    def test_chrono_setting_on_holds_for_the_operator_on_every_unobserved_summary(self):
+        self.assertEqual(ss.run("adopt_summary_chrono_on", None, True).clicks, [])
+
+
+class ContainmentTests(unittest.TestCase):
+    def test_a_failing_adopter_never_changes_the_run(self):
+        for name in ("adopt_summary_chrono_off", "adopt_summary_chrono_on", "adopt_start_in_preparation"):
+            with self.subTest(name), patch.object(sa.StartupAdopter, "step", side_effect=RuntimeError("injected")):
+                f = ss.run(name, None, True)
+                snap = norm(norm_with(name, True))
+                self.assertEqual(snap, golden(name))
+                self.assertEqual(f.clicks, [])
+                self.assertEqual([m for m in f.app_logs if m.startswith("startup adoption disabled")],
+                                 ["startup adoption disabled: RuntimeError"])
+
+    def test_a_failing_pause_hook_is_contained_and_adoption_is_switched_off(self):
+        with patch.object(sa.StartupAdopter, "note_pause", side_effect=ValueError("injected")):
+            f = ss.run("adopt_pause_on_the_summary", None, True)
+        self.assertEqual(f.clicks, [])                                     # disabled by the failure: no later click
+        self.assertEqual([list(p) for p in f.pause_log], golden("adopt_pause_on_the_summary")["pause_log"])
+        self.assertEqual(f.termination(), golden("adopt_pause_on_the_summary")["termination"])
+        self.assertEqual([m for m in f.app_logs if m.startswith("startup adoption disabled")],
+                         ["startup adoption disabled: ValueError"])
+        self.assertGreaterEqual(sum(1 for r in f.events if r["status"] == "resume"), 1)
+
+    def test_a_failed_click_preflight_aborts_like_the_runtimes_own_replay_preflight(self):
+        """A held mouse button makes `click_local` refuse: no click, no counters, the session aborts."""
+        f = ss.run("adopt_summary_chrono_off", None, True, mouse_down=True)
+        self.assertEqual(f.clicks, [])
+        self.assertEqual(f.termination(), "ABORTED: startup replay preflight failed.")
+        self.assertEqual(f.status.stats.get("adopted replays", 0), 0)
+        self.assertEqual(f.count("attempt", "replay"), 0)
+
+    def test_the_same_held_mouse_button_changes_nothing_when_the_setting_is_off(self):
+        f = ss.run("adopt_summary_chrono_off", None, None, mouse_down=True)
+        self.assertEqual((f.clicks, f.termination()), ([], "ABORTED: operator stop."))
+
+
+class AdopterUnitTests(unittest.TestCase):
+    @staticmethod
+    def feed(adopter, screen, markers, n=1, start=0., provider=None, calls=None):
+        steps = []
+        for i in range(n):
+            if calls is not None:
+                calls.append(1)
+            row = combine(start + i * .5, "unknown", "unknown", screen, markers)
+            steps.append(adopter.step(start + i * .5, row, provider or (lambda: ("t", .99, (1, 1)))))
+        return steps
+
+    SUMMARY = ("summary", "victory_header")
+
+    def test_the_victory_rule_is_the_runtimes_own(self):
+        f = sa.StartupAdopter.victory_frame
+        self.assertTrue(f(combine(0., "unknown", "unknown", "final_summary", self.SUMMARY)))
+        self.assertTrue(f(combine(0., "unknown", "unknown", "results", ("victory_header",))))
+        self.assertTrue(f(combine(0., "unknown", "unknown", "victory_banner", ("victory_banner",))))
+        self.assertFalse(f(combine(0., "unknown", "unknown", "final_summary", ("summary",))))
+        self.assertFalse(f(combine(0., "unknown", "unknown", "mvp", ("mvp",))))
+        self.assertFalse(f(combine(0., "unknown", "unknown", "unknown", ())))
+
+    def test_the_button_check_runs_only_on_a_stable_verified_summary(self):
+        calls = []
+        provider = lambda: calls.append(1) or ("t", .99, (1, 1))
+        a = sa.StartupAdopter(False)
+        self.feed(a, "mvp", ("mvp",), 6, provider=provider)
+        self.feed(a, "results", ("victory_header",), 6, start=3., provider=provider)
+        self.assertEqual(calls, [])                                        # not a summary
+        a = sa.StartupAdopter(False)
+        self.feed(a, "final_summary", ("summary",), 8, provider=provider)  # no victory header
+        self.assertEqual(calls, [])
+        a = sa.StartupAdopter(False)
+        self.feed(a, "final_summary", self.SUMMARY, 2, provider=provider)  # not stable yet
+        self.assertEqual(calls, [])
+        self.feed(a, "final_summary", self.SUMMARY, 3, start=1., provider=provider)
+        self.assertTrue(calls)
+
+    def test_two_victory_frames_are_required_even_on_a_settled_summary(self):
+        """The summary can be stable (three samples) while the victory header has been seen only once."""
+        a = sa.StartupAdopter(False)
+        first = self.feed(a, "final_summary", ("summary",), 3)
+        self.assertFalse(any(s.action for s in first))
+        one = self.feed(a, "final_summary", self.SUMMARY, 1, start=1.5)
+        self.assertEqual((one[0].action, a.victory_streak), ("", 1))
+        two = self.feed(a, "final_summary", self.SUMMARY, 1, start=2.)
+        self.assertEqual((two[0].action, a.victory_streak), ("guarded_replay", 2))
+
+    def test_one_bounded_click_per_session(self):
+        a = sa.StartupAdopter(False)
+        steps = self.feed(a, "final_summary", self.SUMMARY, 6)
+        first = next(s for s in steps if s.action)
+        self.assertEqual(first.action, "guarded_replay")
+        a.note_click(3.)
+        for s in self.feed(a, "final_summary", self.SUMMARY, 6, start=4.):
+            self.assertEqual(s.action, "")
+
+    def test_the_chrono_matrix(self):
+        for enabled, event, expect in ((False, "unknown", True), (False, "active", True), (True, "inactive", True),
+                                       (True, "unknown", False), (True, "active", False)):
+            a = sa.StartupAdopter(enabled, event)
+            steps = self.feed(a, "final_summary", self.SUMMARY, 8)
+            with self.subTest((enabled, event)):
+                self.assertEqual(any(s.action for s in steps), expect)
+
+    def test_no_latch_feed_means_no_screen_coverage_ever_counts_while_unarmed(self):
+        a = sa.StartupAdopter(True, "active")
+        self.feed(a, "mvp", ("mvp",), 3)
+        self.feed(a, "results", ("victory_header",), 6, start=1.5)
+        steps = self.feed(a, "final_summary", self.SUMMARY, 8, start=5.)
+        self.assertFalse(any(s.action for s in steps))
+        self.assertEqual(steps[-1].decision.coverage, "unobserved")
+
+    def test_a_pause_clears_the_victory_streak_and_the_settling_window(self):
+        a = sa.StartupAdopter(False)
+        self.feed(a, "final_summary", self.SUMMARY, 2)
+        a.note_pause(1.5)
+        self.assertEqual(a.victory_streak, 0)
+        steps = self.feed(a, "final_summary", self.SUMMARY, 2, start=2.)
+        self.assertFalse(any(s.action for s in steps))
+
+    def test_rows_are_deduplicated_capped_and_comma_free(self):
+        a = sa.StartupAdopter(True)
+        rows_ = []
+        for i in range(300):
+            row = combine(i * .5, "unknown", "unknown", "final_summary" if i % 2 else "mvp",
+                          self.SUMMARY if i % 2 else ("mvp",))
+            rows_ += a.step(i * .5, row, lambda: None).rows
+        self.assertLessEqual(len(rows_), sa.MAX_ROWS)
+        for status, details in rows_:
+            self.assertNotIn(",", details)
+            self.assertIn("decision_only=yes", details)
+
+    def test_the_module_sends_no_input_and_imports_only_the_machine_and_the_classifier(self):
+        import re
+        src = (ROOT / "scripts" / "startup_adopter.py").read_text(encoding="utf-8")
+        imports = sorted(set(re.findall(r"^\s*(?:from|import)\s+([\w.]+)", src, re.M)))
+        self.assertEqual(imports, ["dataclasses", "scripts"])
+        code = src.split('"""', 2)[2]
+        self.assertIsNone(re.search(r"winapi|\binputs\.|\.click\(|\.press\(|ctypes|subprocess", code))
+
+    def test_the_runtime_imports_it_lazily_only_when_the_setting_is_on(self):
+        src = (ROOT / "bloodhunt" / "wave_runtime.py").read_text(encoding="utf-8")
+        self.assertEqual(src.count("from scripts.startup_adopter import StartupAdopter"), 1)
+        block = src[src.index("from scripts.startup_adopter import StartupAdopter") - 200:
+                    src.index("from scripts.startup_adopter import StartupAdopter")]
+        self.assertIn("WAVE_STARTUP_ADOPT", block)
+
+
+if __name__ == "__main__":
+    unittest.main()

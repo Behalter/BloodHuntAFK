@@ -22,6 +22,13 @@ it, nothing requires a particular one (Nightmare 1 is the current acceptance con
 `Decision.difficulty` is `not_read` unless a reader actually recognized a value (none exists today). The machine's
 decisions are identical whatever value is passed.
 
+Chrono Rush is an intermittent event (Friday to Sunday) and the core bot must work whether or not it is running. The
+reward workflow takes priority only when a reward could be collected:
+  collecting = the Chrono setting is on AND (the event is not known to be inactive OR a reward is already latched)
+`chrono_event` is `active`, `inactive` or `unknown`. UNKNOWN IS NEVER TREATED AS INACTIVE. `inactive` currently comes
+only from the user (the Chrono setting off); lobby evidence can show `active` (the event icon) but its absence
+proves nothing. Coverage counts only if the runtime's latch feed was actually running (`latch_feed_active`).
+
 Unattended post-match adoption needs defeat and draw handling (`defeat_handling_available`, default False): until it
 exists an adopted closeout may observe (latch feed) but offers no navigation action.
 
@@ -103,6 +110,8 @@ class Inputs:
     chrono_enabled: bool = False
     latch_available: bool = False         # the runtime's reward latch is set
     chrono_flow_active: bool = False      # the runtime's ChronoFlow object exists (it owns input)
+    chrono_event: str = "unknown"         # active | inactive | unknown; unknown is never treated as inactive
+    latch_feed_active: bool = True        # the runtime's latch feed ran on the card screens (False while unarmed)
     victory_verified: bool = False        # the runtime's two-victory-frame rule has fired
     replay_button_active: bool = False    # the runtime's One More Round check
     defeat_seen: bool = False             # placeholder: no detector exists yet (evidence needed)
@@ -134,6 +143,7 @@ class Decision:
     conflict_seconds: float = 0.0         # CONTINUOUS conflicting evidence so far (separate from unknown frames)
     unknown_seconds: float = 0.0          # continuous unknown or loading frames so far (bounded by other limits)
     difficulty: str = "not_read"          # the recognized difficulty, or `not_read`; never verified by assumption
+    collecting: bool = False              # the Chrono reward workflow has priority for this decision
     gates: tuple = ()                     # unmet preconditions that remove navigation actions (defeat/draw handling)
 
 
@@ -169,7 +179,14 @@ class AdoptionMachine:
                         False,
                         0.0 if self.conflict_since is None else t - self.conflict_since,
                         0.0 if self.unknown_since is None else t - self.unknown_since,
-                        inp.difficulty_recognized or "not_read", kw.pop("gates", ()))
+                        difficulty=inp.difficulty_recognized or "not_read", gates=kw.pop("gates", ()),
+                        collecting=self._collecting(inp))
+
+    @staticmethod
+    def _collecting(inp):
+        """The Chrono reward workflow has priority: the setting is on and either the event is not known to be
+        inactive or a reward is already latched (a latched reward is never skipped)."""
+        return bool(inp.chrono_enabled and (inp.chrono_event != "inactive" or inp.latch_available))
 
     def _stop(self, t, reason, inp):
         self.stop_reason = reason
@@ -331,7 +348,11 @@ class AdoptionMachine:
             self.closeout_since = t
         if self.adopted is None:
             self.adopted, self.status = True, sc.MATCH_ADOPTED_PARTIAL
+        collecting = self._collecting(inp)
         cov = a.window_coverage
+        if cov != sc.COVERAGE_NA and not inp.latch_feed_active:
+            cov = sc.COVERAGE_UNOBSERVED                  # no card frame was evaluated, whatever screens were seen
+        self.coverage = cov                               # decisions report the effective coverage
 
         def emit(mode, reason, future, blocked):
             fut, blk, gates = self._gate(inp, future, blocked)
@@ -342,7 +363,7 @@ class AdoptionMachine:
         future = []
         if s in sc.CHRONO_WINDOW:
             future.append("latch_feed")                   # observation first, always
-            protected = inp.chrono_enabled and bool(self.adopted) and not inp.latch_available
+            protected = collecting and bool(self.adopted) and not inp.latch_available
             if protected:
                 blocked += ["space", "replay"]            # hold navigation until the window is seen or the summary comes
                 if t - self.closeout_since > PROTECTED_WINDOW_LIMIT:
@@ -355,10 +376,10 @@ class AdoptionMachine:
                 blocked.append("space")                   # no navigation before a verified victory
             return emit(ADOPT_CLOSEOUT, f"adopted closeout at {s}: latch feed first; navigation gated", future, blocked)
         # final summary
-        if inp.chrono_enabled and inp.latch_available:
+        if collecting and inp.latch_available:
             return emit(ADOPT_CLOSEOUT, "final summary with the reward latched: the normal Chrono claim flow",
                         ("chrono_flow",), blocked + ["replay"])
-        if inp.chrono_enabled and cov != sc.COVERAGE_FULL:
+        if collecting and cov != sc.COVERAGE_FULL:
             label = "chrono_window_partial" if cov == sc.COVERAGE_PARTIAL else "chrono_window_unobserved"
             return emit(HOLD_OPERATOR, f"{label} (coverage={cov}): an operator decides", (), blocked + ["replay", "space"])
         if not inp.victory_verified:

@@ -57,11 +57,13 @@ class Clock:
 class RuntimeFixture:
     def __init__(self, frames, *, focus_after=None, pause_after=None, stop_after=None,
                  replay=False, trace=None, storage=False, pause_seconds=1., boss=None, chrono=False,
-                 startup_shadow=None):
+                 startup_shadow=None, startup_adopt=None, mouse_down=False):
         self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
         self.boss = boss    # None = leave WAVE_BOSS_PHASE unset (runtime default: off)
         self.startup_shadow = startup_shadow   # None = leave WAVE_STARTUP_SHADOW unset (runtime default: off)
         self.app_logs = []                     # lines the runtime writes through common.log
+        self.mouse_down = mouse_down           # True: a mouse button is held, so every click preflight fails
+        self.startup_adopt = startup_adopt     # None = leave WAVE_STARTUP_ADOPT unset (runtime default: off)
         self.chrono = chrono   # True: WAVE_CHRONO on; frames carry a `chrono` observation (default: no card)
         self.storage = storage          # True: summary frames marked "storage" show the warning
         self.routine_calls = []         # (observer is not None) per guarded routine call
@@ -137,6 +139,8 @@ class RuntimeFixture:
                 settings.WAVE_BOSS_PHASE = self.boss
             if self.startup_shadow is not None:
                 settings.WAVE_STARTUP_SHADOW = self.startup_shadow
+            if self.startup_adopt is not None:
+                settings.WAVE_STARTUP_ADOPT = self.startup_adopt
             if self.chrono:
                 settings.WAVE_CHRONO = True
                 (root / 'profiles' / '16x9').mkdir(parents=True, exist_ok=True)
@@ -166,7 +170,7 @@ class RuntimeFixture:
             winapi = NS(user32=NS(GetForegroundWindow=self.foreground,
                                   GetAsyncKeyState=lambda _:0),
                         _game_hwnd=1, game_in_front=lambda:True, is_game=lambda h:h==1,
-                        game_area=lambda:(0,0,1920,1080), mouse_down=lambda:False)
+                        game_area=lambda:(0,0,1920,1080), mouse_down=lambda:self.mouse_down)
             inputs = NS(press=lambda key:self.presses.append((self.index,key)),
                         click=lambda *pt:self.clicks.append((self.index,pt)))
             def run_guarded(name, steps, screen, guard, observer=None):
