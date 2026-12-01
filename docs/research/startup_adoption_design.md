@@ -31,20 +31,20 @@ A state is acted on only once the observer calls it stable (3 samples spanning 1
 | preparation                              | `arm_normal`, **fully_managed**                   | the existing arm rule                | Rune before combat                                   |
 | combat, Rune state stable                | `adopt_combat`, **adopted_partial**               | Rune press only per section 3        | press unless the Rune policy allows it               |
 | combat, Rune unknown or not yet stable   | `observe`, no identity                            | none                                 | Rune press                                           |
-| match ending, banner, MVP                | `adopt_closeout`, adopted_partial, coverage full  | latch feed                           | SPACE and replay (Chrono on) or SPACE (no verified victory) |
-| progression, results                     | `adopt_closeout`, adopted_partial, coverage partial | latch feed                         | as above                                             |
-| final summary                            | `adopt_closeout` or `hold_for_operator`, coverage none | per section 6                   | everything unless section 6 allows it                |
+| match ending, banner, MVP                | `adopt_closeout`, adopted_partial, coverage **unobserved so far** | latch feed           | SPACE and replay (Chrono on) or SPACE (no verified victory) |
+| progression, results                     | `adopt_closeout`, adopted_partial, coverage partial so far | latch feed                  | as above                                             |
+| final summary                            | `adopt_closeout` or `hold_for_operator`; coverage is final here | per section 6          | everything unless section 6 allows it                |
 | match found, map loading                 | `next_match_wait`, no match to adopt              | the existing next-match wait         | Rune, replay, SPACE                                  |
-| hero selection                           | `next_match_wait`, **requires approval**          | the existing next-match wait         | Rune, replay, SPACE; the existing hero Confirm click is a new unattended situation |
+| hero selection                           | `hold_for_operator` until the evidence is complete; then `next_match_wait` with one guarded Confirm (section 13) | `hero_confirm` once, offline model only | Rune, replay, SPACE |
 | lobby                                    | `hold`                                            | (phase E) Start, only if solo verified | any Start click                                    |
 | chrono event page                        | `hold_for_operator`                               | none                                 | everything                                           |
 | blessing shop overlay                    | `protective_hold`                                 | none                                 | everything                                           |
 | unknown                                  | `hold`; stop after the existing 120 s limit       | none                                 | everything                                           |
-| conflict                                 | `protective_hold`; **stop after 10 s**            | none                                 | everything                                           |
+| conflict                                 | `protective_hold`; **stop after more than 10 s of continuous conflict** (section 13) | none | everything                              |
 
 A fully managed match is never gated: once the machine has armed normally it returns `managed` and the existing runtime flow applies unchanged. A preparation screen after an adopted match starts a **new** fully managed match.
 
-Pause: `resume()` clears the settling window and the conflict timer, keeps the identity and coverage, and (only while nothing is adopted) restarts the 120 s clock, an assumption to confirm against the runtime's own `arm_since` handling. Resume never clears a stop.
+Pause: see section 13. `resume()` mirrors the runtime's resume block (all three timers restart; an active ChronoFlow turns the pause into a stop); identity, counters and the latch are kept. Resume never clears a stop.
 
 ## 3. Adopting combat: Rune states
 
@@ -77,22 +77,22 @@ An adopted match can never become fully managed, however it ends. A verified vic
 | Situation                        | Behavior                                                                                         |
 |----------------------------------|--------------------------------------------------------------------------------------------------|
 | Defeat or draw observed          | terminal stop (needs a detector, see section 8; the machine takes a flag)                         |
-| No victory ever verified in a closeout | terminal stop after the existing 90 s limit: "possible defeat or draw"                     |
+| Closeout lasting 90 s              | terminal stop, **whether or not** a victory was verified (the runtime's rule); this also bounds every operator hold in a closeout |
 | Navigation before a verified victory | blocked: SPACE and replay stay gated until the victory is verified                          |
-| Conflicting evidence             | `protective_hold`; terminal stop if it lasts more than 10 s (new bound, needs approval); a conflict that clears resets the timer |
+| Conflicting evidence             | `protective_hold`; terminal stop after more than 10 s of CONTINUOUS conflict (offline design only); any other sample, unknown and loading frames included, ends the run |
 | Focus loss                       | terminal stop, in every state; no resume without a new machine and a fresh assessment             |
-| Nothing adopted in 120 s         | terminal stop (the existing limit)                                                                |
+| Nothing adopted in 120 s         | terminal stop (the existing limit, counted from the start or the last resume)                     |
 | Pause                            | resume keeps identity, requires a fresh settle                                                    |
 
 A terminal stop is sticky: later good inputs change nothing.
 
 ## 6. Chrono Rush priority for partial post-match starts
 
-**Coverage** describes how much of the card window the run saw. The card appears on a late `results` sub-screen (recordings: 1.7 to 4.0 s into the results flow), so: starting at match ending, banner or MVP is **full**; at progression or results **partial**; at the final summary **none**; a match this run watched end from combat is **full**.
+**Coverage** (`full`, `partial`, `unobserved`, `n/a`) is evidence about how much of the card window the run actually saw, and it is **never inferred from the first post-match screen**. The card appears only on `progression` and `results` frames (recordings: 1.7 to 4.0 s into the results flow) and the latch needs two consecutive claimable samples there. The classifier's `WindowTracker` declares **full** only when the run began at the start of the window (an early screen, or it watched the match end from combat), saw at least two card-screen samples, saw nothing break continuity (no sampling gap over 2.5 s, no pause, no unknown, conflict or overlay frame after the first card-screen sample) and then saw the window end. **Partial**: some card screens seen, but not provably all (a start on progression or results, or a break in continuity). **Unobserved**: no card screen was seen (a start at the summary, or an early start that jumped past the card screens). The value is evidence so far and is final at the summary.
 
 - Before the summary, with Chrono on, an **adopted** match feeds the latch first and **blocks SPACE and replay** until the reward latches or the summary arrives (the recordings show the flow still ends without SPACE).
 - Summary with the reward **latched**: the normal Chrono claim flow; replay blocked.
-- Summary with Chrono on, no latch and coverage **partial or none**: **`hold_for_operator`** (PM decision 1, applied to partial coverage as well; see open decision 1).
+- Summary with Chrono on, no latch and coverage **partial or unobserved**: **`hold_for_operator`** (`chrono_window_partial` or `chrono_window_unobserved`).
 - Summary with Chrono on, no latch and coverage **full**: the normal closeout, then a guarded replay.
 - Chrono off: a guarded replay needs a verified victory **and** an active One More Round button; SPACE needs a verified victory.
 
@@ -143,13 +143,55 @@ Map the runtime's existing values to `Inputs`: `victory_verified` from `victory_
 
 ## 11. Open decisions for the PM
 
-1. **Coverage versus the shadow's `window_observed`.** The accepted shadow treats any post-match state before the summary as "window observed"; this design is stricter (starting at progression or results is **partial** and holds at the summary). Align the classifier to the stricter rule?
-2. **Hero selection start:** allow the existing hero Confirm click in an unattended start, or hold for the operator?
-3. **Conflict bound:** 10 s before a terminal stop (new number).
-4. **SPACE blocked while an adopted match is in the card window with Chrono on:** accepted? (Recordings suggest flows end without SPACE, not verified on this account's timing.)
-5. **Defeat and draw evidence** is a precondition for any live adoption of a closeout.
-6. Pause assumption: a pause restarts the 120 s startup clock only while nothing is adopted.
+Round 1 items 1 (coverage), 2 (hero Confirm), 3 (conflict bound) and 6 (pause) were resolved by PM direction and are implemented offline in section 13. Still open:
+
+1. **SPACE blocked while an adopted match is in the card window with Chrono on:** accepted? A results screen that needs SPACE costs 20 s, then an operator hold, then the 90 s closeout stop (section 13). Option: allow SPACE after the window has been watched in full with no latch for a minimum dwell; not implemented.
+2. **Defeat and draw evidence** is a precondition for any live adoption of a closeout.
+3. **A Nightmare 1 reader** is a precondition for any live hero Confirm; the existing check verifies Thor and the Confirm button only.
+4. **New offline-design numbers:** 20 s protected results limit and 10 s hero acknowledgement limit (the 10 s conflict bound was accepted for offline design).
 
 ## 12. Limitations
 
 Dev-machine, offline: the machine is verified against synthetic sequences and the classifier, and the lobby detector against two recordings of one account and one layout; no live run, no gaming-PC timing, no defeat data. The inputs it assumes (verified victory, latch, button, ability state) are the runtime's existing values, not yet read from a real adoption.
+
+## 13. Refinements (round 2, offline)
+
+Applied to the pure machine, the classifier, the advisory shadow rows and their tests; the only runtime edit is one observation-only line (below). Frozen RC3 and all gameplay behavior are unchanged.
+
+**13.1 Coverage in all reporting.** `Assessment.window_coverage` (`n/a`, `unobserved`, `partial`, `full`) and `window_began` (`from_match`, `early`, `late`, `summary`) replace the earlier boolean. The classifier's summary proposal, the adoption plan flag `chrono_window`, the machine's decisions and the shadow's `startup assessment` and `startup summary` rows (`chrono_window=`) all use it. A change of coverage is written into the row key. The tracker's value for each start (Chrono on):
+
+| Sequence                                                      | Coverage at the summary |
+|---------------------------------------------------------------|-------------------------|
+| MVP, MVP, results x3 (no gap), summary                        | full                    |
+| MVP only, any length                                          | unobserved              |
+| MVP, one results sample, summary                              | partial                 |
+| results x3, summary (a late start)                            | partial                 |
+| summary only                                                  | unobserved              |
+| combat, match ending, MVP, results x2, summary                | full                    |
+| any of the full sequences with a pause or a gap over 2.5 s inside the window | partial   |
+| unknown, conflict or overlay frame after the first card sample | partial                |
+| unknown frames before the first card sample                   | full (they cannot hide a card) |
+
+**13.2 Guarded hero-selection Confirm (model only).** The future action `hero_confirm` is offered only when all of these hold: verified Thor, verified Nightmare 1, an active Confirm button with no Cancel visible, safe focus (a focus loss stops every state). It is offered **once**: after the click is recorded it is blocked for good, an acknowledgement (Thor + Cancel) hands back to the next-match wait, and no acknowledgement within 10 s is a terminal stop. Missing evidence holds for the operator and names what is missing. Source finding: **the existing hero check reads the Thor portrait and the Confirm/Cancel button only; its log line says "Nightmare 1" but no template on that screen reads the difficulty.** So today the Nightmare 1 input would always be false and a startup at hero selection holds for the operator; a Nightmare 1 reader (new evidence and a new detector) is a precondition for any live Confirm.
+
+**13.3 Conflicts, unknown and loading frames.** The 10 s bound (offline design only) is on CONTINUOUS conflicting evidence: any other sample ends the run and resets the timer, and the decision reports `conflict_seconds` for the current run. Unknown frames are accounted separately (`unknown_seconds`, informational) and loading screens are their own state; neither counts as conflict. Flapping between conflict and unknown is not caught by the conflict timer but is bounded by the existing 120 s startup limit while nothing is adopted (tested).
+
+**13.4 Chrono-protected partial closeouts.** An adopted match in the card window, Chrono on, no latch: latch feed first; SPACE and replay held.
+
+| Results behavior | Result |
+|------------------|--------|
+| Advance by themselves, no card | at the summary `hold_for_operator` (`chrono_window_partial`), never a navigation; the 90 s closeout limit then stops the session |
+| Advance by themselves, reward latched in the window | at the summary the normal Chrono claim flow; a ChronoFlow then owns input |
+| Need SPACE, no card | SPACE held; after 20 s `hold_for_operator` (`results_not_advancing`; a manual SPACE is acceptable); the 90 s closeout limit stops the session |
+| Need SPACE, reward latched | SPACE allowed after a verified victory; no operator hold |
+| Operator presses SPACE at the hold | the summary decision follows (partial coverage: hold for the operator) |
+
+With Chrono off the victory rule applies (SPACE only after a verified victory) and the 90 s limit bounds a screen that never advances. Fully managed matches are never held.
+
+**13.5 Pause and resume aligned with the runtime (source).** The runtime's resume block sets `arm_since = resumed` (always), `closeout_since = resumed` (if set), `next_since = resumed` (when waiting for the next match), discards the observation streaks and the latch streak (the latch and every counter are kept), and a pause that finds a ChronoFlow active stops with "Chrono Rush sequence interrupted by pause; inspect current screen". The machine's `resume()` mirrors this: the three timers restart (the earlier "only while nothing is adopted" rule was wrong), identity and coverage inputs are kept, the observer's `note_pause()` discards the settling window and marks a pause inside the card window as a break in continuity, and an active ChronoFlow turns the pause into a terminal stop. The closeout limit also matches the runtime: 90 s from the closeout start, **unconditional** (the earlier "unless a victory is verified" was wrong). A next-match limit (120 s) was added from the same source.
+
+**13.6 Shadow hook (the one runtime edit).** `startup_shadow.note_pause()` is called after the runtime's own resume bookkeeping, only when the shadow is on. Without it a short pause (under 2.5 s) would not show as a gap and a pause inside the card window could be reported as full coverage. Golden equivalence over the 17 startup scenarios (shadow off and on) still holds, and three new scenarios (undisturbed window, pause inside it, pause before it) are checked on versus off.
+
+**13.7 Tests and mutation checks.** Suite: 638 passing (568 before). New or changed: coverage tracker and reporting (17 classifier, 9 shadow), hero Confirm (12), conflict accounting (8), protected closeouts (11), pause and resume (11), plus updated expectations. 31 deliberate defects in this round's logic (coverage inferred without evidence, continuity ignored, pause or gap not breaking the window, an early start declared full, a late start counted as early, partial passing the summary, hero Confirm without Thor, Nightmare 1 or the Cancel check, a repeated Confirm, a removed acknowledgement limit, a conflict run that never ends, resume keeping any of the three timers, a pause ignoring an active ChronoFlow, a closeout limit conditional on victory, a removed next-match limit, no operator hold or no SPACE block in a protected window, gameplay returning during a flow, a shadow that ignores a pause, a removed runtime hook) are caught. Two survive because they are equivalent in effect: the tracker's explicit pause flag duplicates the gap rule (a pause also clears the previous timestamp), and coverage in the shadow's row key never changes alone in a real flow. The first round let one real gap through (gameplay returning during a ChronoFlow) and a test was added.
+
+**13.8 Cost.** Unchanged in practice: the coverage tracker adds nothing measurable (the shadow's assessment is 4.2 microseconds per tick before and after); no new image work.
