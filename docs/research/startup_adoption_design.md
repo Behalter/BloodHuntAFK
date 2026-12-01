@@ -100,7 +100,9 @@ Existing Chrono code (latch, `ChronoFlow`, SPACE rules) is untouched.
 
 ## 7. A lobby detector independent of `WAVE_CHRONO` (proposal, measured)
 
-`scripts/lobby_detector.py` reads only the six lobby templates from `chrono_templates.npz`, which **ships in every build** (`build.ps1` and both workflows copy and verify it), so the lobby can be recognized with Chrono off. It uses the same templates, boxes, masks and thresholds as `ChronoDetector` (a test pins the thresholds in both files) and so gives the same answer. It does not search for the reward card, read the event page or look for the reward popup.
+`scripts/lobby_detector.py` reads only the six lobby templates from `chrono_templates.npz`, which **ships in every build** (`build.ps1` and both workflows copy and verify it), so the lobby can be recognized with Chrono off. It uses the same templates, boxes, masks and thresholds as `ChronoDetector` (a test pins the thresholds in both files). It does not search for the reward card, read the event page or look for the reward popup.
+
+**It is difficulty-agnostic (section 14).** `lobby` needs the event icon, the `BLOOD HUNT` mode name and the idle `START` button; `solo_verified` adds the party and matchmaking markers (`TEAM 1/4`, auto-fill off). The shipped difficulty label template reads "NIGHTMARE 1", so it is scored only as information after the decision (`calibrated_label`) and never required. `matches_chrono()` adds the label back and reproduces `ChronoDetector` exactly (tested on synthetic frames and on the recordings).
 
 Modes: `exact` (whole frame to 1280x720, identical pixels to Chrono), `crops` (only the lobby boxes), `auto` (crop prefilter that only rejects below 0.60, then exact decides). Crop scores differ from exact by up to 0.10 (0.20 for team_solo) on the recordings, so crops never accept a lobby.
 
@@ -112,11 +114,13 @@ Modes: `exact` (whole frame to 1280x720, identical pixels to Chrono), `crops` (o
 | Lobby, exact                     | 1.6                 | 2.3    | 0                         |
 | Lobby, auto (recommended)        | **0.12**            | 2.5 (a lobby frame) | 0                 |
 
-Real lobby frames score between 0.805 and 0.99 on the weakest lobby template (median 0.987): **one frame sits 0.005 above the 0.80 threshold**, the same razor-thin margin seen on the Kingpin reward card, so lobby recognition on a darkened or overlaid lobby is fragile.
+A later run on a busier machine gave 5.8 / 2.2 / 0.21 ms (full Chrono, exact, auto): the ratios hold. The difficulty-agnostic verdict (event icon, mode name, Start) accepted **the same 11 lobby frames** (10 solo) as Chrono and differed on none of the 385 samples, because every recorded lobby is Nightmare 1; the recordings cannot show behavior at another difficulty.
+
+On the 11 accepted frames the weakest template is the **event icon**: minimum 0.805, median 0.987 (one frame sits 0.005 above the 0.80 threshold, the same razor-thin margin seen on the Kingpin reward card). `BLOOD HUNT` scores at least 0.987, `START` at least 0.998 and the calibrated label at least 0.999. Lobby recognition on a darkened or overlaid lobby is fragile through the event icon, not through the difficulty.
 
 **Cost estimate for startup:** replacing the Chrono call the shadow makes on unknown frames with the lobby detector cuts it from about 3.3 ms to about 0.12 ms median, and for sessions with Chrono **off** adds about 0.12 ms where the lobby was not evaluated at all (about 0.03% of a 500 ms tick). With Chrono on the event page would still need the Chrono call or a similar read-only event check.
 
-**Not verified by this detector (needed):** Nightmare 1 versus another difficulty (the template is the word "Nightmare"; the level digit is not read), Start button active versus searching or disabled, the lobby under the MATCH FOUND! overlay or popups, the 16:10 profile (the boxes are 16:9).
+**Not verified by this detector (needed):** the lobby at any other difficulty (no frames), whether the `START` template (an idle light button with dark text) can match an unactionable button (searching, disabled), the lobby under the MATCH FOUND! overlay or popups, parties other than solo, the 16:10 profile (the boxes are 16:9). It does not read or claim a difficulty.
 
 ## 8. Recognition gaps
 
@@ -147,7 +151,7 @@ Round 1 items 1 (coverage), 2 (hero Confirm), 3 (conflict bound) and 6 (pause) w
 
 1. **SPACE blocked while an adopted match is in the card window with Chrono on:** accepted? A results screen that needs SPACE costs 20 s, then an operator hold, then the 90 s closeout stop (section 13). Option: allow SPACE after the window has been watched in full with no latch for a minimum dwell; not implemented.
 2. **Defeat and draw evidence** is a precondition for any live adoption of a closeout.
-3. **A Nightmare 1 reader** is a precondition for any live hero Confirm; the existing check verifies Thor and the Confirm button only.
+3. ~~A Nightmare 1 reader is a precondition for any live hero Confirm.~~ **Withdrawn (section 14):** the game keeps the user's selected difficulty and no difficulty reader is required; the existing Thor portrait and Confirm/Cancel evidence is the basis of a guarded Confirm. Frames at other difficulties are still needed to check the existing recognition (section 14.5).
 4. **New offline-design numbers:** 20 s protected results limit and 10 s hero acknowledgement limit (the 10 s conflict bound was accepted for offline design).
 
 ## 12. Limitations
@@ -172,7 +176,7 @@ Applied to the pure machine, the classifier, the advisory shadow rows and their 
 | unknown, conflict or overlay frame after the first card sample | partial                |
 | unknown frames before the first card sample                   | full (they cannot hide a card) |
 
-**13.2 Guarded hero-selection Confirm (model only).** The future action `hero_confirm` is offered only when all of these hold: verified Thor, verified Nightmare 1, an active Confirm button with no Cancel visible, safe focus (a focus loss stops every state). It is offered **once**: after the click is recorded it is blocked for good, an acknowledgement (Thor + Cancel) hands back to the next-match wait, and no acknowledgement within 10 s is a terminal stop. Missing evidence holds for the operator and names what is missing. Source finding: **the existing hero check reads the Thor portrait and the Confirm/Cancel button only; its log line says "Nightmare 1" but no template on that screen reads the difficulty.** So today the Nightmare 1 input would always be false and a startup at hero selection holds for the operator; a Nightmare 1 reader (new evidence and a new detector) is a precondition for any live Confirm.
+**13.2 Guarded hero-selection Confirm (model only; the Nightmare 1 requirement in the first version of this paragraph was withdrawn, see 14.2).** The future action `hero_confirm` is offered only when all of these hold: a verified Thor portrait, an active Confirm button with no Cancel visible, safe focus (a focus loss stops every state). It is offered **once**: after the click is recorded it is blocked for good, an acknowledgement (Thor + Cancel) hands back to the next-match wait, and no acknowledgement within 10 s is a terminal stop. Missing evidence holds for the operator and names what is missing. Source finding: **the existing hero check reads the Thor portrait and the Confirm/Cancel button only; its log line says "Nightmare 1" but no template on that screen reads the difficulty.** That evidence is enough for the guarded Confirm; no difficulty is required.
 
 **13.3 Conflicts, unknown and loading frames.** The 10 s bound (offline design only) is on CONTINUOUS conflicting evidence: any other sample ends the run and resets the timer, and the decision reports `conflict_seconds` for the current run. Unknown frames are accounted separately (`unknown_seconds`, informational) and loading screens are their own state; neither counts as conflict. Flapping between conflict and unknown is not caught by the conflict timer but is bounded by the existing 120 s startup limit while nothing is adopted (tested).
 
@@ -195,3 +199,44 @@ With Chrono off the victory rule applies (SPACE only after a verified victory) a
 **13.7 Tests and mutation checks.** Suite: 638 passing (568 before). New or changed: coverage tracker and reporting (17 classifier, 9 shadow), hero Confirm (12), conflict accounting (8), protected closeouts (11), pause and resume (11), plus updated expectations. 31 deliberate defects in this round's logic (coverage inferred without evidence, continuity ignored, pause or gap not breaking the window, an early start declared full, a late start counted as early, partial passing the summary, hero Confirm without Thor, Nightmare 1 or the Cancel check, a repeated Confirm, a removed acknowledgement limit, a conflict run that never ends, resume keeping any of the three timers, a pause ignoring an active ChronoFlow, a closeout limit conditional on victory, a removed next-match limit, no operator hold or no SPACE block in a protected window, gameplay returning during a flow, a shadow that ignores a pause, a removed runtime hook) are caught. Two survive because they are equivalent in effect: the tracker's explicit pause flag duplicates the gap rule (a pause also clears the previous timestamp), and coverage in the shadow's row key never changes alone in a real flow. The first round let one real gap through (gameplay returning during a ChronoFlow) and a test was added.
 
 **13.8 Cost.** Unchanged in practice: the coverage tracker adds nothing measurable (the shadow's assessment is 4.2 microseconds per tick before and after); no new image work.
+
+## 14. Difficulty-agnostic startup and diagnostic containment (2026-11-30)
+
+**14.1 Shadow pause-hook containment.** Defect (demonstrated on `c895ed0`): `startup_shadow.note_pause()` was the one shadow call without exception handling, and an exception raised there escaped the pause block and **crashed the whole run**, not just the shadow. It is now wrapped like every other shadow operation: the exception type is logged once (`startup shadow disabled: <ExceptionType>`), the shadow is switched off, and the normal resume sequence continues; only `Exception` is contained, as with the other hooks.
+
+Evidence: `tests/golden_pause_equivalence.json` was taken from the runtime **before** the fix and covers seven pause scenarios (a pause during an unknown startup, after arming, with a pending Rune, in the closeout, during an active ChronoFlow, two pauses, one long pause). With shadow OFF, shadow ON, and shadow ON with `note_pause()` raising, **key presses, clicks, sample rows, action rows (other than the shadow's own `startup` rows), counters, termination text and the clock times at which each pause started and ended are identical** to the golden (the failing hook was injected with seven exception types). Also tested: the failure is reported once, a second pause does not call the disabled shadow again, the hook is never called with the shadow off, an active ChronoFlow plus a pause stops before the hook (the runtime's own stop), and the hook runs exactly once per resume when healthy. 15 tests; the five mutations of the fix (the unprotected call restored, a narrower or broader `except`, no report, no switch-off) are all caught.
+
+**14.2 Any Nightmare difficulty.** Nightmare 1 is the current acceptance configuration, not a restriction. Startup preserves the difficulty already selected in the game: it never selects, resets or changes it, never requires a particular one, and never claims one was verified unless a reader actually recognized it (none exists). `Decision.difficulty` is `not_read` unless a recognized value is passed in; decisions are identical for any value (tested over every start state, with Chrono on and off).
+
+Source audit of what the existing recognition assumes:
+
+| Template                                   | Reads                                  | Sensitivity to another difficulty digit (simulation) |
+|--------------------------------------------|----------------------------------------|------------------------------------------------------|
+| Lobby label (`nightmare`, Chrono bundle)   | "NIGHTMARE **1**" (the digit is 5.8% of the width of a 69x17 px crop) | blanked 0.953, shifted 0.967, inverted 0.837, replaced by a wide bright block **0.793** against the 0.80 threshold |
+| Hero-selection marker (`post_hero_mode`)   | "BLOOD HUNT-NIGHTMARE **1**" (the digit is 1.4% of its width)         | at least 0.975 for every variant against the 0.85 threshold |
+| `BLOOD HUNT`, `START`, `TEAM 1/4`, event icon | no difficulty                       | not applicable |
+
+`docs/research/difficulty_label_sensitivity.py` produces these numbers. They are a **simulation on the shipped templates, not evidence from another difficulty**: the hero-screen marker is almost certainly unaffected, while the small lobby label could fall below its threshold for some digits. The existing `ChronoDetector.lobby` test requires that label, so its answer is Nightmare-1-calibrated; the Chrono flow (the hand-off from the claim to the lobby) is unchanged by this work.
+
+Design changes:
+
+- **Hero Confirm model:** evidence is a verified Thor portrait and an active Confirm button with no Cancel visible (the runtime's existing checks), safe focus, one bounded click, acknowledgement by Thor + Cancel; the acknowledgement timer starts only after an actual click. No difficulty input exists.
+- **Lobby Start (phase E, not built):** verified Blood Hunt mode, an actionable Start control, an appropriate party and matchmaking state (solo, auto-fill off), safe focus and input conditions, one bounded click, `match_found` or `map_loading` as the acknowledgement, and the difficulty policy. The lobby detector's `lobby` verdict no longer includes the label.
+- **Classifier and shadow text** carry the policy and never name Nightmare 1 as a requirement. The classifier now also accepts an observation that has only `lobby` and `solo_verified` (the standalone detector's), so the shadow could later use the difficulty-agnostic detector without touching Chrono.
+- **Not changed (limitations):** the shadow still builds its lobby verdict from the Chrono detector, so at another difficulty a lobby might read `unknown` and the startup would hold, which is safe. The runtime's hero-confirmation log line, `Thor + Nightmare 1 + CONFIRM`, claims a verification the check does not perform; changing it would alter an existing action row, so it is left for a separately approved change.
+- **Automatic difficulty selection** is a possible future option, off by default so that the game's selection is preserved; it is not designed or implemented here.
+
+**14.3 Defeat and draw gate.** `Inputs.defeat_handling_available` (default False; no detector exists) gates unattended post-match adoption: an adopted closeout may observe (latch feed) but offers no navigation action (SPACE advance, the Chrono claim flow, replay), reports `Decision.gates = ("defeat_draw_handling",)` and blocks `navigation`. Combat adoption, fully managed matches, operator holds and every stop are unaffected. The behavior tests model the future detector as present; the gate itself has 7 tests.
+
+**14.4 Phase D decisions preserved (all tested).** Coverage is full, partial or unobserved evidence; incomplete coverage holds for the operator; 20 seconds never advances SPACE (the protected-results warning only asks the operator; the 90 s closeout limit still stops); the 20 s and 10 s values and the 10 s conflict bound are unchanged offline-design values; the hero acknowledgement timer starts only after a real Confirm click; defeat and draw handling is required before unattended post-match adoption; `adopted_partial` identity and unknown Rune history are kept with nothing invented; pause and resume, focus loss, the 90 s and 120 s timeouts and the protective stops are unchanged.
+
+**14.5 Remaining evidence from the gaming PC** (none blocks this offline work):
+
+1. Frames of the **lobby and hero-selection screens at other Nightmare difficulties** (at least two), to measure the label and marker scores and to confirm `BLOOD HUNT`, `START`, the event icon and the Thor portrait are unaffected.
+2. **Start button states** (idle, searching, disabled) and whether the `START` template can match any but the idle one.
+3. The full **MATCH FOUND! overlay** over the lobby.
+4. **Defeat and draw screens** (the gate stays closed without them).
+5. Whether the **results screen ever needs SPACE** to advance (the 20 s protected design assumes it might).
+6. Party states other than solo, if the user may farm in a party.
+
+**14.6 Tests.** Suite: 688 passing (638 before): pause containment 15, lobby difficulty-agnostic 9, classifier difficulty policy 5, machine difficulty-agnostic 8, gate 7, preserved decisions 6, plus updated expectations. 24 deliberate defects of this round (the pause hook unprotected, narrower or broader, unreported, never switching the shadow off; the lobby or solo verdict requiring the label; `matches_chrono` forgetting it; the hero Confirm requiring a recognized difficulty; decisions depending on the difficulty value; a difficulty claimed by default; a difficulty-changing action; Nightmare 1 back in the requirements; a policy that selects a difficulty; a classifier needing Chrono-only fields; the gate disabled, defaulting on, keeping the claim flow or not reported; the hero timer starting before the click; SPACE after 20 s; changed design values) are all caught.
