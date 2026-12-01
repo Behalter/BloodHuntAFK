@@ -11,7 +11,8 @@
    "offers": [],
    "origin": "owner",
    "resolution": "1920x1080",
-   "screen": "other_screen"
+   "screen": "other_screen",
+   "tags": []
   },
   {
    "arrangement": "three_across",
@@ -47,6 +48,11 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_description",
+    "dialogue_over_hint"
+   ],
    "unreadable": []
   },
   {
@@ -83,6 +89,10 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "dialogue_over_hint"
+   ],
    "unreadable": []
   },
   {
@@ -96,7 +106,8 @@
    "offers": [],
    "origin": "owner",
    "resolution": "1920x1080",
-   "screen": "other_screen"
+   "screen": "other_screen",
+   "tags": []
   },
   {
    "arrangement": "unknown",
@@ -109,7 +120,8 @@
    "offers": [],
    "origin": "owner",
    "resolution": "1920x1080",
-   "screen": "other_screen"
+   "screen": "other_screen",
+   "tags": []
   },
   {
    "arrangement": "three_across",
@@ -145,6 +157,11 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_description",
+    "loot_toasts"
+   ],
    "unreadable": []
   },
   {
@@ -181,6 +198,10 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "loot_toasts"
+   ],
    "unreadable": []
   },
   {
@@ -194,7 +215,8 @@
    "offers": [],
    "origin": "owner",
    "resolution": "1920x1080",
-   "screen": "other_screen"
+   "screen": "other_screen",
+   "tags": []
   },
   {
    "arrangement": "unknown",
@@ -207,7 +229,8 @@
    "offers": [],
    "origin": "owner",
    "resolution": "1920x1080",
-   "screen": "other_screen"
+   "screen": "other_screen",
+   "tags": []
   },
   {
    "arrangement": "three_across",
@@ -243,6 +266,12 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_description",
+    "dialogue_over_hint",
+    "loot_toasts"
+   ],
    "unreadable": []
   },
   {
@@ -279,6 +308,12 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_description",
+    "dialogue_over_hint",
+    "loot_toasts"
+   ],
    "unreadable": []
   },
   {
@@ -292,7 +327,8 @@
    "offers": [],
    "origin": "owner",
    "resolution": "1920x1080",
-   "screen": "other_screen"
+   "screen": "other_screen",
+   "tags": []
   },
   {
    "arrangement": "unknown",
@@ -305,7 +341,8 @@
    "offers": [],
    "origin": "owner",
    "resolution": "1920x1080",
-   "screen": "other_screen"
+   "screen": "other_screen",
+   "tags": []
   },
   {
    "arrangement": "three_across",
@@ -341,6 +378,11 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_description",
+    "loot_toasts"
+   ],
    "unreadable": []
   },
   {
@@ -377,6 +419,11 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "loot_toasts",
+    "selection_animation_full"
+   ],
    "unreadable": [
     "currency",
     "offers.0.price",
@@ -397,7 +444,8 @@
    "offers": [],
    "origin": "owner",
    "resolution": "1920x1080",
-   "screen": "other_screen"
+   "screen": "other_screen",
+   "tags": []
   },
   {
    "arrangement": "unknown",
@@ -410,7 +458,8 @@
    "offers": [],
    "origin": "owner",
    "resolution": "1920x1080",
-   "screen": "other_screen"
+   "screen": "other_screen",
+   "tags": []
   },
   {
    "arrangement": "three_across",
@@ -446,6 +495,12 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_description",
+    "dialogue_over_hint",
+    "loot_toasts"
+   ],
    "unreadable": []
   },
   {
@@ -482,6 +537,12 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_description",
+    "dialogue_over_hint",
+    "selection_animation_start"
+   ],
    "unreadable": []
   },
   {
@@ -495,7 +556,8 @@
    "offers": [],
    "origin": "owner",
    "resolution": "1920x1080",
-   "screen": "other_screen"
+   "screen": "other_screen",
+   "tags": []
   },
   {
    "arrangement": "three_across",
@@ -531,6 +593,10 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_description"
+   ],
    "unreadable": []
   },
   {
@@ -567,6 +633,11 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_description",
+    "dialogue_over_hint"
+   ],
    "unreadable": []
   },
   {
@@ -603,6 +674,10 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_description"
+   ],
    "unreadable": []
   },
   {
@@ -639,6 +714,11 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_description",
+    "loot_toasts"
+   ],
    "unreadable": []
   },
   {
@@ -675,6 +755,11 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_name",
+    "loot_toasts"
+   ],
    "unreadable": []
   },
   {
@@ -711,6 +796,11 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor",
+    "cursor_over_name",
+    "dialogue_over_hint"
+   ],
    "unreadable": []
   },
   {
@@ -747,6 +837,9 @@
    "origin": "owner",
    "resolution": "1920x1080",
    "screen": "arcana_store",
+   "tags": [
+    "cursor"
+   ],
    "unreadable": []
   },
   {
@@ -760,8 +853,10 @@
    "offers": [],
    "origin": "owner",
    "resolution": "1920x1080",
-   "screen": "other_screen"
+   "screen": "other_screen",
+   "tags": []
   }
  ],
+ "labeling_notes": "Labels only; the images are private. One labeler. owned='absent' means NO owned marker is visible; it does not mean the card is not owned (ownership was unknown in every frame). currency is the REMAINING value; null means unreadable. tags are a fixed vocabulary of visible interference, set by the labeler and not computed from the notes.",
  "schema": 1
 }
