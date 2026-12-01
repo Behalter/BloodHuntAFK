@@ -25,7 +25,7 @@ CLICKING = ("adopt_summary_chrono_off", "adopt_results_then_summary_chrono_off",
             "adopt_summary_then_second_summary_storage_free", "adopt_focus_loss_after_the_first_stable_sample",
             "adopt_stop_after_the_first_stable_sample", "adopt_progression_results_summary",
             "adopt_summary_alternating_with_results", "adopt_summary_with_an_unknown_gap",
-            "adopt_pause_inside_the_summary_run", "adopt_a_long_summary")
+            "adopt_pause_inside_the_summary_run", "adopt_a_long_summary", "adopt_summary_chrono_on")
 NO_CLICK = [n for n in ss.ADOPT_SCENARIOS if n not in CLICKING]
 
 
@@ -84,13 +84,13 @@ class NoClickTests(unittest.TestCase):
                 self.assertEqual((f.clicks, f.presses[:0]), ([], []))
                 self.assertEqual(f.status.stats.get("adopted replays", 0), 0)
 
-    def test_chrono_on_with_an_unknown_event_never_adopts_from_a_summary(self):
-        f = ss.run("adopt_summary_chrono_on", None, True)
-        self.assertEqual(f.clicks, [])
+    def test_chrono_on_with_an_unknown_event_replays_once_and_says_the_window_was_unobserved(self):
+        f = ss.run("adopt_summary_chrono_on", None, True)          # S1c: was a hold in S1 and S1b
+        self.assertEqual(len(f.clicks), 1)
         last = summary_decision(f)
-        self.assertIn("mode=hold_for_operator", last)
         self.assertIn("chrono_window_unobserved", last)
         self.assertIn("collecting=yes", last)
+        self.assertIn("chrono_window=unobserved", last)
 
     def test_a_card_on_the_results_screens_is_never_skipped_because_nothing_latched_it_while_unarmed(self):
         f = ss.run("adopt_results_with_card_then_summary_chrono_on", None, True)
@@ -413,8 +413,8 @@ class ChronoSettingTests(unittest.TestCase):
     def test_chrono_setting_off_is_the_declaration_that_nothing_is_collected(self):
         self.assertEqual(len(ss.run("adopt_summary_chrono_off", None, True).clicks), 1)
 
-    def test_chrono_setting_on_holds_for_the_operator_on_every_unobserved_summary(self):
-        self.assertEqual(ss.run("adopt_summary_chrono_on", None, True).clicks, [])
+    def test_chrono_setting_on_no_longer_holds_an_unobserved_summary(self):          # S1c
+        self.assertEqual(len(ss.run("adopt_summary_chrono_on", None, True).clicks), 1)
 
 
 class ContainmentTests(unittest.TestCase):
@@ -510,7 +510,7 @@ class AdopterUnitTests(unittest.TestCase):
 
     def test_the_chrono_matrix(self):
         for enabled, event, expect in ((False, "unknown", True), (False, "active", True), (True, "inactive", True),
-                                       (True, "unknown", False), (True, "active", False)):
+                                       (True, "unknown", True), (True, "active", True)):
             a = sa.StartupAdopter(enabled, event)
             steps = self.feed(a, "final_summary", self.SUMMARY, 8)
             with self.subTest((enabled, event)):
@@ -521,7 +521,7 @@ class AdopterUnitTests(unittest.TestCase):
         self.feed(a, "mvp", ("mvp",), 3)
         self.feed(a, "results", ("victory_header",), 6, start=1.5)
         steps = self.feed(a, "final_summary", self.SUMMARY, 8, start=5.)
-        self.assertFalse(any(s.action for s in steps))
+        self.assertTrue(any(s.action for s in steps))              # S1c: an unobserved window is logged, not a hold
         self.assertEqual(steps[-1].decision.coverage, "unobserved")
 
     def test_a_pause_clears_the_victory_streak_and_the_settling_window(self):
@@ -562,3 +562,181 @@ class AdopterUnitTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# S1c: the guarded replay with the Chrono setting ON. Offline, mocked, non-actuating.
+# ---------------------------------------------------------------------------------------------------------------
+try:
+    from tests.chrono_scenarios import CARD as CARD_OBS
+except ImportError:                                            # pragma: no cover
+    from chrono_scenarios import CARD as CARD_OBS
+from scripts import startup_adoption as sad
+
+SUMM_MARKS = ("summary", "victory_header")
+HIT = lambda: ("t", .99, (1, 1))
+
+
+def drive(adopter, seq, provider=HIT, focus_ok=True):
+    """seq = [(t, screen, markers, chrono_obs)]; returns the steps."""
+    out = []
+    for t, screen, markers, o in seq:
+        row = combine(t, "unknown", "unknown", screen, markers)
+        out.append(adopter.step(t, row, provider, focus_ok=focus_ok, chrono_obs=o))
+    return out
+
+
+def summary_seq(start, n, step=.5, marks=SUMM_MARKS):
+    return [(start + i * step, "final_summary", marks, None) for i in range(n)]
+
+
+class ChronoCompatibleReplayTests(unittest.TestCase):
+    EVENTS = ("unknown", "active", "inactive")
+
+    def test_chrono_on_and_off_replay_once_for_every_event_state(self):
+        for chrono in (False, True):
+            for event in self.EVENTS:
+                a = sa.StartupAdopter(chrono, event)
+                steps = drive(a, summary_seq(0., 8))
+                with self.subTest((chrono, event)):
+                    self.assertEqual([i for i, s in enumerate(steps) if s.action][0], 2)   # 3rd sample, 1.0 s span; none before
+                    a.note_click(1.5)
+                    self.assertFalse(any(s.action for s in drive(a, summary_seq(2., 8))))  # one bounded click
+
+    def test_the_unobserved_window_is_distinguishable_from_a_verified_one_in_diagnostics(self):
+        a = sa.StartupAdopter(True, "active")
+        steps = drive(a, summary_seq(0., 5))
+        click = [s for s in steps if s.action][0]
+        self.assertEqual(click.decision.coverage, "unobserved")
+        self.assertIn("chrono_window_unobserved", click.decision.reason)
+        self.assertIn("forfeited", click.decision.reason)
+        self.assertIn("chrono_window=unobserved", a.replay_text())
+        rows_ = [r for s in steps for r in s.rows]
+        self.assertTrue(any("chrono_window=unobserved" in d for _, d in rows_))
+        off = sa.StartupAdopter(False)
+        o = [s for s in drive(off, summary_seq(0., 5)) if s.action][0]
+        self.assertNotIn("forfeited", o.decision.reason)
+
+    def test_a_seen_claimable_card_blocks_for_every_event_state(self):
+        for event in self.EVENTS:
+            a = sa.StartupAdopter(True, event)
+            seq = [(0., "results", ("victory_header",), CARD_OBS), (.5, "results", ("victory_header",), CARD_OBS),
+                   (1., "results", ("victory_header",), CARD_OBS)] + summary_seq(1.5, 8)
+            steps = drive(a, seq)
+            with self.subTest(event):
+                self.assertFalse(any(s.action for s in steps))
+                self.assertIn("chrono_card_seen", steps[-1].decision.reason)
+                self.assertEqual(steps[-1].decision.mode, sad.HOLD_OPERATOR)
+
+    def test_a_card_seen_with_the_chrono_setting_off_does_not_block(self):
+        a = sa.StartupAdopter(False)
+        seq = [(0., "results", ("victory_header",), CARD_OBS)] + summary_seq(.5, 6)
+        self.assertTrue(any(s.action for s in drive(a, seq)))
+
+    def test_a_card_on_a_non_card_screen_is_ignored(self):
+        a = sa.StartupAdopter(True, "active")
+        seq = [(0., "mvp", ("mvp",), CARD_OBS)] + summary_seq(.5, 6)
+        self.assertTrue(any(s.action for s in drive(a, seq)))
+
+    def test_the_machine_default_still_holds_an_unobserved_window(self):
+        o = sc.StartupObserver()
+        a = None
+        for i in range(6):
+            a = o.feed(i * .5, combine(i * .5, "unknown", "unknown", "final_summary", SUMM_MARKS))
+        for flag, expect in ((False, sad.HOLD_OPERATOR), (True, sad.ADOPT_CLOSEOUT)):
+            m = sad.AdoptionMachine()
+            d = m.step(2.5, sad.Inputs(a, chrono_enabled=True, chrono_event="active", latch_feed_active=False,
+                                       victory_verified=True, replay_button_active=True, defeat_handling_available=True,
+                                       proceed_if_unobserved=flag))
+            with self.subTest(flag):
+                self.assertEqual(d.mode, expect)
+
+    def test_only_an_unobserved_window_proceeds_a_partial_or_full_one_follows_the_old_rules(self):
+        import dataclasses
+        o = sc.StartupObserver()
+        a = None
+        for i in range(6):
+            a = o.feed(i * .5, combine(i * .5, "unknown", "unknown", "final_summary", SUMM_MARKS))
+        base = dict(chrono_enabled=True, chrono_event="active", latch_feed_active=True, victory_verified=True,
+                    replay_button_active=True, defeat_handling_available=True, proceed_if_unobserved=True)
+        for cov, expect in (("partial", sad.HOLD_OPERATOR), ("full", sad.ADOPT_CLOSEOUT), ("unobserved", sad.ADOPT_CLOSEOUT)):
+            d = sad.AdoptionMachine().step(2.5, sad.Inputs(dataclasses.replace(a, window_coverage=cov), **base))
+            with self.subTest(cov):
+                self.assertEqual(d.mode, expect)
+    def test_a_latched_reward_and_an_active_flow_still_block(self):
+        o = sc.StartupObserver()
+        a = None
+        for i in range(6):
+            a = o.feed(i * .5, combine(i * .5, "unknown", "unknown", "final_summary", SUMM_MARKS))
+        base = dict(chrono_enabled=True, chrono_event="active", latch_feed_active=False, victory_verified=True,
+                    replay_button_active=True, defeat_handling_available=True, proceed_if_unobserved=True)
+        d = sad.AdoptionMachine().step(2.5, sad.Inputs(a, latch_available=True, **base))
+        self.assertNotEqual(d.future, ("guarded_replay",))
+        self.assertIn("replay", d.blocked)
+        d = sad.AdoptionMachine().step(2.5, sad.Inputs(a, chrono_flow_active=True, **base))
+        self.assertEqual(d.mode, sad.CHRONO_FLOW)
+        self.assertNotEqual(d.future, ("guarded_replay",))
+
+    # stability invariants hold with Chrono ON
+    def test_chrono_on_keeps_the_exact_summary_guard(self):
+        a = sa.StartupAdopter(True, "active")                     # the historical S1 shape (reconstructed cadence)
+        seq = [(1.510, "progression", ("victory_header",), None), (2.012, "progression", ("victory_header",), None),
+               (2.521, "results", ("victory_header",), None), (3.030, "results", ("victory_header",), None),
+               (3.532, "final_summary", SUMM_MARKS, None), (3.990, "final_summary", SUMM_MARKS, None),
+               (4.520, "final_summary", SUMM_MARKS, None), (5.020, "final_summary", SUMM_MARKS, None)]
+        steps = drive(a, seq)
+        self.assertEqual([bool(s.action) for s in steps], [False] * 7 + [True])
+
+    def test_chrono_on_two_samples_or_a_short_span_never_click(self):
+        for seq in (summary_seq(0., 2), summary_seq(0., 3, step=.4), summary_seq(0., 4, step=.3)):
+            self.assertFalse(any(s.action for s in drive(sa.StartupAdopter(True, "active"), seq)))
+
+    def test_chrono_on_interruptions_restart_the_count(self):
+        for inter in ("results", "progression", "mvp", "unknown"):
+            a = sa.StartupAdopter(True, "active")
+            marks = ("mvp",) if inter == "mvp" else (() if inter == "unknown" else ("victory_header",))
+            seq = summary_seq(0., 2) + [(1., inter, marks, None)] + summary_seq(1.5, 2)
+            with self.subTest(inter):
+                self.assertFalse(any(s.action for s in drive(a, seq)))
+
+    def test_chrono_on_a_sampling_gap_a_pause_and_a_focus_loss_restart_the_count(self):
+        a = sa.StartupAdopter(True, "active")
+        self.assertFalse(any(s.action for s in drive(a, summary_seq(0., 2) + summary_seq(4., 2))))   # gap > 2.5 s
+        a = sa.StartupAdopter(True, "active")
+        drive(a, summary_seq(0., 2))
+        a.note_pause(1.)
+        self.assertFalse(any(s.action for s in drive(a, summary_seq(1.5, 2))))
+        a = sa.StartupAdopter(True, "active")
+        steps = drive(a, summary_seq(0., 2)) + drive(a, summary_seq(1., 1), focus_ok=False) + drive(a, summary_seq(1.5, 2))
+        self.assertFalse(any(s.action for s in steps))
+
+    def test_chrono_on_unverified_victory_or_an_inactive_button_never_click(self):
+        a = sa.StartupAdopter(True, "active")
+        steps = drive(a, summary_seq(0., 8, marks=("summary",)))
+        self.assertFalse(any(s.action for s in steps))
+        self.assertEqual(steps[-1].decision.mode, sad.PROTECTIVE_HOLD)
+        a = sa.StartupAdopter(True, "active")
+        self.assertFalse(any(s.action for s in drive(a, summary_seq(0., 8), provider=lambda: None)))
+
+    # mocked runtime
+    def test_runtime_chrono_on_unknown_event_clicks_once_and_hands_off(self):
+        f = ss.run("adopt_summary_chrono_on", None, True)
+        self.assertEqual(len(f.clicks), 1)
+        self.assertEqual(f.presses[:0], [])
+        self.assertEqual(f.status.stats.get("adopted replays", 0), 1)
+        self.assertTrue(summary_decision(f))
+
+    def test_runtime_card_on_the_results_screens_holds_with_chrono_on(self):
+        f = ss.run("adopt_results_with_card_then_summary_chrono_on", None, True)
+        self.assertEqual(f.clicks, [])
+        self.assertIn("chrono_card_seen", summary_decision(f))
+
+    def test_runtime_chrono_off_runs_no_extra_detector_call_for_the_adopter(self):
+        on = ss.snapshot("adopt_summary_chrono_off", None, True)["classify_calls"]
+        off = ss.snapshot("adopt_summary_chrono_off", None, False)["classify_calls"]
+        self.assertEqual(on, off)
+
+    def test_runtime_adoption_off_is_still_byte_identical_for_the_chrono_scenarios(self):
+        for name in ("adopt_summary_chrono_on", "adopt_results_with_card_then_summary_chrono_on"):
+            with self.subTest(name):
+                self.assertEqual(norm(norm_with(name, False)), golden(name))

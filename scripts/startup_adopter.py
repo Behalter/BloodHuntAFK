@@ -64,6 +64,7 @@ class StartupAdopter:
         self.rows = 0
         self.last_key = None
         self.summary_run = []            # times of the current run of consecutive exact final-summary samples
+        self.last_coverage = "n/a"        # the Chrono reward-window coverage of the latest decision
 
     @staticmethod
     def victory_frame(row):
@@ -94,7 +95,9 @@ class StartupAdopter:
         decision = self.machine.step(now, ad.Inputs(
             assessment, self.observer.rune_run, focus_ok=focus_ok, chrono_enabled=self.chrono_enabled,
             chrono_event=self.chrono_event, latch_available=False, latch_feed_active=False,
-            victory_verified=verified, replay_button_active=hit is not None, defeat_handling_available=True))
+            victory_verified=verified, replay_button_active=hit is not None, defeat_handling_available=True,
+            proceed_if_unobserved=True))
+        self.last_coverage = decision.coverage
         action = ""
         if (self.clicked_at is None and hit is not None and decision.mode == ad.ADOPT_CLOSEOUT
                 and decision.future == ("guarded_replay",)):
@@ -129,4 +132,4 @@ class StartupAdopter:
 
     def replay_text(self):
         return (f"[adopted_partial; startup adoption; victory_frames={min(self.victory_streak, 9)}; "
-                f"chrono={'on' if self.chrono_enabled else 'off'}; chrono_event={self.chrono_event}]")
+                f"chrono={'on' if self.chrono_enabled else 'off'}; chrono_event={self.chrono_event}; chrono_window={self.last_coverage}]")

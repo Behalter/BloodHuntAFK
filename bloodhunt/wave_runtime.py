@@ -653,9 +653,13 @@ def run(profile, refit, keys, status, start_delay):
                     if startup_adopter is not None and not waiting_next:
                         adopt = None
                         try:
+                            # Read-only: the reward-card detector runs on card screens so a claimable card that was
+                            # SEEN blocks the replay (S1c). It sends no input and runs only with the Chrono setting on.
+                            adopt_chrono = (chrono.classify(frame)
+                                            if chrono is not None and row.screen in ("progression", "results") else None)
                             adopt = startup_adopter.step(
                                 now, row, lambda: vision.best(vision.shrink(frame), [nav_templates["click_one_more_round"]],
-                                                              skip_dimmed=True))
+                                                              skip_dimmed=True), chrono_obs=adopt_chrono)
                             for adopt_status, adopt_details in adopt.rows:
                                 log("startup", adopt_status, adopt_details)
                         except Exception as exc:
