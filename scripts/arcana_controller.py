@@ -15,12 +15,22 @@ With both on, a purchase needs ALL of these on the same observation (anything el
   `preparation`, no pending Rune action, a read currency and a read price, and a card the catalog identifies whose
   weighted score is worth buying and that the currency covers (scripts.arcana_ranking).
 
-Single action, single acknowledgement, bounded:
+Single action, single acknowledgement, bounded, and sized for LONG sessions (Arcana is earned once per round and a
+session spans many rounds, so a flat per-session cap of a few clicks would silently end valid farming):
   * one click outstanding at a time; nothing else is clicked until it is acknowledged or has timed out;
   * the proposed acknowledgement is the currency falling by exactly the price (UNVERIFIED: it must be confirmed on
-    the real UI); any other change is `unconfirmed`;
-  * at most `max_per_visit` purchases per store opening (default 1) and `max_attempts` clicks per session (default 3);
-  * no retry within a visit: an unconfirmed click ends the visit for the controller and asks for the operator;
+    the real UI; the overview screenshots do not show a price or an acknowledgement); any other change is
+    `unconfirmed`;
+  * PER TRANSACTION: no retry. An unconfirmed click ends the visit and asks for the operator;
+  * PER VISIT: at most `max_per_visit` purchases per store opening (default 1);
+  * PER OPPORTUNITY (the runtime's identifier of one earning round, when it has one): at most
+    `max_per_opportunity` purchases (default 1, one Arcana is earned per round); without an identifier only the
+    per-visit rule applies;
+  * FAILURE BREAKER: `max_consecutive_failures` (default 3) unconfirmed purchases in a row stop the controller until
+    the operator calls `breaker_reset()`; one confirmed purchase resets the count. Unlike a flat session cap this
+    never stops a session that keeps working;
+  * RUNAWAY CEILING: `session_ceiling` (default 1000 clicks) is a guard far beyond any plausible session, not an
+    operative limit. The right operative numbers depend on the real UI and economics and still need evidence;
   * the store closing, focus loss or a pause with a click outstanding is `unconfirmed`, never assumed to have worked;
   * a new visit is a new store opening (the store seen closed and stable in between).
 """
@@ -36,11 +46,14 @@ CONFIRMED = "confirmed"
 UNCONFIRMED = "unconfirmed"
 LIMIT = "limit_reached"
 VISIT_DONE = "visit_done"
-STATES = (IDLE, DISABLED, HOLD, AWAIT_ACK, CONFIRMED, UNCONFIRMED, LIMIT, VISIT_DONE)
+OPPORTUNITY_DONE = "opportunity_done"
+STATES = (IDLE, DISABLED, HOLD, AWAIT_ACK, CONFIRMED, UNCONFIRMED, LIMIT, VISIT_DONE, OPPORTUNITY_DONE)
 
 ACK_TIMEOUT = 3.0          # seconds a click may wait for its acknowledgement (offline-design value)
 MAX_PER_VISIT = 1
-MAX_ATTEMPTS = 3
+MAX_PER_OPPORTUNITY = 1
+MAX_CONSECUTIVE_FAILURES = 3
+SESSION_CEILING = 1000
 
 
 @dataclass(frozen=True)
@@ -54,6 +67,7 @@ class Tick:
     paused: bool = False
     lease_ok: bool = False             # scripts.input_arbiter granted ARCANA
     rune_idle: bool = False            # no pending Rune action and none due
+    opportunity: object = None         # the runtime's identifier of the current earning round, if it has one
 
 
 @dataclass(frozen=True)
@@ -71,10 +85,18 @@ class Step:
 
 class ArcanaController:
     def __init__(self, catalog, enabled=False, ui_verified=False, weights=None, min_score=ranking.DEFAULT_MIN_SCORE,
-                 max_per_visit=MAX_PER_VISIT, max_attempts=MAX_ATTEMPTS, ack_timeout=ACK_TIMEOUT):
+                 max_per_visit=MAX_PER_VISIT, max_per_opportunity=MAX_PER_OPPORTUNITY,
+                 max_consecutive_failures=MAX_CONSECUTIVE_FAILURES, session_ceiling=SESSION_CEILING,
+                 ack_timeout=ACK_TIMEOUT, ledger=None):
         self.catalog, self.enabled, self.ui_verified = catalog, bool(enabled), bool(ui_verified)
         self.weights, self.min_score = weights, min_score
-        self.max_per_visit, self.max_attempts, self.ack_timeout = max_per_visit, max_attempts, ack_timeout
+        self.max_per_visit, self.ack_timeout = max_per_visit, ack_timeout
+        self.max_per_opportunity = max_per_opportunity
+        self.max_consecutive_failures, self.session_ceiling = max_consecutive_failures, session_ceiling
+        self.ledger = ledger                 # scripts.arcana_ledger.OwnedLedger or None (counts only when verified)
+        self.failures = 0                    # consecutive unconfirmed purchases
+        self.by_opportunity = {}             # opportunity -> purchases confirmed in it
+        self.outstanding_opportunity = None
         self.attempts = 0
         self.session_purchases = 0
         self.visit_purchases = 0
@@ -83,19 +105,24 @@ class ArcanaController:
         self.visit_over = False
         self.planned = []
 
+    def breaker_reset(self):
+        """The operator reviewed the failures and lets the controller continue."""
+        self.failures = 0
+
     def operator_cleared(self):
         """The operator looked at the store after an unconfirmed purchase and let the controller continue."""
         self.needs_operator = False
 
     def _step(self, state, reason, **kw):
         counters = {"attempts": self.attempts, "session_purchases": self.session_purchases,
-                    "visit_purchases": self.visit_purchases}
+                    "visit_purchases": self.visit_purchases, "consecutive_failures": self.failures}
         return Step(state, reason, counters=counters, needs_operator=self.needs_operator, **kw)
 
     def _unconfirmed(self, reason):
         self.outstanding = None
         self.needs_operator = True
         self.visit_over = True
+        self.failures += 1
         return self._step(UNCONFIRMED, reason)
 
     def step(self, now, tick):
@@ -113,6 +140,9 @@ class ArcanaController:
                     self.outstanding = None
                     self.visit_purchases += 1
                     self.session_purchases += 1
+                    self.failures = 0
+                    if self.outstanding_opportunity is not None:
+                        self.by_opportunity[self.outstanding_opportunity] = self.by_opportunity.get(self.outstanding_opportunity, 0) + 1
                     self.visit_over = self.visit_purchases >= self.max_per_visit
                     return self._step(CONFIRMED, f"currency fell by the price ({price})")
                 return self._unconfirmed(f"currency_changed_unexpectedly: {before} to {tick.currency}, price {price}")
@@ -124,19 +154,23 @@ class ArcanaController:
                 # the store seen closed and stable ends the visit; the next opening is a new visit
                 self.visit_purchases, self.visit_over = 0, False         # `needs_operator` is NOT cleared by a new visit
             return self._step(IDLE, f"store_{tick.store}")
-        if self.attempts >= self.max_attempts:
-            return self._step(LIMIT, f"session_attempt_limit ({self.max_attempts})")
+        if self.attempts >= self.session_ceiling:
+            return self._step(LIMIT, f"session_runaway_ceiling ({self.session_ceiling} clicks)")
+        if self.failures >= self.max_consecutive_failures:
+            return self._step(LIMIT, f"failure_breaker: {self.failures} unconfirmed purchases in a row; the operator must reset it")
         if self.visit_over:
             return self._step(VISIT_DONE, "visit_limit_or_unconfirmed: nothing more this opening")
         if self.needs_operator:
             return self._step(HOLD, "operator_needed_after_an_unconfirmed_purchase")
+        if tick.opportunity is not None and self.by_opportunity.get(tick.opportunity, 0) >= self.max_per_opportunity:
+            return self._step(OPPORTUNITY_DONE, "this earning round already has its purchase")
         gates = (("focus_lost", tick.focus_ok), ("paused", not tick.paused), ("store_not_stable", tick.stable),
                  ("phase_is_not_preparation", tick.phase == "preparation"), ("rune_action_pending", tick.rune_idle),
                  ("input_not_granted", tick.lease_ok))
         failed = [name for name, ok in gates if not ok]
         if failed:
             return self._step(HOLD, failed[0])
-        choice = ranking.rank(tick.offers, self.catalog, tick.currency, self.weights, self.min_score)
+        choice = ranking.rank(tick.offers, self.catalog, tick.currency, self.weights, self.min_score, self.ledger)
         if choice.action != "buy":
             return self._step(HOLD if choice.action == "hold" else IDLE, choice.reason, planned=choice)
         if not self.ui_verified:
@@ -144,5 +178,6 @@ class ArcanaController:
             return self._step(IDLE, "dry_run: the store UI is not verified, nothing is clicked", dry_run=True, planned=choice)
         self.attempts += 1
         self.outstanding = (choice.slot, choice.price, tick.currency, now)
+        self.outstanding_opportunity = tick.opportunity
         return self._step(AWAIT_ACK, "one click, one acknowledgement", action="click_offer", slot=choice.slot,
                           planned=choice)

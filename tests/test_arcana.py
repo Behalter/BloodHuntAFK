@@ -32,8 +32,10 @@ CATALOG = cat.build(DATA)
 
 
 def offers(*specs):
-    """(card_id, price) per slot; a card_id of None is an unrecognized offer."""
-    return tuple(rk.Offer(i, c, p) for i, (c, p) in enumerate(specs))
+    """(card_id, price) per slot; a card_id of None is an unrecognized offer. The game always shows exactly THREE
+    offers, so fewer specs are padded with unrecognized slots."""
+    padded = list(specs) + [(None, None)] * (3 - len(specs))
+    return tuple(rk.Offer(i, c, p) for i, (c, p) in enumerate(padded))
 
 
 class CatalogTests(unittest.TestCase):
@@ -84,7 +86,8 @@ class CatalogTests(unittest.TestCase):
     def test_an_empty_card_list_is_a_valid_catalog_of_nothing(self):
         self.assertEqual(cat.build({"schema": 1, "cards": []}).cards, {})
 
-    def test_no_real_catalog_is_shipped(self):
+    def test_no_arcana_data_is_packaged_into_the_game_profiles(self):
+        """The shipped catalog lives in data/arcana (not packaged by build.ps1), never in profiles/."""
         names = [p.name.lower() for p in (ROOT / "profiles").rglob("*") if p.is_file()]
         self.assertFalse([n for n in names if "arcana" in n])
 
@@ -129,7 +132,7 @@ class RankingTests(unittest.TestCase):
         self.assertEqual([r.excluded for r in c.ranking], ["unknown_card", "not_recognized", ""])
 
     def test_no_recognized_card_is_a_skip_even_with_plenty_of_currency(self):
-        for specs in ((("NOT_IN_CATALOG", 1),) * 3, ((None, None),) * 3, ()):
+        for specs in ((("NOT_IN_CATALOG", 1),) * 3, ((None, None),) * 3):
             c = rk.rank(offers(*specs), CATALOG, 999)
             self.assertEqual(c.action, "skip", specs)
         self.assertEqual(rk.rank(offers(("TEST_DAMAGE", 1)), cat.EMPTY, 999).action, "skip")
@@ -172,8 +175,14 @@ class RankingTests(unittest.TestCase):
         for bad in ((rk.Offer(0, "TEST_DAMAGE", 1), rk.Offer(0, "TEST_CLEAR", 1)), (rk.Offer(3, "TEST_DAMAGE", 1),)):
             self.assertEqual(rk.rank(bad, CATALOG, 99).action, "hold")
 
-    def test_two_offers_are_enough(self):
-        self.assertEqual(self.pick(("TEST_DAMAGE", 1), ("TEST_CLEAR", 1)).action, "buy")
+    def test_a_reading_with_fewer_or_more_than_three_offers_holds(self):
+        """The game always shows exactly three offers: a different count is a failed reading, not a smaller store."""
+        three = offers(("TEST_DAMAGE", 1), ("TEST_CLEAR", 1), ("TEST_BOSS", 1))
+        for count in (0, 1, 2, 4):
+            c = rk.rank(three[:count] if count < 3 else three + (rk.Offer(3, "TEST_BOSS", 1),), CATALOG, 99)
+            with self.subTest(count):
+                self.assertEqual((c.action, c.reason.split(":")[0]), ("hold", "incomplete_offer_set"))
+        self.assertEqual(rk.rank(three, CATALOG, 99).action, "buy")
 
     def test_the_ranking_explains_every_offer_and_never_sends_input(self):
         c = self.pick(("TEST_DAMAGE", 1), ("NOT_IN_CATALOG", 1), ("TEST_BOSS", 1))
@@ -227,7 +236,7 @@ class AffordablePositiveValueTests(unittest.TestCase):
         self.assertTrue(c.reason.startswith("price_unread"))
 
     def test_an_ambiguous_or_invalid_price_also_holds(self):
-        ambiguous = (rk.Offer(0, "TEST_MIXED", 5, price_ambiguous=True), rk.Offer(1, "TEST_SURVIVE", 1))
+        ambiguous = (rk.Offer(0, "TEST_MIXED", 5, price_ambiguous=True), rk.Offer(1, "TEST_SURVIVE", 1), rk.Offer(2))
         c = rk.rank(ambiguous, CATALOG, 10)
         self.assertEqual((c.action, c.reason.split(":")[0]), ("hold", "price_ambiguous"))
         for bad in (-3, 2.5, True, "5"):
@@ -238,7 +247,7 @@ class AffordablePositiveValueTests(unittest.TestCase):
     def test_an_unreadable_price_below_an_affordable_better_card_does_not_matter(self):
         c = self.pick((("TEST_MIXED", 5), ("TEST_SURVIVE", None)), currency=10)
         self.assertEqual((c.action, c.card_id), ("buy", "TEST_MIXED"))
-        c = rk.rank((rk.Offer(0, "TEST_MIXED", 5), rk.Offer(1, "TEST_SURVIVE", 3, price_ambiguous=True)), CATALOG, 10)
+        c = rk.rank((rk.Offer(0, "TEST_MIXED", 5), rk.Offer(1, "TEST_SURVIVE", 3, price_ambiguous=True), rk.Offer(2)), CATALOG, 10)
         self.assertEqual((c.action, c.card_id), ("buy", "TEST_MIXED"))
 
     def test_an_unreadable_price_after_passing_over_unaffordable_cards_still_holds(self):
@@ -489,20 +498,23 @@ class ControllerAcknowledgementTests(unittest.TestCase):
         s = c.step(2., good(currency=6))
         self.assertEqual((s.action, c.attempts, c.session_purchases), ("click_offer", 2, 1))
 
-    def test_the_session_attempt_limit_stops_the_controller(self):
-        c = live(max_attempts=2)
+    def test_the_runaway_ceiling_stops_the_controller_far_beyond_any_plausible_session(self):
+        """The old flat cap of three clicks per session is gone (see ControllerLimitTests); only a ceiling remains."""
+        c = live(session_ceiling=2)
         for visit in range(2):
             c.step(visit * 10., good())
             c.step(visit * 10. + .5, good(currency=6))
             c.step(visit * 10. + 1., good(store="closed"))
         s = c.step(30., good())
         self.assertEqual((s.state, s.action), (ctl.LIMIT, ""))
+        self.assertEqual(ctl.SESSION_CEILING, 1000)
 
     def test_the_counters_are_reported(self):
         c = live()
         c.step(0., good())
         s = c.step(.5, good(currency=6))
-        self.assertEqual(s.counters, {"attempts": 1, "session_purchases": 1, "visit_purchases": 1})
+        self.assertEqual(s.counters, {"attempts": 1, "session_purchases": 1, "visit_purchases": 1,
+                                      "consecutive_failures": 0})
 
     def test_identical_ticks_give_identical_steps(self):
         def play():
@@ -584,14 +596,14 @@ class ArbiterTests(unittest.TestCase):
 
 
 class PurityTests(unittest.TestCase):
-    MODULES = ("arcana_catalog", "arcana_ranking", "arcana_recognition", "arcana_controller", "input_arbiter")
+    MODULES = ("arcana_catalog", "arcana_ranking", "arcana_recognition", "arcana_controller", "arcana_ledger", "input_arbiter")
 
     def test_the_modules_import_no_capture_input_or_runtime_code(self):
         for name in self.MODULES:
             src = (ROOT / "scripts" / f"{name}.py").read_text(encoding="utf-8")
             imports = set(re.findall(r"^\s*(?:from|import)\s+([\w.]+)", src, re.M))
             with self.subTest(name):
-                self.assertFalse(imports - {"json", "math", "re", "dataclasses", "scripts"}, imports)
+                self.assertFalse(imports - {"json", "math", "re", "dataclasses", "scripts", "pathlib"}, imports)
                 self.assertIsNone(re.search(r"winapi|\binputs\.|\.click\(|\.press\(|ctypes|subprocess", src.split('"""', 2)[2]))
 
     def test_nothing_in_the_runtime_imports_them(self):

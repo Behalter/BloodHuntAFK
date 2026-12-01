@@ -1,0 +1,128 @@
+{
+  "schema": 2,
+  "hero": "thor",
+  "kind": "facts",
+  "source": "Owner-supplied overview of the Common Arcana (Blood Hunt > Hero > Arcana), recorded in GitHub Issue #6 on 2026-12-01. The raw screenshots are private and are NOT in this repository. This is the overview/catalog page, NOT the live three-offer purchase screen.",
+  "mechanics": {
+    "offers_per_selection": 3,
+    "reroll": false,
+    "repeats": true,
+    "stacking": "cumulative",
+    "earn": "1 Arcana per round (owner-reported)",
+    "price": null,
+    "notes": "Each selection shows exactly 3 random offers and the set cannot be rerolled or changed. Cards can repeat and their bonuses stack cumulatively. That 1 Arcana is earned per round does NOT establish what a card costs: no price, no balance display and no purchase acknowledgement have been observed."
+  },
+  "cards": [
+    {
+      "id": "lethal_strike",
+      "names": ["Lethal Strike"],
+      "facts": {
+        "text": "Total Damage Bonus +10%",
+        "values": {"total_damage_bonus_pct": 10},
+        "condition": "",
+        "duplicates": []
+      }
+    },
+    {
+      "id": "deep_freeze",
+      "names": ["Deep Freeze"],
+      "facts": {
+        "text": "Damage has a 3% chance to freeze enemies for 0.5 s; frozen enemies explode on defeat. Duplicate Arcana increase the explosion damage.",
+        "values": {"freeze_chance_pct": 3, "freeze_duration_s": 0.5},
+        "condition": "on damage dealt",
+        "duplicates": [{"effect": "explosion_damage", "change": "increases", "amount": null}]
+      }
+    },
+    {
+      "id": "chain_lightning",
+      "names": ["Chain Lightning"],
+      "facts": {
+        "text": "Damage has a 20% chance to trigger chain lightning against multiple targets. Duplicate Arcana increase the trigger chance.",
+        "values": {"trigger_chance_pct": 20},
+        "condition": "on damage dealt; hits multiple targets",
+        "duplicates": [{"effect": "trigger_chance", "change": "increases", "amount": null}]
+      }
+    },
+    {
+      "id": "close_quarters",
+      "names": ["Close Quarters"],
+      "facts": {
+        "text": "20% bonus damage against close-range enemies",
+        "values": {"close_range_damage_bonus_pct": 20},
+        "condition": "close-range enemies",
+        "duplicates": []
+      }
+    },
+    {
+      "id": "first_blood",
+      "names": ["First Blood"],
+      "facts": {
+        "text": "30% bonus damage against healthy enemies",
+        "values": {"healthy_enemy_damage_bonus_pct": 30},
+        "condition": "healthy enemies",
+        "duplicates": []
+      }
+    },
+    {
+      "id": "boss_hunter",
+      "names": ["Boss Hunter"],
+      "facts": {
+        "text": "20% bonus damage against bosses",
+        "values": {"boss_damage_bonus_pct": 20},
+        "condition": "bosses",
+        "duplicates": []
+      }
+    },
+    {
+      "id": "final_prey",
+      "names": ["Final Prey"],
+      "facts": {
+        "text": "30% increase to Ultimate Ability charge speed",
+        "values": {"ultimate_charge_speed_increase_pct": 30},
+        "condition": "",
+        "duplicates": [],
+        "notes": "This is the Ultimate Ability charge speed. It is NOT Awakening Rune charge or cooldown."
+      }
+    },
+    {
+      "id": "iron_body",
+      "names": ["Iron Body"],
+      "facts": {
+        "text": "15% Health Bonus",
+        "values": {"health_bonus_pct": 15},
+        "condition": "",
+        "duplicates": []
+      }
+    },
+    {
+      "id": "indomitable",
+      "names": ["Indomitable"],
+      "facts": {
+        "text": "5% Damage Reduction",
+        "values": {"damage_reduction_pct": 5},
+        "condition": "",
+        "duplicates": []
+      }
+    },
+    {
+      "id": "ironclad",
+      "names": ["Ironclad"],
+      "facts": {
+        "text": "5% Block Rate",
+        "values": {"block_rate_pct": 5},
+        "condition": "",
+        "duplicates": []
+      }
+    },
+    {
+      "id": "swift_evasion",
+      "names": ["Swift Evasion"],
+      "facts": {
+        "text": "2% Dodge Rate",
+        "values": {"dodge_rate_pct": 2},
+        "condition": "",
+        "duplicates": []
+      }
+    }
+  ]
+}

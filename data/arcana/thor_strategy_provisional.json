@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "kind": "strategy",
+  "status": "provisional",
+  "basis": "Ordinal 0 to 5 ratings per category from the owner's stated objective (maximize damage and wave-clear speed, then boss utility, then survivability), applied to the card texts in thor_common_catalog.json. They are NOT measured, NOT damage models and NOT confirmed card scores; they exist so the ranking can be exercised and are meant to be edited. No effect is counted under both damage and boss utility: Lethal Strike's total bonus counts once under damage and wave clear, Boss Hunter only under boss utility. A defensively weak run may deserve survivability first; that needs run state and is not modeled.",
+  "ratings": {
+    "lethal_strike":   {"damage": 4, "wave_clear": 4},
+    "chain_lightning": {"damage": 2, "wave_clear": 5},
+    "close_quarters":  {"damage": 3, "wave_clear": 3},
+    "first_blood":     {"damage": 3, "wave_clear": 3},
+    "deep_freeze":     {"damage": 1, "wave_clear": 2, "utility": 1},
+    "final_prey":      {"damage": 1, "wave_clear": 1, "utility": 2},
+    "boss_hunter":     {"boss_utility": 4},
+    "iron_body":       {"survivability": 3},
+    "indomitable":     {"survivability": 2},
+    "ironclad":        {"survivability": 1},
+    "swift_evasion":   {"survivability": 1}
+  },
+  "duplicate_delta": {}
+}

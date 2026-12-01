@@ -19,6 +19,17 @@ POLICY: buy the BEST AFFORDABLE POSITIVE-VALUE recognized card. Going down the r
 If nothing is affordable the result is `skip: no_affordable_positive_value_option`. Saving currency for a better
 card is a different strategy that needs the game's real Arcana economy; it is NOT implemented here.
 
+THE OFFER SET (owner-confirmed): every selection shows EXACTLY THREE random offers, the set cannot be rerolled or
+changed, and cards can repeat. So the ranking only ever compares the three it is shown (never the whole pool),
+there is no reroll action, and a reading with fewer or more than three offers is incomplete: it HOLDS.
+Within one set the same card may appear twice (not excluded; each slot is ranked on its own).
+
+STACKS. Bonuses stack cumulatively. An owned count (scripts.arcana_ledger) is used only when VERIFIED, and the
+shipped catalog states no per-stack improvement, so by default a repeat scores exactly like the first copy. A card
+whose duplicates are known to improve something the game does not quantify (Chain Lightning: trigger chance; Deep
+Freeze: explosion damage) is flagged in `stack_notes`; the improvement is NOT scored unless the owner supplies a
+`duplicate_delta` for it. Cards without a rating are UNRATED and are never bought.
+
 Rules, all tested:
   * UNKNOWN is never bought: a card that is not in the catalog, or an offer that was not recognized, is excluded
     (and never blocks the purchase of a recognized card).
@@ -34,6 +45,7 @@ THOR_WEIGHTS = {"damage": 5.0, "wave_clear": 5.0, "boss_utility": 3.0, "survivab
                 "economy": 1.0}
 DEFAULT_MIN_SCORE = 0.0
 SLOTS = 3
+EXPECTED_OFFERS = 3
 
 
 @dataclass(frozen=True)
@@ -53,6 +65,8 @@ class Ranked:
     price: object
     contributions: tuple = ()       # ((effect, value, weight, product), ...)
     excluded: str = ""              # why it cannot be chosen ("" if it can)
+    stack_notes: tuple = ()         # unquantified duplicate effects the game states (not scored)
+    owned_at_least: int = 0         # verified owned copies (a lower bound); 0 when unknown
 
 
 @dataclass(frozen=True)
@@ -68,15 +82,30 @@ class Choice:
     sends_input: bool = False
 
 
-def score_card(card, weights):
+def score_card(card, weights, owned=0):
+    """Weighted score of one copy. `owned` verified copies add the owner-supplied per-copy `duplicate_delta`, if any
+    (none is shipped: the game does not state a per-stack improvement)."""
+    effects = dict(card.effects)
+    for effect, delta in card.duplicate_delta.items():
+        effects[effect] = effects.get(effect, 0.0) + delta * owned
     parts = tuple((effect, value, weights.get(effect, 0.0), value * weights.get(effect, 0.0))
-                  for effect, value in sorted(card.effects.items()))
+                  for effect, value in sorted(effects.items()))
     return sum(p[3] for p in parts), parts
 
 
-def rank(offers, catalog, currency, weights=None, min_score=DEFAULT_MIN_SCORE):
+def stack_notes(card, owned):
+    if card.facts is None or not card.facts.duplicates:
+        return ()
+    return tuple(f"duplicates {d.effect} {d.change} ({'by ' + str(d.amount) if d.amount is not None else 'amount not stated by the game'}"
+                 f"{'; not scored' if not card.duplicate_delta else ''}){'; owned at least %d' % owned if owned else ''}"
+                 for d in card.facts.duplicates)
+
+
+def rank(offers, catalog, currency, weights=None, min_score=DEFAULT_MIN_SCORE, ledger=None):
     weights = THOR_WEIGHTS if weights is None else weights
     offers = tuple(offers)
+    if len(offers) != EXPECTED_OFFERS:
+        return Choice("hold", f"incomplete_offer_set: exactly {EXPECTED_OFFERS} offers are shown, {len(offers)} were read")
     slots = [o.slot for o in offers]
     if len(set(slots)) != len(slots) or any(s not in range(SLOTS) for s in slots):
         return Choice("hold", "malformed_offers: slots must be distinct and within 0..2")
@@ -87,8 +116,12 @@ def rank(offers, catalog, currency, weights=None, min_score=DEFAULT_MIN_SCORE):
             ranked.append(Ranked(o.slot, o.card_id, None, o.price, (),
                                  "unknown_card" if o.card_id is not None else "not_recognized"))
             continue
-        total, parts = score_card(card, weights)
-        ranked.append(Ranked(o.slot, o.card_id, total, o.price, parts, ""))
+        owned = ledger.at_least(o.card_id) if ledger is not None else 0
+        if not card.effects:
+            ranked.append(Ranked(o.slot, o.card_id, None, o.price, (), "unrated_card", stack_notes(card, owned), owned))
+            continue
+        total, parts = score_card(card, weights, owned)
+        ranked.append(Ranked(o.slot, o.card_id, total, o.price, parts, "", stack_notes(card, owned), owned))
     ranking = tuple(ranked)
     candidates = [r for r in ranked if not r.excluded]
     if not candidates:
