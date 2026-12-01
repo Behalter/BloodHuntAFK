@@ -197,3 +197,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Feature #6: final requirements and offline visual evidence assessment
 - Withdrew two of my own earlier statements: the ACQUIRED counter is loot (the owner confirmed it), and the title comparison I ran earlier used one of the evidence frames as its own reference, so it was never independent; replaced it with the production template (from an earlier recording) against all 28 frames. Also qualified the claim that the chosen card cannot be seen: the previously unviewed visit 4 transition frame shows the selection highlight. Labeling is by one labeler only, which the documents say.
+
+## 2026-12-01 -- Feature #6: offline evidence validation and requirements baseline
+- Reviewing my own labels found two wrong counts in the assessment (interference tallies derived from the wording of free-text notes rather than from fixed tags); fixed with a tag vocabulary and checked against the pixels. The catalog data and the controller, ledger and model docstrings still carry stale statements; they were left alone because the assignment forbade changing them, and are listed as D9. Two mutations of the new consistency tool survive as equivalents (a guard that only suppresses OpenCV warnings and a dead return).

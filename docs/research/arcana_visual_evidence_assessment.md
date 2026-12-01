@@ -64,9 +64,9 @@ One labeler (the assistant) viewed all 28 frames individually and recorded what 
 - **Other readable items (not requirements):** a hint line ("Select one of the current three to refresh the next set."), the card descriptions, a star row on each card, and a points badge on the in-world store label.
 
 ### 3.2 Interference seen in the 17 store frames
-- The mouse cursor over a card (sometimes doubled by motion): 15 frames; it hides part of a description in several frames and overlapped part of a card name in two (131 s and 133 s), where the name stayed readable to the labeler; it never covered a price digit.
+- The mouse cursor (sometimes doubled by motion) is visible in all 17 store frames; it sits over a card description in 11 and overlapped part of a card name in two (131 s and 133 s), where the name stayed readable to the labeler; it never covered a price digit. *(Corrected: an earlier draft said 15, a count taken from the notes' wording.)*
 - Dialogue text overlapping the hint line: 8 frames (the hint is unreadable there).
-- Loot notifications at the lower left: 6 frames, never over a card.
+- Loot notifications at the lower left: 9 frames, never over a card. *(Corrected: an earlier draft said 6; a pixel check of the area agrees with the 9 tagged frames.)*
 - A frame-rate and ping overlay at the right of every frame, and a darkened, blurred backdrop.
 - A selection animation (card drawn white with a yellow border, the other two dimmed, the balance digit ghosted) in one frame; a yellow flare starting on one card in another.
 - The phase panel at the upper left is absent in one store frame.
@@ -158,3 +158,35 @@ Not for the title marker or the card names at 1920x1080. Only if the project wan
 
 ## 9. Reproducing the title assessment (offline)
 From the repository root, with the private images in a folder of your own: `python -m scripts.arcana_title_assessment tests/fixtures/arcana_owner_labels/owner_frames_labels.json <images_root>`, where `<images_root>` contains `Arcana_Store_Video_Frames` and `Arcana_Additional_Manual_Evidence`. It prints one line per frame and the descriptive summary, and it skips and reports any missing frame.
+
+## 10. Evidence-quality review (2026-12-01)
+
+### 10.1 Internal consistency
+- Every label passes the framework's validation, and the frames of one visit agree with each other on cards and balance (a test enforces both).
+- The structured tags (cursor, cursor over name or description, dialogue over the hint, loot notices, selection animation) are a fixed vocabulary set by the labeler and are not computed from the notes. Counts: cursor 17, over a description 11, over a name 2, dialogue over the hint 8, loot notices 9.
+- Two pixel facts were checked against the labels with `scripts/arcana_label_consistency.py`: the loot-notice area differs strongly from a clean frame in exactly the 9 tagged frames and in none of the other 8, and the first price box is red in exactly the two balance-0 frames. Both agree 17 of 17.
+- Name bands: 48 card instances compared (116 same-label pairs, 1,012 different-label pairs). The lowest same-label score was 0.885 and the highest different-label score 0.573, so no card looks mislabeled. This checks the labels against each other; it is not a recognition result and implies no threshold.
+
+### 10.2 Labeling corrections
+- The cursor and loot-notice counts in 3.2 were wrong (15 and 6, taken from the wording of the notes) and are now 17 and 9.
+- The meaning of `owned: absent` was ambiguous. It now says, in the manifest and here, that **no owned marker is visible**, not that the card is not owned (ownership was unknown in every frame).
+- No card identity, balance or price label was changed.
+
+### 10.3 Unreadable versus absent, re-audited
+No change. The two ambiguous frames differ: in the visit 4 animation frame the balance, prices, owned state and two card names are unreadable (labeled null); in the visit 5 frame everything is readable and it is "ambiguous" only because the starting flare makes the confirmation indicator unclear.
+
+### 10.4 Single-example cards
+Lethal Strike, Final Prey and Swift Evasion each appear in one offer set only, in two near-identical frames at most. The name-band check can only compare each with frames of its own set, so it adds nothing for them. They remain the weakest identities.
+
+### 10.5 Reference material versus validation material
+
+| Item                                                            | Role                         | Independent of the evidence?                                                             |
+|-----------------------------------------------------------------|------------------------------|------------------------------------------------------------------------------------------|
+| Production `post_shop` template                                 | Reference for the assessment | Yes, per the detector's documentation (an earlier recording); the bundle cannot prove it |
+| The earlier title comparison inside the reconciliation document | None                         | No: one evidence frame was its own reference. Superseded.                                |
+| The labels                                                      | Ground truth for the frames  | They come from the same frames, by one labeler; they are not a second opinion            |
+| The name-band, notice and price-color checks                    | Label consistency            | Self-consistency of the labels, not validation of anything                               |
+| Any threshold                                                   | None exists                  | Nothing was tuned on the evidence                                                        |
+
+### 10.6 Correlated frames
+The 28 frames are not 28 observations. They form ten clusters of near-duplicate frames (five visits of the first recording and five clusters of the second). Nine clusters show the store and carry eight distinct offer sets; the gameplay frames are one level and camera in six clusters. The "17 of 17" in section 5 is therefore at most about nine independent store openings from two recordings, one machine and one session, and the 48 card instances in 10.1 are correlated copies of a few sets. Adjacent frames are not treated as separate encounters anywhere in these documents.

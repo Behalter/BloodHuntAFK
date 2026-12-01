@@ -1,5 +1,7 @@
 # Feature #6: owner evidence review and requirements reconciliation (2026-12-01)
 
+> **Authoritative requirements: `docs/research/arcana_requirements_baseline.md`.** This document is the review that led to it; where they differ, the baseline governs.
+
 Written on the development machine from two owner-supplied sets of frames taken from manual gameplay recordings. The images and recordings are **private**: they were read from the owner's Downloads folder, extracted to a temporary folder outside the repository, and are not committed. Their frames show the owner's account identifier and player name; neither appears here. Starting HEAD `c627a6c`. No source, test, data or runtime file was changed by this review; this is documentation and offline analysis only.
 
 ## 1. The evidence
