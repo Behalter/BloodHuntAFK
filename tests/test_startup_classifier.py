@@ -1,0 +1,347 @@
+"""Feature #7 (screen-aware startup): offline classifier, observer, dry-run policy and adoption plan.
+
+Rows are built with the real `combine()`, so the labels are exactly what the runtime would hand over. The
+module under test is read-only: a test pins that it imports no capture, input or runtime code and that the
+runtime does not import it.
+"""
+import re
+import unittest
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+from scripts.lifecycle_timeline import combine
+from scripts import startup_classifier as sc
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# state -> (phase, rune, screen, markers)
+ROWS = {
+    sc.PREPARATION: ("preparation", "ready", "unknown", ()),
+    sc.COMBAT: ("combat", "ready", "unknown", ()),
+    sc.MATCH_ENDING: ("match_ending", "unknown", "unknown", ()),
+    sc.POST_MATCH: ("post_match", "unknown", "unknown", ()),
+    sc.VICTORY_BANNER: ("unknown", "unknown", "victory_banner", ("victory_banner",)),
+    sc.MVP: ("unknown", "unknown", "mvp", ("mvp",)),
+    sc.PROGRESSION: ("unknown", "unknown", "progression", ("acquired", "victory_header")),
+    sc.RESULTS: ("unknown", "unknown", "results", ("victory_header",)),
+    sc.FINAL_SUMMARY: ("unknown", "unknown", "final_summary", ("summary", "victory_header")),
+    sc.MATCH_FOUND: ("unknown", "unknown", "match_found", ("match_found",)),
+    sc.MAP_LOADING: ("unknown", "unknown", "map_loading", ("map_title",)),
+    sc.HERO_SELECTION: ("unknown", "unknown", "hero_selection", ("hero_mode",)),
+    sc.BLESSING_SHOP: ("unknown", "unknown", "blessing_shop", ("shop",)),
+    sc.UNKNOWN: ("unknown", "unknown", "unknown", ()),
+}
+
+
+def row(state, t=0.):
+    phase, rune, screen, markers = ROWS[state]
+    return combine(t, phase, rune, screen, markers)
+
+
+def chrono(card="absent", event="absent", lobby=False, popup=False, solo=False):
+    return NS(card=card, event=event, lobby=lobby, reward_popup=popup, scores={}, solo_verified=solo)
+
+
+def feed(observer, states, start=0., step=.5, chrono_obs=None):
+    result = None
+    for i, s in enumerate(states):
+        result = observer.feed(start + i * step, row(s) if isinstance(s, str) else s, chrono_obs)
+    return result
+
+
+class FrameStateTests(unittest.TestCase):
+    def test_every_runtime_label_maps_to_its_state(self):
+        for state in ROWS:
+            with self.subTest(state):
+                self.assertEqual(sc.classify_frame(row(state)).state, state)
+
+    def test_lobby_and_event_page_need_the_chrono_detector(self):
+        self.assertEqual(sc.classify_frame(row(sc.UNKNOWN)).state, sc.UNKNOWN)
+        f = sc.classify_frame(row(sc.UNKNOWN), chrono(lobby=True, solo=True))
+        self.assertEqual(f.state, sc.LOBBY)
+        self.assertIn("solo_verified", f.evidence)
+        self.assertEqual(sc.classify_frame(row(sc.UNKNOWN), chrono(event="claim_candidate")).state, sc.CHRONO_EVENT)
+        self.assertEqual(sc.classify_frame(row(sc.UNKNOWN), chrono(event="empty", popup=True)).state, sc.CHRONO_EVENT)
+        self.assertEqual(sc.classify_frame(row(sc.UNKNOWN), chrono(popup=True)).state, sc.CHRONO_EVENT)
+
+    def test_conflicts_are_never_resolved_silently(self):
+        # marker present but the phase detector disagrees
+        bad = combine(0., "combat", "ready", "mvp", ("mvp",))
+        self.assertEqual(sc.classify_frame(bad).state, sc.CONFLICT)
+        self.assertIn("classifier_disagreement", sc.classify_frame(bad).conflicts)
+        # markers with no resolvable screen
+        unresolved = combine(0., "unknown", "unknown", "unknown", ("summary",))
+        self.assertEqual(sc.classify_frame(unresolved).state, sc.CONFLICT)
+        # lobby and event page at once
+        both = sc.classify_frame(row(sc.UNKNOWN), chrono(lobby=True, event="empty"))
+        self.assertEqual((both.state, both.conflicts), (sc.CONFLICT, ("lobby_and_event_page",)))
+        # menu evidence while the game says it is in a match or results
+        for s in (sc.COMBAT, sc.PREPARATION, sc.RESULTS, sc.FINAL_SUMMARY):
+            with self.subTest(s):
+                self.assertEqual(sc.classify_frame(row(s), chrono(lobby=True)).state, sc.CONFLICT)
+                self.assertEqual(sc.classify_frame(row(s), chrono(event="empty")).state, sc.CONFLICT)
+
+    def test_a_claimable_card_counts_only_on_latch_feeding_screens(self):
+        card = chrono(card="available")
+        for s in ROWS:
+            expected = s in (sc.PROGRESSION, sc.RESULTS)
+            with self.subTest(s):
+                self.assertEqual(sc.classify_frame(row(s), card).chrono_card, expected)
+
+    def test_not_confirmed_card_is_not_a_claimable_card(self):
+        self.assertFalse(sc.classify_frame(row(sc.RESULTS), chrono(card="not_confirmed")).chrono_card)
+
+    def test_state_tables_are_complete_and_consistent(self):
+        self.assertEqual(set(sc.ALL_STATES), set(sc.POLICY))
+        self.assertEqual(set(sc.ALL_STATES), set(sc.FAMILY))
+        self.assertEqual(len(sc.ALL_STATES), len(set(sc.ALL_STATES)))
+        self.assertTrue(set(sc.CHRONO_WINDOW) < set(sc.POST_MATCH_SCREENS))
+        self.assertNotIn(sc.FINAL_SUMMARY, sc.CHRONO_WINDOW)
+
+
+class ObserverTests(unittest.TestCase):
+    def test_needs_three_samples_spanning_one_second(self):
+        o = sc.StartupObserver()
+        a = o.feed(0., row(sc.PREPARATION))
+        self.assertFalse(a.stable)
+        a = o.feed(.5, row(sc.PREPARATION))
+        self.assertFalse(a.stable)
+        a = o.feed(1., row(sc.PREPARATION))
+        self.assertTrue(a.stable)
+        self.assertEqual((a.state, a.samples, a.span), (sc.PREPARATION, 3, 1.))
+
+    def test_three_fast_samples_are_not_enough(self):
+        o = sc.StartupObserver()
+        a = feed(o, [sc.COMBAT] * 3, step=.1)
+        self.assertFalse(a.stable)
+
+    def test_two_sparse_samples_are_not_enough_even_if_they_span_a_second(self):
+        a = feed(sc.StartupObserver(), [sc.COMBAT] * 2, step=1.5)
+        self.assertEqual((a.samples, a.stable), (2, False))
+
+    def test_a_state_change_restarts_the_run(self):
+        o = sc.StartupObserver()
+        a = feed(o, [sc.PREPARATION, sc.PREPARATION, sc.COMBAT])
+        self.assertEqual((a.state, a.samples, a.stable), (sc.COMBAT, 1, False))
+
+    def test_post_match_screens_settle_as_one_family(self):
+        o = sc.StartupObserver()
+        a = feed(o, [sc.VICTORY_BANNER, sc.MVP, sc.PROGRESSION, sc.RESULTS])
+        self.assertTrue(a.stable)
+        self.assertEqual((a.state, a.family), (sc.RESULTS, "post_match"))
+
+    def test_post_match_family_does_not_absorb_other_families(self):
+        o = sc.StartupObserver()
+        a = feed(o, [sc.MVP, sc.MVP, sc.MATCH_FOUND])
+        self.assertEqual((a.state, a.samples), (sc.MATCH_FOUND, 1))
+
+    def test_unknown_interleaved_restarts_the_run(self):
+        o = sc.StartupObserver()
+        a = feed(o, [sc.MVP, sc.MVP, sc.UNKNOWN, sc.MVP])
+        self.assertEqual((a.state, a.samples, a.stable), (sc.MVP, 1, False))
+
+    def test_a_long_gap_or_clock_reset_restarts_the_window(self):
+        o = sc.StartupObserver()
+        feed(o, [sc.COMBAT, sc.COMBAT])
+        a = o.feed(10., row(sc.COMBAT))
+        self.assertEqual(a.samples, 1)
+        a = o.feed(2., row(sc.COMBAT))
+        self.assertEqual(a.samples, 1)
+
+    def test_conflict_is_never_stable(self):
+        o = sc.StartupObserver()
+        bad = combine(0., "combat", "ready", "mvp", ("mvp",))
+        a = feed(o, [bad] * 6)
+        self.assertEqual((a.state, a.stable), (sc.CONFLICT, False))
+        self.assertIn("classifier_disagreement", a.reason)
+
+    def test_stable_unknown_is_reported_as_stable_unknown(self):
+        a = feed(sc.StartupObserver(), [sc.UNKNOWN] * 4)
+        self.assertEqual((a.state, a.stable), (sc.UNKNOWN, True))
+
+    def test_flapping_between_screens_never_settles(self):
+        a = feed(sc.StartupObserver(), [sc.COMBAT, sc.PREPARATION] * 6)
+        self.assertFalse(a.stable)
+
+    def test_card_seen_persists_after_the_screen_changes(self):
+        o = sc.StartupObserver()
+        o.feed(0., row(sc.RESULTS), chrono(card="available"))
+        a = feed(o, [sc.FINAL_SUMMARY] * 4, start=.5)
+        self.assertTrue(a.chrono_card_seen)
+
+    def test_visible_rune_is_remembered_from_match_screens_only(self):
+        o = sc.StartupObserver()
+        feed(o, [sc.COMBAT])
+        a = feed(o, [sc.MVP] * 3, start=.5)
+        self.assertEqual(a.visible_rune, "ready")
+
+
+class ProposalTests(unittest.TestCase):
+    def settled(self, state, chrono_obs=None, n=4):
+        return feed(sc.StartupObserver(), [state] * n, chrono_obs=chrono_obs)
+
+    def test_no_state_and_no_proposal_sends_input_in_this_phase(self):
+        for state, pol in sc.POLICY.items():
+            self.assertFalse(pol.sends_input, state)
+        for state in ROWS:
+            for enabled in (False, True):
+                self.assertFalse(sc.propose(self.settled(state), enabled).sends_input, state)
+
+    def test_unsettled_states_only_wait(self):
+        a = feed(sc.StartupObserver(), [sc.PREPARATION])
+        p = sc.propose(a)
+        self.assertEqual((p.action, p.ready), ("wait", False))
+
+    def test_hold_states_are_never_ready(self):
+        for state in (sc.UNKNOWN, sc.BLESSING_SHOP):
+            p = sc.propose(self.settled(state))
+            self.assertEqual((p.action, p.ready), ("hold", False), state)
+        for obs in (chrono(lobby=True), chrono(event="claim_candidate")):
+            a = self.settled(sc.UNKNOWN, obs)
+            self.assertEqual(sc.propose(a).action, "hold")
+        conflict = feed(sc.StartupObserver(), [combine(0., "combat", "ready", "mvp", ("mvp",))] * 5)
+        self.assertEqual(sc.propose(conflict).action, "hold")
+
+    def test_every_hold_names_a_failure_path_and_every_action_names_its_acknowledgement(self):
+        for state, pol in sc.POLICY.items():
+            with self.subTest(state):
+                self.assertTrue(pol.requires and pol.on_failure)
+                self.assertTrue(pol.acknowledged_by)
+
+    def test_settled_states_propose_their_policy_action(self):
+        expected = {sc.PREPARATION: "arm_when_ready", sc.COMBAT: "adopt_running_match", sc.MVP: "adopt_closeout",
+                    sc.RESULTS: "adopt_closeout", sc.FINAL_SUMMARY: "adopt_closeout_summary",
+                    sc.MATCH_FOUND: "adopt_transition", sc.HERO_SELECTION: "adopt_transition"}
+        for state, action in expected.items():
+            with self.subTest(state):
+                p = sc.propose(self.settled(state))
+                self.assertEqual((p.action, p.ready), (action, True))
+
+    def test_combat_without_a_visible_rune_waits(self):
+        no_rune = combine(0., "combat", "unknown", "unknown", ())
+        a = feed(sc.StartupObserver(), [no_rune] * 5)
+        self.assertEqual(a.state, sc.COMBAT)
+        p = sc.propose(a)
+        self.assertEqual((p.action, p.ready), ("wait", False))
+
+    def test_chrono_priority_applies_to_the_card_window_when_enabled(self):
+        for state in sc.CHRONO_WINDOW:
+            with self.subTest(state):
+                on = sc.propose(self.settled(state), True)
+                off = sc.propose(self.settled(state), False)
+                self.assertTrue(on.chrono_priority)
+                self.assertIn("latch", on.chrono_note)
+                self.assertFalse(off.chrono_priority)
+                self.assertEqual(off.chrono_note, "")
+
+    def test_summary_start_is_flagged_as_after_the_card_window(self):
+        p = sc.propose(self.settled(sc.FINAL_SUMMARY), True)
+        self.assertTrue(p.chrono_priority)
+        self.assertIn("chrono_window_unobserved", p.chrono_note)
+
+    def test_other_states_have_no_chrono_priority(self):
+        for state in (sc.PREPARATION, sc.COMBAT, sc.MATCH_FOUND, sc.HERO_SELECTION, sc.UNKNOWN):
+            self.assertFalse(sc.propose(self.settled(state), True).chrono_priority, state)
+
+
+class AdoptionTests(unittest.TestCase):
+    def assess(self, state, n=4):
+        o = sc.StartupObserver()
+        a = feed(o, [state] * n)
+        return a, o.rune_run
+
+    def test_nothing_is_ever_invented(self):
+        for state in ROWS:
+            a, rune_run = self.assess(state)
+            plan = sc.adoption_plan(a, rune_run)
+            with self.subTest(state):
+                self.assertTrue(all(v == 0 for v in plan.counters.values()), plan.counters)
+                self.assertFalse(plan.flags["rune_history_known"])
+                self.assertFalse(plan.flags["chrono_latched"])
+
+    def test_unstable_state_adopts_nothing(self):
+        a = feed(sc.StartupObserver(), [sc.COMBAT])
+        self.assertFalse(sc.adoption_plan(a, 1).adopt)
+
+    def test_mid_match_needs_a_visible_rune_run(self):
+        a, rune_run = self.assess(sc.COMBAT)
+        self.assertTrue(sc.adoption_plan(a, rune_run).adopt)
+        self.assertFalse(sc.adoption_plan(a, 1).adopt)
+        self.assertFalse(sc.adoption_plan(a, 0).adopt)
+
+    def test_preparation_is_a_normal_arm_not_an_adoption(self):
+        a, _ = self.assess(sc.PREPARATION)
+        plan = sc.adoption_plan(a)
+        self.assertTrue(plan.adopt)
+        self.assertFalse(plan.flags["adopted"])
+
+    def test_closeout_adoption_marks_the_chrono_window_as_partial_or_missed(self):
+        for state in sc.CHRONO_WINDOW:
+            a, _ = self.assess(state)
+            plan = sc.adoption_plan(a)
+            with self.subTest(state):
+                self.assertTrue(plan.adopt)
+                self.assertTrue(plan.flags["chrono_window_partial"])
+                self.assertFalse(plan.flags["chrono_window_complete"])
+        a, _ = self.assess(sc.FINAL_SUMMARY)
+        plan = sc.adoption_plan(a)
+        self.assertTrue(plan.adopt)
+        self.assertFalse(plan.flags["chrono_window_partial"])
+        self.assertFalse(plan.flags["chrono_window_complete"])
+
+    def test_no_match_to_adopt_for_menus_overlays_and_unknown(self):
+        for state in (sc.UNKNOWN, sc.BLESSING_SHOP):
+            a, _ = self.assess(state)
+            self.assertFalse(sc.adoption_plan(a).adopt, state)
+        for obs in (chrono(lobby=True), chrono(event="empty")):
+            a = feed(sc.StartupObserver(), [sc.UNKNOWN] * 4, chrono_obs=obs)
+            self.assertFalse(sc.adoption_plan(a).adopt)
+
+    def test_transition_screens_start_the_next_match_wait_without_counting_a_match(self):
+        for state in sc.TRANSITION_SCREENS:
+            a, _ = self.assess(state)
+            plan = sc.adoption_plan(a)
+            with self.subTest(state):
+                self.assertTrue(plan.adopt)
+                self.assertEqual(plan.counters["matches_completed"], 0)
+
+
+class ReadOnlyGuaranteeTests(unittest.TestCase):
+    def test_module_has_no_capture_input_or_runtime_imports(self):
+        src = (ROOT / "scripts" / "startup_classifier.py").read_text(encoding="utf-8")
+        imports = re.findall(r"^\s*(?:from|import)\s+([\w.]+)", src, re.M)
+        self.assertEqual(sorted(set(imports)), ["dataclasses"])
+        for banned in ("winapi", "pyautogui", "keyboard", "mss", "ctypes", "subprocess", "inputs.press"):
+            self.assertNotIn(banned, src)
+
+    def test_runtime_does_not_import_the_startup_classifier(self):
+        for path in list((ROOT / "bloodhunt").glob("*.py")) + [ROOT / "BloodHuntAFK.py"]:
+            with self.subTest(path.name):
+                self.assertNotIn("startup_classifier", path.read_text(encoding="utf-8"))
+
+
+class SequenceTests(unittest.TestCase):
+    """State sequences shaped like the two Nov 28 recordings (state names only, no frames)."""
+
+    def test_start_in_the_middle_of_the_results_flow_keeps_chrono_priority(self):
+        o = sc.StartupObserver()
+        a = feed(o, [sc.MVP, sc.MVP, sc.PROGRESSION, sc.RESULTS], chrono_obs=chrono(card="available"))
+        p = sc.propose(a, True)
+        self.assertEqual((p.action, p.chrono_priority, a.chrono_card_seen), ("adopt_closeout", True, True))
+        self.assertTrue(sc.adoption_plan(a).flags["chrono_window_partial"])
+
+    def test_start_during_the_gap_between_post_match_screens_waits_then_settles(self):
+        o = sc.StartupObserver()
+        a = feed(o, [sc.UNKNOWN, sc.VICTORY_BANNER])
+        self.assertFalse(sc.propose(a).ready)
+        a = feed(o, [sc.MVP, sc.MVP], start=1.)
+        self.assertTrue(sc.propose(a).ready)
+
+    def test_boss_phase_combat_that_reads_as_unknown_holds_instead_of_guessing(self):
+        a = feed(sc.StartupObserver(), [sc.UNKNOWN] * 10)
+        p = sc.propose(a, True)
+        self.assertEqual((p.action, p.ready, sc.adoption_plan(a).adopt), ("hold", False, False))
+
+
+if __name__ == "__main__":
+    unittest.main()
