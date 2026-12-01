@@ -185,3 +185,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Feature #6: recognition preparation
 - Built the fixture framework before any reader because the framework decides what counts as evidence (owner frames only) and what a reader must do when it cannot tell (abstain). Mutation checks found four weak tests (unknown-card catalog check, negative-as-store, obstructed scoring, duplicate slots); tests were added. A read-only probe of the existing controller showed that an unconfirmed click is not counted toward the per-opportunity limit; reported, not fixed.
+
+## 2026-12-01 -- Feature #6: transaction safety and accounting
+- The PM's provisional id BUG-003 was already taken (issue #3, pause/resume); recorded the defect as BUG-006 (proposed, unfiled) and asked for confirmation. The legacy controller's defect is preserved as a characterization test rather than fixed in place, because the correct rule depends on the real confirmation UI and the controller is not integrated; the corrected rules live in an isolated model. Mutation checks found two weak tests (unproven ledger export, duplicate ids masked by a counter check); tests added.
