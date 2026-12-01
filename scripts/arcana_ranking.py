@@ -8,14 +8,25 @@ speed first, then boss utility and survivability. They are data, not code: pass 
 
     damage 5, wave_clear 5, boss_utility 3, survivability 2, utility 1, economy 1
 
+POLICY: buy the BEST AFFORDABLE POSITIVE-VALUE recognized card. Going down the ranking from the best card:
+  * a card whose weighted score is not above `min_score` (default 0) is not worth a purchase, and neither is any
+    card below it: stop with `skip` (no positive-value option);
+  * a card whose price is unread, ambiguous or invalid CANNOT be skipped over: whether a better card is affordable
+    is unknown, so HOLD (reading again may resolve it). A lower-ranked card with an unreadable price does not matter
+    once a better affordable card has been found;
+  * a card the currency cannot cover is passed over (recorded in `passed_over`) and the next-best is considered;
+  * the first affordable positive-value card is bought.
+If nothing is affordable the result is `skip: no_affordable_positive_value_option`. Saving currency for a better
+card is a different strategy that needs the game's real Arcana economy; it is NOT implemented here.
+
 Rules, all tested:
-  * UNKNOWN is never bought: a card that is not in the catalog, or an offer that was not recognized, is excluded.
-  * Unread currency or an unread price on the candidate is not "zero": it HOLDS (the purchase cannot be checked).
-  * A card the currency cannot cover is not bought (`skip: insufficient_currency`), never retried by this module.
-  * A card whose weighted score is not above `min_score` (default 0) is not bought: the store may not be worth it.
-  * Fewer than three recognized offers is fine (unknown ones are simply excluded); NO recognized offer is a skip.
-  * Deterministic: score, then damage, then wave clear, then the lower price, then the lower slot. The same offers in
-    any order give the same chosen card; the explanation lists every offer's contributions.
+  * UNKNOWN is never bought: a card that is not in the catalog, or an offer that was not recognized, is excluded
+    (and never blocks the purchase of a recognized card).
+  * Unread or invalid currency is not "zero": it HOLDS (the purchase cannot be checked).
+  * Fewer than three recognized offers is fine; NO recognized offer is a skip.
+  * Deterministic: score, then damage, then wave clear, then the lower price, then the lower slot, for the order in
+    which cards are considered. The same offers in any order give the same chosen card; the result lists every
+    offer's contributions.
 """
 from dataclasses import dataclass, field
 
@@ -29,7 +40,8 @@ SLOTS = 3
 class Offer:
     slot: int                       # 0, 1 or 2, left to right
     card_id: object = None          # a catalog id, or None when the card was not recognized
-    price: object = None            # an int, or None when unread
+    price: object = None            # a non-negative int, or None when unread
+    price_ambiguous: bool = False   # the reader got conflicting readings: treated like unread
     name_read: str = ""             # the raw reading, for diagnostics
 
 
@@ -52,6 +64,7 @@ class Choice:
     score: object = None
     price: object = None
     ranking: tuple = ()
+    passed_over: tuple = ()          # ((slot, card_id, price), ...) better cards the currency could not cover
     sends_input: bool = False
 
 
@@ -80,22 +93,47 @@ def rank(offers, catalog, currency, weights=None, min_score=DEFAULT_MIN_SCORE):
     candidates = [r for r in ranked if not r.excluded]
     if not candidates:
         return Choice("skip", "no_recognized_card: unknown cards are never bought", ranking=ranking)
+    flags = {o.slot: o.price_ambiguous for o in offers}
     candidates.sort(key=lambda r: (-r.score, -_effect(catalog, r, "damage"), -_effect(catalog, r, "wave_clear"),
-                                   r.price if r.price is not None else float("inf"), r.slot))
+                                   r.price if _price_ok(r.price) else float("inf"), r.slot))
+    if candidates[0].score <= min_score:
+        best = candidates[0]
+        return Choice("skip", f"no_positive_value_option: best score is not above {min_score:g}", best.slot,
+                      best.card_id, best.score, best.price, ranking)
+    if not _currency_ok(currency):
+        best = candidates[0]
+        reason = "currency_unread" if currency is None else "currency_invalid"
+        return Choice("hold", f"{reason}: affordability cannot be checked", best.slot, best.card_id, best.score,
+                      best.price, ranking)
+    passed = []
+    for r in candidates:
+        if r.score <= min_score:
+            break                                    # this card and every one below it are not worth buying
+        if flags.get(r.slot) or not _price_ok(r.price):
+            reason = "price_ambiguous" if flags.get(r.slot) else ("price_unread" if r.price is None else "price_invalid")
+            return Choice("hold", f"{reason}: slot {r.slot} may be affordable, so a lower-ranked card cannot be chosen",
+                          r.slot, r.card_id, r.score, r.price, ranking, tuple(passed))
+        if r.price > currency:
+            passed.append((r.slot, r.card_id, r.price))
+            continue
+        why = "highest_weighted_score" if not passed else (
+            f"best_affordable: passed over {len(passed)} better card(s) the currency ({currency}) cannot cover")
+        return Choice("buy", why, r.slot, r.card_id, r.score, r.price, ranking, tuple(passed))
+    if passed:
+        best = candidates[0]
+        return Choice("skip", f"no_affordable_positive_value_option: every positive-value card costs more than {currency}",
+                      best.slot, best.card_id, best.score, best.price, ranking, tuple(passed))
     best = candidates[0]
-    if best.score <= min_score:
-        return Choice("skip", f"best_score_not_above_{min_score:g}: not worth a purchase", best.slot, best.card_id,
-                      best.score, best.price, ranking)
-    if currency is None:
-        return Choice("hold", "currency_unread: affordability cannot be checked", best.slot, best.card_id, best.score,
-                      best.price, ranking)
-    if best.price is None:
-        return Choice("hold", "price_unread: affordability cannot be checked", best.slot, best.card_id, best.score,
-                      best.price, ranking)
-    if best.price > currency:
-        return Choice("skip", f"insufficient_currency: price {best.price} exceeds {currency}", best.slot, best.card_id,
-                      best.score, best.price, ranking)
-    return Choice("buy", "highest_weighted_score", best.slot, best.card_id, best.score, best.price, ranking)
+    return Choice("skip", f"no_positive_value_option: best score is not above {min_score:g}", best.slot, best.card_id,
+                  best.score, best.price, ranking)
+
+
+def _price_ok(price):
+    return isinstance(price, int) and not isinstance(price, bool) and price >= 0
+
+
+def _currency_ok(currency):
+    return isinstance(currency, int) and not isinstance(currency, bool) and currency >= 0
 
 
 def _effect(catalog, ranked, name):

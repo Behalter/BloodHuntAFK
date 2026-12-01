@@ -144,9 +144,11 @@ class RankingTests(unittest.TestCase):
         self.assertEqual(self.pick(("TEST_DAMAGE", 5), currency=5).action, "buy")
         self.assertEqual(self.pick(("TEST_DAMAGE", 5), currency=0).action, "skip")
 
-    def test_the_best_card_is_not_swapped_for_a_cheaper_one_it_cannot_afford(self):
+    def test_an_unaffordable_best_card_no_longer_ends_the_search(self):
+        """Superseded policy (PM): the next-best affordable positive-value card is bought; see
+        AffordablePositiveValueTests."""
         c = self.pick(("TEST_DAMAGE", 50), ("TEST_SURVIVE", 1), currency=10)
-        self.assertEqual((c.action, c.card_id), ("skip", "TEST_DAMAGE"))
+        self.assertEqual((c.action, c.card_id), ("buy", "TEST_SURVIVE"))
 
     def test_a_card_that_is_not_worth_it_is_not_bought(self):
         for card in ("TEST_BAD", "TEST_ZERO"):
@@ -182,6 +184,148 @@ class RankingTests(unittest.TestCase):
     def test_same_inputs_same_choice(self):
         a = self.pick(("TEST_DAMAGE", 4), ("TEST_BOSS", 2), ("TEST_MIXED", 3))
         self.assertEqual(a, self.pick(("TEST_DAMAGE", 4), ("TEST_BOSS", 2), ("TEST_MIXED", 3)))
+
+
+class AffordablePositiveValueTests(unittest.TestCase):
+    """Policy: buy the best AFFORDABLE POSITIVE-VALUE recognized card; abstain safely when that cannot be decided."""
+    # TEST_DAMAGE 15, TEST_CLEAR 15, TEST_MIXED 18, TEST_BOSS 9, TEST_SURVIVE 6, TEST_BAD -5, TEST_ZERO 0
+    def pick(self, specs, currency=100, **kw):
+        return rk.rank(offers(*specs), CATALOG, currency, **kw)
+
+    def test_the_best_card_is_bought_when_it_is_affordable(self):
+        c = self.pick((("TEST_BOSS", 3), ("TEST_MIXED", 5), ("TEST_SURVIVE", 1)), currency=10)
+        self.assertEqual((c.action, c.card_id, c.passed_over), ("buy", "TEST_MIXED", ()))
+        self.assertEqual(c.reason, "highest_weighted_score")
+
+    def test_an_unaffordable_best_card_falls_back_to_the_next_best_affordable_one(self):
+        c = self.pick((("TEST_BOSS", 3), ("TEST_MIXED", 50), ("TEST_SURVIVE", 1)), currency=10)
+        self.assertEqual((c.action, c.card_id, c.slot), ("buy", "TEST_BOSS", 0))
+        self.assertEqual(c.passed_over, ((1, "TEST_MIXED", 50),))
+        self.assertIn("passed over 1 better card", c.reason)
+
+    def test_it_keeps_going_down_the_ranking_until_something_is_affordable(self):
+        c = self.pick((("TEST_MIXED", 50), ("TEST_DAMAGE", 40), ("TEST_SURVIVE", 2)), currency=10)
+        self.assertEqual((c.action, c.card_id), ("buy", "TEST_SURVIVE"))
+        self.assertEqual([p[1] for p in c.passed_over], ["TEST_MIXED", "TEST_DAMAGE"])
+
+    def test_when_nothing_is_affordable_it_skips_and_says_so(self):
+        c = self.pick((("TEST_MIXED", 50), ("TEST_DAMAGE", 40), ("TEST_SURVIVE", 20)), currency=10)
+        self.assertEqual(c.action, "skip")
+        self.assertTrue(c.reason.startswith("no_affordable_positive_value_option"))
+        self.assertEqual(len(c.passed_over), 3)
+
+    def test_the_fallback_never_buys_a_card_that_is_not_positive_value(self):
+        for cheap in ("TEST_BAD", "TEST_ZERO"):
+            c = self.pick((("TEST_MIXED", 50), (cheap, 1)), currency=10)
+            with self.subTest(cheap):
+                self.assertEqual(c.action, "skip")
+                self.assertEqual(c.passed_over, ((0, "TEST_MIXED", 50),))
+
+    def test_a_better_card_with_an_unreadable_price_holds_rather_than_being_skipped(self):
+        c = self.pick((("TEST_MIXED", None), ("TEST_SURVIVE", 1)), currency=10)
+        self.assertEqual((c.action, c.slot), ("hold", 0))
+        self.assertTrue(c.reason.startswith("price_unread"))
+
+    def test_an_ambiguous_or_invalid_price_also_holds(self):
+        ambiguous = (rk.Offer(0, "TEST_MIXED", 5, price_ambiguous=True), rk.Offer(1, "TEST_SURVIVE", 1))
+        c = rk.rank(ambiguous, CATALOG, 10)
+        self.assertEqual((c.action, c.reason.split(":")[0]), ("hold", "price_ambiguous"))
+        for bad in (-3, 2.5, True, "5"):
+            c = self.pick((("TEST_MIXED", bad), ("TEST_SURVIVE", 1)), currency=10)
+            with self.subTest(bad):
+                self.assertEqual((c.action, c.reason.split(":")[0]), ("hold", "price_invalid"))
+
+    def test_an_unreadable_price_below_an_affordable_better_card_does_not_matter(self):
+        c = self.pick((("TEST_MIXED", 5), ("TEST_SURVIVE", None)), currency=10)
+        self.assertEqual((c.action, c.card_id), ("buy", "TEST_MIXED"))
+        c = rk.rank((rk.Offer(0, "TEST_MIXED", 5), rk.Offer(1, "TEST_SURVIVE", 3, price_ambiguous=True)), CATALOG, 10)
+        self.assertEqual((c.action, c.card_id), ("buy", "TEST_MIXED"))
+
+    def test_an_unreadable_price_after_passing_over_unaffordable_cards_still_holds(self):
+        c = self.pick((("TEST_MIXED", 50), ("TEST_BOSS", None), ("TEST_SURVIVE", 1)), currency=10)
+        self.assertEqual((c.action, c.slot), ("hold", 1))
+        self.assertEqual(c.passed_over, ((0, "TEST_MIXED", 50),))
+
+    def test_when_nothing_is_worth_buying_an_unreadable_currency_does_not_turn_the_answer_into_a_hold(self):
+        for currency in (None, -1, 2.5):
+            c = self.pick((("TEST_BAD", 1), ("TEST_ZERO", 1)), currency=currency)
+            with self.subTest(currency):
+                self.assertEqual((c.action, c.reason.split(":")[0]), ("skip", "no_positive_value_option"))
+        c = self.pick((("NOT_IN_CATALOG", 1),), currency=None)
+        self.assertEqual(c.action, "skip")
+
+    def test_unread_or_invalid_currency_holds_whatever_the_prices(self):
+        for currency in (None, -1, 2.5, True, "10"):
+            c = self.pick((("TEST_MIXED", 5), ("TEST_SURVIVE", 1)), currency=currency)
+            with self.subTest(currency):
+                self.assertEqual((c.action, c.reason.split(":")[0]),
+                                 ("hold", "currency_unread" if currency is None else "currency_invalid"))
+
+    def test_unknown_cards_are_excluded_and_do_not_block_a_recognized_purchase(self):
+        c = self.pick((("NOT_IN_CATALOG", None), (None, None), ("TEST_SURVIVE", 3)), currency=10)
+        self.assertEqual((c.action, c.card_id), ("buy", "TEST_SURVIVE"))
+        c = self.pick((("NOT_IN_CATALOG", 1), ("TEST_MIXED", 50)), currency=10)
+        self.assertEqual(c.action, "skip")
+
+    def test_an_exactly_affordable_card_and_a_free_card_are_bought(self):
+        self.assertEqual(self.pick((("TEST_MIXED", 10),), currency=10).action, "buy")
+        self.assertEqual(self.pick((("TEST_MIXED", 0),), currency=0).action, "buy")
+        self.assertEqual(self.pick((("TEST_MIXED", 1),), currency=0).action, "skip")
+
+    def test_the_order_of_the_offers_does_not_change_the_choice(self):
+        specs = [("TEST_MIXED", 50), ("TEST_BOSS", 3), ("TEST_SURVIVE", 1)]
+        results = {(c.card_id, c.action) for c in (self.pick(p, currency=10) for p in itertools.permutations(specs))}
+        self.assertEqual(results, {("TEST_BOSS", "buy")})
+
+    def test_ties_among_affordable_cards_still_follow_damage_then_wave_clear_then_price_then_slot(self):
+        c = self.pick((("TEST_CLEAR", 2), ("TEST_DAMAGE", 2)), currency=10)
+        self.assertEqual(c.card_id, "TEST_DAMAGE")                              # equal score 15, damage breaks the tie
+        c = self.pick((("TEST_DAMAGE", 50), ("TEST_CLEAR", 2), ("TEST_SURVIVE", 1)), currency=10)
+        self.assertEqual(c.card_id, "TEST_CLEAR")                               # damage is unaffordable, the next tie member wins
+
+    def test_every_weight_is_configurable_and_changes_the_fallback_order(self):
+        specs = (("TEST_DAMAGE", 50), ("TEST_BOSS", 3), ("TEST_SURVIVE", 3))
+        self.assertEqual(self.pick(specs, currency=10).card_id, "TEST_BOSS")
+        flipped = dict(rk.THOR_WEIGHTS, survivability=9.0, boss_utility=1.0)
+        self.assertEqual(self.pick(specs, currency=10, weights=flipped).card_id, "TEST_SURVIVE")
+        for effect in cat.EFFECTS:
+            self.assertIn(effect, rk.THOR_WEIGHTS)
+
+    def test_the_approved_provisional_thor_weights(self):
+        self.assertEqual(rk.THOR_WEIGHTS, {"damage": 5.0, "wave_clear": 5.0, "boss_utility": 3.0, "survivability": 2.0,
+                                           "utility": 1.0, "economy": 1.0})
+
+    def test_a_custom_threshold_moves_the_positive_value_line(self):
+        c = self.pick((("TEST_MIXED", 50), ("TEST_SURVIVE", 1)), currency=10, min_score=7)
+        self.assertEqual(c.action, "skip")                                      # survive scores 6, not above 7
+        c = self.pick((("TEST_MIXED", 50), ("TEST_SURVIVE", 1)), currency=10, min_score=5)
+        self.assertEqual((c.action, c.card_id), ("buy", "TEST_SURVIVE"))
+
+    def test_the_policy_is_deterministic_and_sends_no_input(self):
+        specs = (("TEST_MIXED", 50), ("TEST_BOSS", 3), (None, None))
+        a, b = self.pick(specs, currency=10), self.pick(specs, currency=10)
+        self.assertEqual(a, b)
+        self.assertFalse(a.sends_input)
+
+    def test_the_controller_acknowledges_the_fallback_purchase_by_its_own_price(self):
+        tick = good(offers=offers(("TEST_MIXED", 50), ("TEST_BOSS", 3), ("TEST_SURVIVE", 1)), currency=10)
+        c = live()
+        s = c.step(0., tick)
+        self.assertEqual((s.action, s.slot), ("click_offer", 1))                # the affordable TEST_BOSS, not the best card
+        s = c.step(.5, good(offers=tick.offers, currency=7))                    # 10 - 3
+        self.assertEqual(s.state, ctl.CONFIRMED)
+        c2 = live()
+        c2.step(0., tick)
+        s = c2.step(.5, good(offers=tick.offers, currency=0))                   # 10 - 10 is not the price of the chosen card
+        self.assertEqual(s.state, ctl.UNCONFIRMED)
+
+    def test_the_controller_does_not_click_when_the_policy_abstains(self):
+        for specs, currency in (((("TEST_MIXED", None), ("TEST_SURVIVE", 1)), 10), ((("TEST_MIXED", 50),), 10),
+                                ((("TEST_MIXED", 5),), None), ((("NOT_IN_CATALOG", 1),), 10)):
+            c = live()
+            s = c.step(0., good(offers=offers(*specs), currency=currency))
+            with self.subTest(specs):
+                self.assertEqual((s.action, c.attempts), ("", 0))
 
 
 class RecognitionTests(unittest.TestCase):
