@@ -8,10 +8,10 @@ only allowed differences are the new `startup` rows and extra Chrono classify ca
 from unittest.mock import patch
 
 try:
-    from tests.chrono_scenarios import (CARD, MATCH_FOUND, MVP, PROG, RES, SUMM, UNK, VB, lobby, obs, post)
+    from tests.chrono_scenarios import (CARD, LEAD, MATCH_FOUND, MVP, PROG, RES, SUMM, UNK, VB, lobby, obs, post)
     from tests.test_stun_runtime_integration import ACTIVE, ARM, END, RuntimeFixture, frame
 except ImportError:
-    from chrono_scenarios import CARD, MATCH_FOUND, MVP, PROG, RES, SUMM, UNK, VB, lobby, obs, post
+    from chrono_scenarios import CARD, LEAD, MATCH_FOUND, MVP, PROG, RES, SUMM, UNK, VB, lobby, obs, post
     from test_stun_runtime_integration import ACTIVE, ARM, END, RuntimeFixture, frame
 
 from bloodhunt.wave_state import Phase
@@ -50,12 +50,27 @@ EXTRA_SCENARIOS = {
 }
 
 
+# Pause and resume behavior. The golden file tests/golden_pause_equivalence.json was taken from the runtime
+# BEFORE the pause-hook containment fix (c895ed0), so it also proves the fix changed nothing.
+PAUSE_SCENARIOS = {
+    "pause_after_arming": dict(flow=ARM + [ACTIVE] * 8, pause_after=6),
+    "pause_with_pending_rune": dict(flow=ARM + [ACTIVE] * 8, pause_after=5),
+    "pause_in_closeout": dict(flow=ARM + [ACTIVE] * 3 + CLOSEOUT + [RES(), PROG(), RES(CARD), RES(CARD), SUMM, SUMM, SUMM, MATCH_FOUND],
+                              pause_after=11),
+    "pause_during_chrono_flow": dict(flow=LEAD + [RES(), PROG(), RES(CARD), RES(CARD), RES(), SUMM, SUMM, SUMM, MATCH_FOUND],
+                                     pause_after=22),
+    "two_pauses": dict(flow=ARM + [ACTIVE] * 10, pause_after=[5, 9], pause_seconds=[1., 4.]),
+    "long_pause": dict(flow=ARM + [ACTIVE] * 8, pause_after=6, pause_seconds=8.),
+    "pause_during_startup_unknown": dict(flow=[UNK] * 4 + ARM + [ACTIVE] * 3, pause_after=2),
+}
+
+
 class Counter:
     calls = 0
 
 
 def run(name, shadow=None):
-    kw = dict({**SCENARIOS, **EXTRA_SCENARIOS}[name])
+    kw = dict({**SCENARIOS, **EXTRA_SCENARIOS, **PAUSE_SCENARIOS}[name])
     flow = kw.pop("flow")
     chrono = kw.pop("chrono", True)
     Counter.calls = 0
@@ -89,3 +104,11 @@ def snapshot(name, shadow=None):
         "termination": f.termination(),
         "classify_calls": Counter.calls,
     }
+
+
+def snapshot_pause(name, shadow=None):
+    """snapshot() plus the clock times at which each pause started and ended (the runtime's timers)."""
+    f = run(name, shadow)
+    snap = snapshot(name, shadow)
+    snap["pause_log"] = [list(p) for p in f.pause_log]
+    return snap

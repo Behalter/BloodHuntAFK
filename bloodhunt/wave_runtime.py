@@ -322,7 +322,13 @@ def run(profile, refit, keys, status, start_delay):
                         # The old acknowledgement clock is no longer meaningful.
                         pending = (*pending[:4], resumed + 30, 0)
                     if startup_shadow is not None:
-                        startup_shadow.note_pause()           # observation only: discard its settling window too
+                        try:
+                            startup_shadow.note_pause()       # observation only: discard its settling window too
+                        except Exception as exc:
+                            # Like every other shadow operation: report the type once, switch the observer off,
+                            # and let the normal resume sequence continue untouched.
+                            app_log(f"startup shadow disabled: {type(exc).__name__}")
+                            startup_shadow = None
                     log("", "resume", "fresh recognition; action counters and ending latch preserved")
                     continue
                 if not foreground():

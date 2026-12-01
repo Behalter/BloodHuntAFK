@@ -49,6 +49,12 @@ FAMILY = {PREPARATION: "in_match", COMBAT: "in_match", MATCH_ENDING: "post_match
           HERO_SELECTION: "transition", BLESSING_SHOP: "overlay", LOBBY: "menu", CHRONO_EVENT: "menu",
           UNKNOWN: "unknown", CONFLICT: "conflict"}
 
+# The game keeps whatever Nightmare difficulty the user selected. Startup never selects, resets or changes it and
+# never requires a particular one; a difficulty is reported as verified only if a reader actually recognized it
+# (none exists today). Nightmare 1 is the current ACCEPTANCE configuration, not a restriction.
+DIFFICULTY_POLICY = ("preserve the selected Nightmare difficulty: never select, reset or change it, never require a "
+                     "particular one, and do not claim one was verified unless it was actually recognized")
+
 # -- tunables (documented, not magic) ---------------------------------------------------------------------------------
 STABLE_SAMPLES = 3          # consecutive samples of one state/family before any proposal other than "wait"
 STABLE_SPAN = 1.0           # ... spanning at least this many seconds (the runtime ticks every 0.5 s)
@@ -84,7 +90,7 @@ def classify_frame(row, chrono=None, cue=None):
         return FrameState(CONFLICT, tuple(evidence), (reason,))
     lobby = bool(chrono is not None and chrono.lobby)
     event = getattr(chrono, "event", "absent") if chrono is not None else "absent"
-    popup = bool(chrono is not None and chrono.reward_popup)
+    popup = bool(chrono is not None and getattr(chrono, "reward_popup", False))
     if label == "unknown":
         if lobby and event != "absent":
             return FrameState(CONFLICT, tuple(evidence + ["lobby", f"event={event}"]), ("lobby_and_event_page",))
@@ -99,7 +105,7 @@ def classify_frame(row, chrono=None, cue=None):
         return FrameState(CONFLICT, tuple(evidence), ("unrecognized_label",))
     if lobby or event != "absent":
         conflicts.append("menu_evidence_during_" + state)
-    card = bool(chrono is not None and chrono.card == "available" and state in (PROGRESSION, RESULTS))
+    card = bool(chrono is not None and getattr(chrono, "card", "absent") == "available" and state in (PROGRESSION, RESULTS))
     if card:
         evidence.append("chrono_card_available")
     if conflicts:
@@ -286,10 +292,10 @@ POLICY = {
                           "match_found / map_loading / hero_selection observed after the click", "existing replay retry rules"),
     MATCH_FOUND: Policy("adopt_transition", False, "transition family stable", "hero_selection then preparation observed", "existing 120 s limit"),
     MAP_LOADING: Policy("adopt_transition", False, "transition family stable", "hero_selection then preparation observed", "existing 120 s limit"),
-    HERO_SELECTION: Policy("adopt_transition", False, "future guarded Confirm (phase E+): verified Thor, verified Nightmare 1, active Confirm button with no Cancel, safe focus, one bounded click",
+    HERO_SELECTION: Policy("adopt_transition", False, "future guarded Confirm (phase E+): verified Thor portrait, active Confirm button with no Cancel, safe focus, one bounded click; the selected difficulty is preserved, never required",
                            "Thor + CANCEL observed, then preparation; never repeat the click", "existing 120 s limit"),
     BLESSING_SHOP: Policy("hold", False, "overlay behavior at startup is not characterized", "none", "wait for the overlay to clear; operator decides"),
-    LOBBY: Policy("hold", False, "future Start click (phase E): verified solo Blood Hunt, Nightmare 1, active Start button, safe focus, one bounded click",
+    LOBBY: Policy("hold", False, "future Start click (phase E): verified Blood Hunt mode, actionable Start control, appropriate party and matchmaking state, safe focus and input, one bounded click; the selected difficulty is preserved, never required",
                   "match_found or map_loading within a bounded time after the one Start click", "stop; never repeat the click"),
     CHRONO_EVENT: Policy("hold", False, "an event page at startup means unknown claim state; the claim flow starts only from a latched summary",
                          "none", "operator decides"),
@@ -314,8 +320,9 @@ class Proposal:
     start_candidate: bool = False    # lobby only: verified solo Blood Hunt seen (the other Start conditions are listed)
 
 
-LOBBY_START_REQUIREMENTS = ("verified solo Blood Hunt; Nightmare 1; Start button visible and active; safe focus; "
-                            "exactly one bounded click; match_found or map_loading observed as acknowledgement")
+LOBBY_START_REQUIREMENTS = ("verified Blood Hunt mode; an actionable Start control; an appropriate party and matchmaking "
+                            "state (solo, auto-fill off); safe focus and input conditions; exactly one bounded click; "
+                            "match_found or map_loading observed as acknowledgement; " + DIFFICULTY_POLICY)
 
 
 def propose(assessment, chrono_enabled=False):
@@ -345,8 +352,8 @@ def propose(assessment, chrono_enabled=False):
         else:
             action = "guarded_replay_future"                 # Chrono off: replay after positive confirmation only
     elif state == HERO_SELECTION:
-        note = ("a future guarded Confirm needs verified Thor, verified Nightmare 1 and an active Confirm button "
-                "with no Cancel; none of them is read at startup")
+        note = ("a future guarded Confirm needs a verified Thor portrait and an active Confirm button with no Cancel "
+                "(none of them is read at startup); " + DIFFICULTY_POLICY)
         abstain = "hero_confirm_evidence_not_read_at_startup"
     elif state == LOBBY:
         candidate = assessment.lobby_solo

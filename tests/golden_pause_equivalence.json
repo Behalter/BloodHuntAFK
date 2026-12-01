@@ -1,0 +1,1514 @@
+{
+ "long_pause": {
+  "classify_calls": 0,
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "1",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "1",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "1",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "3.000",
+    "1",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "11.100",
+    "1",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "12.100",
+    "1",
+    "",
+    "recovered",
+    "combat/active; fresh advisor"
+   ],
+   [
+    "14.100",
+    "1",
+    "chrono",
+    "match_summary",
+    "outcome=not_latched; evidence=not_evaluated; status=interrupted; ended_by=session_end; eligible=0; evaluated=0; window=none; heading_best=not_evaluated; message_best=not_evaluated; states=absent:0/not_confirmed:0/available:0; longest_streak=0; first_recognized=none; first_recognized_rel=none; first_claimable=none; space=none; space_vs_first_sighting=none; latched=none; collection_began=none; claim_verified=none; deferred=0; end_reason=ABORTED: operator stop."
+   ],
+   [
+    "14.100",
+    "1",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "pause_log": [
+   [
+    2.9999999999999982,
+    10.999999999999998
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "11.099999999999975",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "11.599999999999975",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "12.099999999999975",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "12.599999999999975",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "13.099999999999975",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "13.599999999999975",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "pause_after_arming": {
+  "classify_calls": 0,
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "1",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "1",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "1",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "3.000",
+    "1",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "4.000",
+    "1",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "5.000",
+    "1",
+    "",
+    "recovered",
+    "combat/active; fresh advisor"
+   ],
+   [
+    "7.000",
+    "1",
+    "chrono",
+    "match_summary",
+    "outcome=not_latched; evidence=not_evaluated; status=interrupted; ended_by=session_end; eligible=0; evaluated=0; window=none; heading_best=not_evaluated; message_best=not_evaluated; states=absent:0/not_confirmed:0/available:0; longest_streak=0; first_recognized=none; first_recognized_rel=none; first_claimable=none; space=none; space_vs_first_sighting=none; latched=none; collection_began=none; claim_verified=none; deferred=0; end_reason=ABORTED: operator stop."
+   ],
+   [
+    "7.000",
+    "1",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "pause_log": [
+   [
+    2.9999999999999982,
+    3.9999999999999982
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "pause_during_chrono_flow": {
+  "classify_calls": 4,
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "1",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "1",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "1",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "4.000",
+    "1",
+    "",
+    "input_disabled",
+    "match ending/results evidence; Rune input latched off"
+   ],
+   [
+    "4.000",
+    "1",
+    "",
+    "closeout",
+    "match_ending; phase=match_ending; markers=; wave_observed"
+   ],
+   [
+    "4.000",
+    "1",
+    "",
+    "nav_evidence",
+    "victory=False; click_skip=0.100/0.800, contrast=0.00; click_one_more_round=0.100/0.800, contrast=0.00"
+   ],
+   [
+    "4.500",
+    "1",
+    "",
+    "closeout",
+    "victory_banner; phase=unknown; markers=victory_banner; screen_observed"
+   ],
+   [
+    "5.000",
+    "1",
+    "",
+    "victory_seen",
+    "two consecutive positive victory observations"
+   ],
+   [
+    "5.500",
+    "1",
+    "",
+    "closeout",
+    "mvp; phase=unknown; markers=mvp; screen_observed"
+   ],
+   [
+    "7.500",
+    "1",
+    "",
+    "closeout",
+    "results; phase=post_match; markers=victory_header; screen_observed"
+   ],
+   [
+    "8.000",
+    "1",
+    "",
+    "closeout",
+    "progression; phase=post_match; markers=acquired;victory_header; screen_observed"
+   ],
+   [
+    "8.000",
+    "1",
+    "space",
+    "attempt",
+    "original SPACE template score=0.990"
+   ],
+   [
+    "8.500",
+    "1",
+    "",
+    "closeout",
+    "results; phase=post_match; markers=victory_header; screen_observed"
+   ],
+   [
+    "9.000",
+    "1",
+    "chrono",
+    "available",
+    "two positive reward-card observations"
+   ],
+   [
+    "9.000",
+    "1",
+    "",
+    "nav_evidence",
+    "victory=True; click_skip=0.100/0.800, contrast=0.00; click_one_more_round=0.100/0.800, contrast=0.00"
+   ],
+   [
+    "10.000",
+    "1",
+    "",
+    "closeout",
+    "final_summary; phase=post_match; markers=summary;victory_header; screen_observed"
+   ],
+   [
+    "10.500",
+    "1",
+    "chrono",
+    "begin",
+    "verified summary; exclusive collection sequence"
+   ],
+   [
+    "11.000",
+    "1",
+    "chrono",
+    "match_summary",
+    "outcome=collection_incomplete; evidence=claimable_latched; status=interrupted; ended_by=session_end; eligible=4; evaluated=4; window=7.50-9.00; heading_best=0.970; message_best=0.930; states=absent:2/not_confirmed:0/available:2; longest_streak=2; first_recognized=8.50; first_recognized_rel=+1.00; first_claimable=8.50; space=+0.50; space_vs_first_sighting=-0.50; latched=9.00; collection_began=10.50; claim_verified=none; deferred=0; end_reason=STOPPED: Chrono Rush sequence interrupted by pause: inspect current screen."
+   ],
+   [
+    "11.000",
+    "1",
+    "",
+    "terminated",
+    "STOPPED: Chrono Rush sequence interrupted by pause; inspect current screen."
+   ]
+  ],
+  "pause_log": [
+   [
+    11.0,
+    12.0
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    17,
+    "space"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "match_ending",
+    "unknown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "victory_banner",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "victory_banner",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "mvp",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "6.0",
+    "mvp",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "6.5",
+    "mvp",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "7.0",
+    "mvp",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "7.5",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "8.0",
+    "progression",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "8.5",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "9.0",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "9.5",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "10.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "10.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "click_skip": 1,
+   "matches": 1
+  },
+  "termination": "STOPPED: Chrono Rush sequence interrupted by pause; inspect current screen."
+ },
+ "pause_during_startup_unknown": {
+  "classify_calls": 0,
+  "clicks": [],
+  "events": [
+   [
+    "1.000",
+    "1",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "2.000",
+    "1",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "3.500",
+    "1",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "4.500",
+    "1",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "5.500",
+    "1",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "6.500",
+    "1",
+    "chrono",
+    "match_summary",
+    "outcome=not_latched; evidence=not_evaluated; status=interrupted; ended_by=session_end; eligible=0; evaluated=0; window=none; heading_best=not_evaluated; message_best=not_evaluated; states=absent:0/not_confirmed:0/available:0; longest_streak=0; first_recognized=none; first_recognized_rel=none; first_claimable=none; space=none; space_vs_first_sighting=none; latched=none; collection_began=none; claim_verified=none; deferred=0; end_reason=ABORTED: operator stop."
+   ],
+   [
+    "6.500",
+    "1",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "pause_log": [
+   [
+    1.0,
+    2.0
+   ]
+  ],
+  "presses": [
+   [
+    8,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "0.5",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "2.000000000000001",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "2.500000000000001",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "3.000000000000001",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.500000000000001",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.000000000000001",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.500000000000001",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.000000000000001",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.500000000000001",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.000000000000001",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "pause_in_closeout": {
+  "classify_calls": 6,
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "1",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "1",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "1",
+    "activate",
+    "acknowledged",
+    "two subsequent expected HUD observations"
+   ],
+   [
+    "3.500",
+    "1",
+    "",
+    "input_disabled",
+    "match ending/results evidence; Rune input latched off"
+   ],
+   [
+    "3.500",
+    "1",
+    "",
+    "closeout",
+    "match_ending; phase=match_ending; markers=; wave_observed"
+   ],
+   [
+    "3.500",
+    "1",
+    "",
+    "nav_evidence",
+    "victory=False; click_skip=0.100/0.800, contrast=0.00; click_one_more_round=0.100/0.800, contrast=0.00"
+   ],
+   [
+    "4.000",
+    "1",
+    "",
+    "closeout",
+    "victory_banner; phase=unknown; markers=victory_banner; screen_observed"
+   ],
+   [
+    "4.500",
+    "1",
+    "",
+    "victory_seen",
+    "two consecutive positive victory observations"
+   ],
+   [
+    "5.000",
+    "1",
+    "",
+    "closeout",
+    "mvp; phase=unknown; markers=mvp; screen_observed"
+   ],
+   [
+    "5.500",
+    "1",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "6.600",
+    "1",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "6.600",
+    "1",
+    "",
+    "closeout",
+    "mvp; phase=unknown; markers=mvp; screen_observed"
+   ],
+   [
+    "8.100",
+    "1",
+    "",
+    "closeout",
+    "results; phase=post_match; markers=victory_header; screen_observed"
+   ],
+   [
+    "8.600",
+    "1",
+    "",
+    "closeout",
+    "progression; phase=post_match; markers=acquired;victory_header; screen_observed"
+   ],
+   [
+    "8.600",
+    "1",
+    "",
+    "nav_evidence",
+    "victory=True; click_skip=0.100/0.800, contrast=0.00; click_one_more_round=0.100/0.800, contrast=0.00"
+   ],
+   [
+    "8.600",
+    "1",
+    "space",
+    "attempt",
+    "original SPACE template score=0.990"
+   ],
+   [
+    "9.100",
+    "1",
+    "",
+    "closeout",
+    "results; phase=post_match; markers=victory_header; screen_observed"
+   ],
+   [
+    "9.600",
+    "1",
+    "chrono",
+    "available",
+    "two positive reward-card observations"
+   ],
+   [
+    "10.100",
+    "1",
+    "",
+    "closeout",
+    "final_summary; phase=post_match; markers=summary;victory_header; screen_observed"
+   ],
+   [
+    "10.600",
+    "1",
+    "chrono",
+    "begin",
+    "verified summary; exclusive collection sequence"
+   ],
+   [
+    "11.600",
+    "1",
+    "chrono",
+    "match_summary",
+    "outcome=collection_incomplete; evidence=claimable_latched; status=interrupted; ended_by=session_end; eligible=4; evaluated=4; window=8.10-9.60; heading_best=0.970; message_best=0.930; states=absent:2/not_confirmed:0/available:2; longest_streak=2; first_recognized=9.10; first_recognized_rel=+1.00; first_claimable=9.10; space=+0.50; space_vs_first_sighting=-0.50; latched=9.60; collection_began=10.60; claim_verified=none; deferred=0; end_reason=STOPPED: Chrono Rush unexpected next match."
+   ],
+   [
+    "11.600",
+    "1",
+    "",
+    "terminated",
+    "STOPPED: Chrono Rush unexpected next match."
+   ]
+  ],
+  "pause_log": [
+   [
+    5.499999999999998,
+    6.499999999999998
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ],
+   [
+    16,
+    "space"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "match_ending",
+    "unknown",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "victory_banner",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "victory_banner",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "mvp",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "6.599999999999994",
+    "mvp",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "7.099999999999994",
+    "mvp",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "7.599999999999994",
+    "mvp",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "8.099999999999994",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "8.599999999999994",
+    "progression",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "9.099999999999994",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "9.599999999999994",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "10.099999999999994",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "10.599999999999994",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "11.099999999999994",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "11.599999999999994",
+    "match_found",
+    "unknown",
+    "screen_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "click_skip": 1,
+   "matches": 1
+  },
+  "termination": "STOPPED: Chrono Rush unexpected next match."
+ },
+ "pause_with_pending_rune": {
+  "classify_calls": 0,
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "1",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "1",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "1",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "3.500",
+    "1",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "4.500",
+    "1",
+    "activate",
+    "reconciled",
+    "three fresh expected HUD observations after recovery; delivery causation unknown"
+   ],
+   [
+    "4.500",
+    "1",
+    "",
+    "recovered",
+    "combat/active; fresh advisor"
+   ],
+   [
+    "7.000",
+    "1",
+    "chrono",
+    "match_summary",
+    "outcome=not_latched; evidence=not_evaluated; status=interrupted; ended_by=session_end; eligible=0; evaluated=0; window=none; heading_best=not_evaluated; message_best=not_evaluated; states=absent:0/not_confirmed:0/available:0; longest_streak=0; first_recognized=none; first_recognized_rel=none; first_claimable=none; space=none; space_vs_first_sighting=none; latched=none; collection_began=none; claim_verified=none; deferred=0; end_reason=ABORTED: operator stop."
+   ],
+   [
+    "7.000",
+    "1",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "pause_log": [
+   [
+    2.4999999999999982,
+    3.4999999999999982
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "5.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "6.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ },
+ "two_pauses": {
+  "classify_calls": 0,
+  "clicks": [],
+  "events": [
+   [
+    "0.500",
+    "1",
+    "",
+    "armed",
+    "stable preparation and ready; first match"
+   ],
+   [
+    "1.500",
+    "1",
+    "activate",
+    "attempt",
+    "one F tap; delivery not yet acknowledged"
+   ],
+   [
+    "2.500",
+    "1",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "3.500",
+    "1",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "4.500",
+    "1",
+    "activate",
+    "reconciled",
+    "three fresh expected HUD observations after recovery; delivery causation unknown"
+   ],
+   [
+    "4.500",
+    "1",
+    "",
+    "recovered",
+    "combat/active; fresh advisor"
+   ],
+   [
+    "5.500",
+    "1",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "9.600",
+    "1",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "10.600",
+    "1",
+    "",
+    "recovered",
+    "combat/active; fresh advisor"
+   ],
+   [
+    "12.100",
+    "1",
+    "chrono",
+    "match_summary",
+    "outcome=not_latched; evidence=not_evaluated; status=interrupted; ended_by=session_end; eligible=0; evaluated=0; window=none; heading_best=not_evaluated; message_best=not_evaluated; states=absent:0/not_confirmed:0/available:0; longest_streak=0; first_recognized=none; first_recognized_rel=none; first_claimable=none; space=none; space_vs_first_sighting=none; latched=none; collection_began=none; claim_verified=none; deferred=0; end_reason=ABORTED: operator stop."
+   ],
+   [
+    "12.100",
+    "1",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "pause_log": [
+   [
+    2.4999999999999982,
+    3.4999999999999982
+   ],
+   [
+    5.499999999999997,
+    9.499999999999996
+   ]
+  ],
+  "presses": [
+   [
+    4,
+    "f"
+   ]
+  ],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "preparation",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "combat",
+    "ready",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "3.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.499999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "4.999999999999999",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "9.599999999999984",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "10.099999999999984",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "10.599999999999984",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "11.099999999999984",
+    "combat",
+    "active",
+    "wave_observed"
+   ],
+   [
+    "1",
+    "11.599999999999984",
+    "combat",
+    "active",
+    "wave_observed"
+   ]
+  ],
+  "stats": {
+   "F presses": 1,
+   "Rune acknowledgements": 1,
+   "matches": 1
+  },
+  "termination": "ABORTED: operator stop."
+ }
+}

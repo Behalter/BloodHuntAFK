@@ -75,7 +75,7 @@ class DecisionTests(unittest.TestCase):
         self.assertTrue(all(o.scores[k] > .95 for k in ld.KEYS))
 
     def test_each_missing_lobby_marker_rejects_the_lobby(self):
-        for name in ("no_event_icon", "no_mode", "no_difficulty", "no_start", "only_solo_markers", "blank", "noise", "white"):
+        for name in ("no_event_icon", "no_mode", "no_start", "only_solo_markers", "blank", "noise", "white"):
             with self.subTest(name):
                 self.assertEqual(decision(LOBBY.classify(VARIANTS[name], "exact")), (False, False))
 
@@ -97,15 +97,16 @@ class DecisionTests(unittest.TestCase):
 
 
 class ParityTests(unittest.TestCase):
-    def test_exact_mode_gives_the_same_answer_as_the_chrono_detector(self):
+    def test_exact_mode_with_the_calibrated_label_gives_the_same_answer_as_the_chrono_detector(self):
         for name, frame in VARIANTS.items():
             with self.subTest(name):
-                self.assertEqual(decision(LOBBY.classify(frame, "exact")), reference(frame))
+                self.assertEqual(LOBBY.classify(frame, "exact").matches_chrono(), reference(frame))
 
     def test_auto_mode_gives_the_same_answer_as_exact_and_chrono(self):
         for name, frame in VARIANTS.items():
             with self.subTest(name):
-                self.assertEqual(decision(LOBBY.classify(frame, "auto")), reference(frame))
+                self.assertEqual(decision(LOBBY.classify(frame, "auto")), decision(LOBBY.classify(frame, "exact")))
+                self.assertEqual(LOBBY.classify(frame, "auto").matches_chrono(), reference(frame))
 
     def test_the_1080p_path_agrees_with_the_chrono_detector(self):
         for name in ("full_solo_lobby", "lobby_without_team_solo", "no_start", "blank"):
@@ -114,8 +115,8 @@ class ParityTests(unittest.TestCase):
             big = cv2.resize(frame, (1920, 1080), interpolation=cv2.INTER_CUBIC)
             with self.subTest(name):
                 expected = reference(big)
-                self.assertEqual(decision(LOBBY.classify(big, "exact")), expected)
-                self.assertEqual(decision(LOBBY.classify(big, "auto")), expected)
+                self.assertEqual(LOBBY.classify(big, "exact").matches_chrono(), expected)
+                self.assertEqual(LOBBY.classify(big, "auto").matches_chrono(), expected)
 
     def test_crop_mode_alone_is_not_trusted_to_accept_a_lobby(self):
         """It is documented as a prefilter: its scores can differ from exact, so `auto` always confirms with exact."""
@@ -132,6 +133,99 @@ class ParityTests(unittest.TestCase):
         """Measured on the two recordings: max |exact - crop| 0.098 for lobby templates, so a lobby template at the
         0.80 accept threshold scores at least 0.70 by crops; the prefilter at 0.60 leaves 0.10 more."""
         self.assertLessEqual(ld.PREFILTER, ld.LOBBY_THRESHOLD - .10 - .09)
+
+
+def glyph_columns(a):
+    """Columns of the last ink run of a template: the difficulty digit of \"NIGHTMARE 1\"."""
+    contrast = a.astype(float).std(axis=0)
+    ink = contrast > .45 * contrast.max()
+    end = len(ink) - 1
+    while end > 0 and not ink[end]:
+        end -= 1
+    start = end
+    while start > 0 and ink[start - 1]:
+        start -= 1
+    return start, end + 1
+
+
+def frame_with_label(label):
+    """A full solo lobby whose difficulty label is the given array (None = no label at all)."""
+    f = lobby_frame(skip=("nightmare",))
+    if label is not None:
+        _, (x, y, x2, y2), _ = REFERENCES["nightmare"]
+        f[y:y + label.shape[0], x:x + label.shape[1]] = label[:, :, None]
+    return f
+
+
+def altered_labels():
+    base = CHRONO.templates["nightmare"]
+    s, e = glyph_columns(base)
+    blank = base.copy()
+    blank[:, s:e] = int(np.median(base))
+    heavy = base.copy()
+    heavy[:, s:min(base.shape[1], e + (e - s))] = int(base.max() * .85)
+    inverted = base.copy()
+    inverted[:, s:e] = (255 - base[:, s:e].astype(int)).clip(0, 255).astype(np.uint8)
+    return {"calibrated": base, "no_label": None, "digit_blanked": blank, "digit_heavier": heavy, "digit_inverted": inverted}
+
+
+class DifficultyAgnosticTests(unittest.TestCase):
+    """The user keeps whatever Nightmare difficulty they selected: the lobby verdict never depends on the label."""
+
+    def test_the_lobby_and_solo_verdicts_are_the_same_whatever_the_label_looks_like(self):
+        for mode in ("exact", "auto"):
+            for name, label in altered_labels().items():
+                with self.subTest((mode, name)):
+                    o = LOBBY.classify(frame_with_label(label), mode)
+                    self.assertEqual(decision(o), (True, True))
+
+    def test_the_label_is_information_only_and_does_not_claim_a_difficulty(self):
+        flags = {name: LOBBY.classify(frame_with_label(label), "exact").calibrated_label
+                 for name, label in altered_labels().items()}
+        self.assertTrue(flags["calibrated"])
+        self.assertFalse(flags["no_label"])
+        self.assertFalse(flags["digit_heavier"])                         # below its threshold in the simulation
+        # False means "does not look like the calibrated label", never "a different difficulty": the name says so
+        self.assertNotIn("difficulty", [f for f in vars(LOBBY.classify(frame_with_label(None), "exact"))])
+
+    def test_chrono_parity_is_kept_through_matches_chrono_even_for_altered_labels(self):
+        for name, label in altered_labels().items():
+            frame = frame_with_label(label)
+            with self.subTest(name):
+                self.assertEqual(LOBBY.classify(frame, "exact").matches_chrono(), reference(frame))
+                self.assertEqual(LOBBY.classify(frame, "auto").matches_chrono(), reference(frame))
+
+    def test_the_label_is_scored_only_after_the_lobby_decision(self):
+        self.assertNotIn(ld.LABEL_KEY, LOBBY.classify(VARIANTS["blank"], "exact").scores)
+        self.assertNotIn(ld.LABEL_KEY, LOBBY.classify(VARIANTS["no_start"], "exact").scores)
+        self.assertIn(ld.LABEL_KEY, LOBBY.classify(VARIANTS["full_solo_lobby"], "exact").scores)
+
+    def test_the_label_is_in_no_decision_key_set(self):
+        self.assertNotIn(ld.LABEL_KEY, ld.LOBBY_KEYS)
+        self.assertNotIn(ld.LABEL_KEY, ld.SOLO_KEYS)
+        self.assertIn(ld.LABEL_KEY, ld.KEYS)
+
+    def test_the_prefilter_never_consults_the_label(self):
+        o = LOBBY.classify(frame_with_label(None), "auto")
+        self.assertEqual(decision(o), (True, True))
+        blank = LOBBY.classify(VARIANTS["blank"], "auto")
+        self.assertEqual(list(blank.scores), [ld.LOBBY_KEYS[0]])
+
+    def test_a_missing_mode_or_start_still_rejects_whatever_the_label_says(self):
+        for skip in ("blood_hunt", "start", "lobby_event"):
+            f = lobby_frame(skip=(skip,))
+            with self.subTest(skip):
+                self.assertFalse(LOBBY.classify(f, "exact").lobby)
+
+    def test_a_calibrated_label_alone_is_not_a_lobby(self):
+        f = lobby_frame(names=(ld.LABEL_KEY,))
+        self.assertEqual(decision(LOBBY.classify(f, "exact")), (False, False))
+
+    def test_solo_state_is_still_required_for_a_solo_verdict(self):
+        for skip in ("team_solo", "autofill_off"):
+            o = LOBBY.classify(lobby_frame(skip=(skip,)), "exact")
+            with self.subTest(skip):
+                self.assertEqual(decision(o), (True, False))
 
 
 class IndependenceTests(unittest.TestCase):
@@ -160,6 +254,7 @@ class IndependenceTests(unittest.TestCase):
         for name in ld.KEYS:
             self.assertTrue(np.array_equal(LOBBY.templates[name], CHRONO.templates[name]), name)
         self.assertEqual(ld.LOBBY_THRESHOLD, .80)
+        self.assertEqual(ld.LABEL_THRESHOLD, .80)
         self.assertEqual(ld.SOLO_THRESHOLDS, {"team_solo": .90, "autofill_off": .95})
         chrono_src = (ROOT / "scripts" / "chrono_detector.py").read_text(encoding="utf-8")
         self.assertIn("fixed('lobby_event') >= .80", chrono_src)

@@ -17,6 +17,14 @@ match can end in a verified victory and is then `adopted_partial_verified_victor
 Chrono reward-window coverage (`full`, `partial`, `unobserved`, or `n/a` before any post-match screen) comes from the
 classifier's WindowTracker, never from the first post-match screen alone.
 
+Difficulty: the game keeps whatever Nightmare difficulty the user selected. Nothing here selects, resets or changes
+it, nothing requires a particular one (Nightmare 1 is the current acceptance configuration, not a restriction), and
+`Decision.difficulty` is `not_read` unless a reader actually recognized a value (none exists today). The machine's
+decisions are identical whatever value is passed.
+
+Unattended post-match adoption needs defeat and draw handling (`defeat_handling_available`, default False): until it
+exists an adopted closeout may observe (latch feed) but offers no navigation action.
+
 Timers mirror the runtime (design notes: docs/research/startup_adoption_design.md):
   120 s  no match adopted since the start or the last resume   (`arm_since`, reset on resume)
   120 s  next-match wait                                       (`next_since`, reset on resume)
@@ -51,6 +59,10 @@ CONFLICT_STOP_AFTER = 10.0               # offline design only: CONTINUOUS confl
 PROTECTED_WINDOW_LIMIT = 20.0            # offline design only: a Chrono-protected card screen that does not advance
 HERO_ACK_LIMIT = 10.0                    # offline design only: hero Confirm acknowledgement (Thor + Cancel)
 RUNE_STABLE_SAMPLES = sc.RUNE_READY_SAMPLES
+
+# Every symbolic future action the machine can ever name. None of them selects or changes a difficulty.
+FUTURE_ACTIONS = ("arm_when_ready", "rune_press", "latch_feed", "space_advance", "chrono_flow", "guarded_replay",
+                  "existing_next_match_wait", "hero_confirm", "lobby_start (phase E)", "chrono_flow (owns input)")
 
 
 # -- Rune policy for adopting ongoing combat -------------------------------------------------------------------------------
@@ -94,10 +106,11 @@ class Inputs:
     victory_verified: bool = False        # the runtime's two-victory-frame rule has fired
     replay_button_active: bool = False    # the runtime's One More Round check
     defeat_seen: bool = False             # placeholder: no detector exists yet (evidence needed)
-    # hero selection (a future guarded Confirm): the runtime's hero_score checks, plus a Nightmare 1 reader that
-    # DOES NOT EXIST yet (the existing check verifies the Thor portrait and the Confirm button only)
+    defeat_handling_available: bool = False   # a defeat/draw detector and its handling exist (none does yet)
+    difficulty_recognized: str = ""       # a difficulty a reader actually recognized (none exists); information only
+    # hero selection (a future guarded Confirm): the runtime's existing hero_score checks, Thor portrait and
+    # Confirm/Cancel button. No difficulty evidence is required or read: the selected difficulty is preserved.
     hero_thor: bool = False
-    hero_nightmare1: bool = False
     hero_confirm_active: bool = False
     hero_cancel_visible: bool = False
     hero_confirm_sent_at: object = None   # time of the one Confirm click, once it has happened
@@ -120,6 +133,8 @@ class Decision:
     sends_input: bool = False
     conflict_seconds: float = 0.0         # CONTINUOUS conflicting evidence so far (separate from unknown frames)
     unknown_seconds: float = 0.0          # continuous unknown or loading frames so far (bounded by other limits)
+    difficulty: str = "not_read"          # the recognized difficulty, or `not_read`; never verified by assumption
+    gates: tuple = ()                     # unmet preconditions that remove navigation actions (defeat/draw handling)
 
 
 class AdoptionMachine:
@@ -153,7 +168,8 @@ class AdoptionMachine:
                         self.coverage, report, counters, kw.pop("requires_approval", ""), mode == PROTECTIVE_STOP,
                         False,
                         0.0 if self.conflict_since is None else t - self.conflict_since,
-                        0.0 if self.unknown_since is None else t - self.unknown_since)
+                        0.0 if self.unknown_since is None else t - self.unknown_since,
+                        inp.difficulty_recognized or "not_read", kw.pop("gates", ()))
 
     def _stop(self, t, reason, inp):
         self.stop_reason = reason
@@ -277,9 +293,10 @@ class AdoptionMachine:
         return self._decide(t, HOLD, f"{s}: no safe action defined", inp, blocked=("everything",))
 
     def _hero(self, t, inp):
-        """A future guarded hero-selection Confirm: verified Thor, verified Nightmare 1 and an active Confirm button
-        with no Cancel, safe focus (checked for every state), exactly ONE bounded click, acknowledged by Thor +
-        Cancel within HERO_ACK_LIMIT. Never repeated. Offline model: nothing here clicks."""
+        """A future guarded hero-selection Confirm: a verified Thor portrait and an active Confirm button with no
+        Cancel (the runtime's existing evidence), safe focus (checked for every state), exactly ONE bounded click,
+        acknowledged by Thor + Cancel within HERO_ACK_LIMIT, started only after the click. Never repeated. The
+        selected difficulty is preserved and not required. Offline model: nothing here clicks."""
         sent = inp.hero_confirm_sent_at
         if sent is not None:
             if inp.hero_ack_seen:
@@ -290,7 +307,6 @@ class AdoptionMachine:
             return self._decide(t, NEXT_MATCH_WAIT, "waiting for the hero confirm acknowledgement; the click is never repeated",
                                 inp, blocked=("hero_confirm", "rune", "replay", "space"))
         missing = [name for name, ok in (("verified_thor", inp.hero_thor),
-                                         ("verified_nightmare_1", inp.hero_nightmare1),
                                          ("active_confirm_button_without_cancel",
                                           inp.hero_confirm_active and not inp.hero_cancel_visible)) if not ok]
         if missing:
@@ -300,6 +316,14 @@ class AdoptionMachine:
                             inp, future=("hero_confirm",), blocked=("rune", "replay", "space"),
                             requires_approval="a live hero Confirm click in an unattended start needs PM approval (offline model only)")
 
+    def _gate(self, inp, future, blocked):
+        """Unattended post-match adoption needs defeat and draw handling. Until it exists an adopted closeout may
+        observe (latch feed) but offers no navigation action; the gate is reported, never silently applied."""
+        if inp.defeat_handling_available or not self.adopted:
+            return tuple(future), tuple(blocked), ()
+        return (tuple(f for f in future if f == "latch_feed"), tuple(blocked) + ("navigation",),
+                ("defeat_draw_handling",))
+
     def _closeout(self, t, inp):
         a = inp.assessment
         s = a.state
@@ -308,6 +332,12 @@ class AdoptionMachine:
         if self.adopted is None:
             self.adopted, self.status = True, sc.MATCH_ADOPTED_PARTIAL
         cov = a.window_coverage
+
+        def emit(mode, reason, future, blocked):
+            fut, blk, gates = self._gate(inp, future, blocked)
+            return self._decide(t, mode, reason + (" [gated: defeat_draw_handling]" if gates and fut != tuple(future) else ""),
+                                inp, future=fut, blocked=blk, gates=gates)
+
         blocked = ["rune"]
         future = []
         if s in sc.CHRONO_WINDOW:
@@ -316,29 +346,25 @@ class AdoptionMachine:
             if protected:
                 blocked += ["space", "replay"]            # hold navigation until the window is seen or the summary comes
                 if t - self.closeout_since > PROTECTED_WINDOW_LIMIT:
-                    return self._decide(t, HOLD_OPERATOR,
-                                        "results_not_advancing: SPACE is held to protect the Chrono reward; an operator "
-                                        "may press SPACE, and the closeout timeout still applies", inp,
-                                        future=tuple(future), blocked=tuple(blocked))
+                    return emit(HOLD_OPERATOR,
+                                "results_not_advancing: SPACE is held to protect the Chrono reward; an operator "
+                                "may press SPACE, and the closeout timeout still applies", future, blocked)
             elif inp.victory_verified:
                 future.append("space_advance")
             else:
                 blocked.append("space")                   # no navigation before a verified victory
-            return self._decide(t, ADOPT_CLOSEOUT, f"adopted closeout at {s}: latch feed first; navigation gated", inp,
-                                future=tuple(future), blocked=tuple(blocked))
+            return emit(ADOPT_CLOSEOUT, f"adopted closeout at {s}: latch feed first; navigation gated", future, blocked)
         # final summary
         if inp.chrono_enabled and inp.latch_available:
-            return self._decide(t, ADOPT_CLOSEOUT, "final summary with the reward latched: the normal Chrono claim flow",
-                                inp, future=("chrono_flow",), blocked=tuple(blocked + ["replay"]))
+            return emit(ADOPT_CLOSEOUT, "final summary with the reward latched: the normal Chrono claim flow",
+                        ("chrono_flow",), blocked + ["replay"])
         if inp.chrono_enabled and cov != sc.COVERAGE_FULL:
             label = "chrono_window_partial" if cov == sc.COVERAGE_PARTIAL else "chrono_window_unobserved"
-            return self._decide(t, HOLD_OPERATOR, f"{label} (coverage={cov}): an operator decides", inp,
-                                blocked=tuple(blocked + ["replay", "space"]))
+            return emit(HOLD_OPERATOR, f"{label} (coverage={cov}): an operator decides", (), blocked + ["replay", "space"])
         if not inp.victory_verified:
-            return self._decide(t, PROTECTIVE_HOLD, "victory_not_verified: no navigation before a verified victory", inp,
-                                blocked=tuple(blocked + ["replay", "space"]))
+            return emit(PROTECTIVE_HOLD, "victory_not_verified: no navigation before a verified victory", (),
+                        blocked + ["replay", "space"])
         if not inp.replay_button_active:
-            return self._decide(t, ADOPT_CLOSEOUT, "final summary: waiting for an active One More Round button", inp,
-                                blocked=tuple(blocked + ["replay"]))
-        return self._decide(t, ADOPT_CLOSEOUT, "final summary: verified victory and active button", inp,
-                            future=("guarded_replay",), blocked=tuple(blocked))
+            return emit(ADOPT_CLOSEOUT, "final summary: waiting for an active One More Round button", (),
+                        blocked + ["replay"])
+        return emit(ADOPT_CLOSEOUT, "final summary: verified victory and active button", ("guarded_replay",), blocked)

@@ -4,10 +4,14 @@ Read-only. Recordings are private and NOT in this repository; prints numbers onl
 
   python -I docs/research/lobby_detector_parity.py <repo root> <video> [<video> ...]
 
-Per video: samples (2 Hz), how many the Chrono detector calls lobby and solo, mismatches of the standalone detector
-in exact mode and in auto mode (crop prefilter, then exact), median and maximum milliseconds per frame for the full
-Chrono classify and for both lobby modes, and the lowest lobby-template score seen on a frame the Chrono detector
-accepts (how close real lobbies sit to the 0.80 threshold).
+The standalone detector is DIFFICULTY-AGNOSTIC (the 'NIGHTMARE 1' label is information only); `matches_chrono()`
+adds the label back so it can be compared with ChronoDetector exactly.
+
+Per video: samples (2 Hz), how many the Chrono detector calls lobby and solo, how many the agnostic detector calls
+lobby and solo, mismatches of `matches_chrono()` in exact mode and in auto mode (crop prefilter, then exact),
+frames where the agnostic verdict differs from Chrono's, median and maximum milliseconds per frame, and the
+lowest score of each lobby template on accepted frames (how close real lobbies sit to the 0.80 threshold; the
+label's margin shows how fragile a label-dependent test is).
 """
 import statistics
 import sys
@@ -32,8 +36,8 @@ def timed(fn, frame, sink):
 
 
 for video in sys.argv[2:]:
-    total = lobby_frames = solo_frames = mismatch_exact = mismatch_auto = 0
-    t_chrono, t_exact, t_auto, lowest = [], [], [], []
+    total = lobby_frames = solo_frames = mismatch_exact = mismatch_auto = agnostic_lobby = agnostic_solo = differs = 0
+    t_chrono, t_exact, t_auto, lowest, label = [], [], [], {k: [] for k in LOBBY_KEYS}, []
     for _, frame in sampled_frames(Path(video), 2.0):
         total += 1
         c = timed(chrono.classify, frame, t_chrono)
@@ -41,14 +45,23 @@ for video in sys.argv[2:]:
         a = timed(lambda f: lobby.classify(f, "auto"), frame, t_auto)
         lobby_frames += c.lobby
         solo_frames += c.solo_verified
-        mismatch_exact += (e.lobby, e.solo_verified) != (c.lobby, c.solo_verified)
-        mismatch_auto += (a.lobby, a.solo_verified) != (c.lobby, c.solo_verified)
-        if c.lobby:
-            lowest.append(min(e.scores[n] for n in LOBBY_KEYS))
+        mismatch_exact += e.matches_chrono() != (c.lobby, c.solo_verified)
+        mismatch_auto += a.matches_chrono() != (c.lobby, c.solo_verified)
+        agnostic_lobby += e.lobby
+        agnostic_solo += e.solo_verified
+        differs += (e.lobby, e.solo_verified) != (c.lobby, c.solo_verified)
+        if e.lobby:
+            for k in LOBBY_KEYS:
+                lowest[k].append(e.scores[k])
+            label.append(e.scores["nightmare"])
     med = statistics.median
-    print(f"{Path(video).name[:14]}...: {total} samples, lobby {lobby_frames}, solo {solo_frames}; "
-          f"mismatches exact {mismatch_exact}, auto {mismatch_auto}")
+    print(f"{Path(video).name[:14]}...: {total} samples; chrono lobby {lobby_frames} solo {solo_frames}; "
+          f"agnostic lobby {agnostic_lobby} solo {agnostic_solo}; verdict differs from chrono on {differs}; "
+          f"matches_chrono mismatches exact {mismatch_exact}, auto {mismatch_auto}")
     print(f"  ms median/max: chrono full {med(t_chrono):.2f}/{max(t_chrono):.1f}  lobby exact {med(t_exact):.2f}/{max(t_exact):.1f}"
           f"  lobby auto {med(t_auto):.2f}/{max(t_auto):.1f}")
-    if lowest:
-        print(f"  lowest lobby-template score on accepted frames: min {min(lowest):.3f}, median {med(lowest):.3f}")
+    for k, values in lowest.items():
+        if values:
+            print(f"  {k}: min {min(values):.3f}, median {med(values):.3f} on {len(values)} agnostic-lobby frames")
+    if label:
+        print(f"  difficulty label ('NIGHTMARE 1' calibrated, information only): min {min(label):.3f}, median {med(label):.3f}")

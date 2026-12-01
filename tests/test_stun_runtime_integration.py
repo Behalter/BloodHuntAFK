@@ -61,6 +61,7 @@ class RuntimeFixture:
         self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
         self.boss = boss    # None = leave WAVE_BOSS_PHASE unset (runtime default: off)
         self.startup_shadow = startup_shadow   # None = leave WAVE_STARTUP_SHADOW unset (runtime default: off)
+        self.app_logs = []                     # lines the runtime writes through common.log
         self.chrono = chrono   # True: WAVE_CHRONO on; frames carry a `chrono` observation (default: no card)
         self.storage = storage          # True: summary frames marked "storage" show the warning
         self.routine_calls = []         # (observer is not None) per guarded routine call
@@ -122,7 +123,7 @@ class RuntimeFixture:
             bundle = root / wave_templates.BUNDLE_RELATIVE
             bundle.parent.mkdir(parents=True)
             bundle.touch()
-            common = NS(DEBUG=root, HERE=root, stamp=lambda: "test", log=lambda _: None)
+            common = NS(DEBUG=root, HERE=root, stamp=lambda: "test", log=self.app_logs.append)
             settings = NS(WAVE_AUTHORIZED_TEST=True, MAX_HOURS=1.,
                           HEAL_EVERY=0., HEAL_DELAY_POST_F=0., PAUSE_KEY=0x77,
                           QUIT_KEY=0x79, GAME_TITLE="synthetic", GAME_CLASS="synthetic",

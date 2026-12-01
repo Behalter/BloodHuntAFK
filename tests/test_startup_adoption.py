@@ -25,7 +25,9 @@ class Driver:
         self.observer = sc.StartupObserver()
         self.machine = ad.AdoptionMachine()
         self.t = 0.
-        self.defaults = defaults
+        # The behavior tests model the FUTURE defeat/draw handling as present; the real default (False) is covered
+        # by GateTests, which pass defeat_handling_available=False explicitly.
+        self.defaults = {"defeat_handling_available": True, **defaults}
         self.decisions = []
 
     def tick(self, state, chrono_obs=None, **kw):
@@ -427,24 +429,27 @@ class JourneyTests(unittest.TestCase):
 
 
 class HeroConfirmTests(unittest.TestCase):
-    """A future guarded hero Confirm: verified Thor, verified Nightmare 1, active Confirm without Cancel, safe focus,
-    exactly one bounded click, acknowledged by Thor + Cancel. Offline model only: nothing here clicks."""
-    FULL = dict(hero_thor=True, hero_nightmare1=True, hero_confirm_active=True)
+    """A future guarded hero Confirm: a verified Thor portrait and an active Confirm button without Cancel (the
+    runtime's existing evidence), safe focus, exactly one bounded click, acknowledged by Thor + Cancel. The selected
+    difficulty is neither required nor read. Offline model only: nothing here clicks."""
+    FULL = dict(hero_thor=True, hero_confirm_active=True)
 
     def at_hero(self, n=4, **kw):
         drv = Driver()
         return drv, drv.run(sc.HERO_SELECTION, n, **kw)
 
     def test_no_evidence_holds_and_names_everything_missing(self):
+        """Two items are required, and no difficulty is among them."""
         _, d = self.at_hero()
         self.assertEqual(d.mode, ad.HOLD_OPERATOR)
-        for name in ("verified_thor", "verified_nightmare_1", "active_confirm_button_without_cancel"):
+        for name in ("verified_thor", "active_confirm_button_without_cancel"):
             self.assertIn(name, d.reason)
+        self.assertNotIn("nightmare", d.reason.lower())
         self.assertIn("hero_confirm", d.blocked)
         self.assertNotIn("hero_confirm", d.future)
 
     def test_each_single_missing_item_holds_and_is_named(self):
-        for missing, label in (("hero_thor", "verified_thor"), ("hero_nightmare1", "verified_nightmare_1"),
+        for missing, label in (("hero_thor", "verified_thor"),
                                ("hero_confirm_active", "active_confirm_button_without_cancel")):
             kw = {**self.FULL, missing: False}
             _, d = self.at_hero(**kw)
@@ -458,12 +463,12 @@ class HeroConfirmTests(unittest.TestCase):
         self.assertEqual(d.mode, ad.HOLD_OPERATOR)
         self.assertIn("active_confirm_button_without_cancel", d.reason)
 
-    def test_the_realistic_case_today_holds_because_no_nightmare_1_reader_exists(self):
-        """The existing hero check verifies the Thor portrait and the Confirm button; its log line says
-        'Nightmare 1' but no template reads the difficulty on that screen."""
+    def test_the_evidence_the_runtime_already_reads_is_enough_and_no_difficulty_reader_is_needed(self):
+        """The existing hero check reads the Thor portrait and the Confirm/Cancel button; no template on that screen
+        reads the difficulty, and none is required."""
         _, d = self.at_hero(hero_thor=True, hero_confirm_active=True)
-        self.assertEqual((d.mode, d.future), (ad.HOLD_OPERATOR, ()))
-        self.assertIn("verified_nightmare_1", d.reason)
+        self.assertEqual((d.mode, d.future), (ad.NEXT_MATCH_WAIT, ("hero_confirm",)))
+        self.assertEqual(d.difficulty, "not_read")
 
     def test_complete_evidence_allows_exactly_one_future_confirm_and_still_needs_approval(self):
         _, d = self.at_hero(**self.FULL)
@@ -829,6 +834,207 @@ class PauseResumeTests(unittest.TestCase):
         drv.tick(sc.MVP, focus_ok=False)
         drv.pause(1.)
         self.assertEqual(drv.tick(sc.MVP).mode, ad.PROTECTIVE_STOP)
+
+
+class DifficultyAgnosticMachineTests(unittest.TestCase):
+    """Nightmare 1 is the current acceptance configuration, not a restriction. The machine never requires, selects,
+    resets or changes a difficulty, and never claims one was verified unless a reader actually recognized it."""
+    DIFFICULTIES = ("", "nightmare_1", "nightmare_2", "nightmare_3", "nightmare_9", "a_future_value")
+
+    @staticmethod
+    def journey(difficulty):
+        """A broad run through every start state and flow; returns every decision."""
+        out = []
+        for chrono_enabled in (False, True):
+            for state in (sc.PREPARATION, combat_row("ready"), sc.MVP, sc.RESULTS, sc.FINAL_SUMMARY, sc.MATCH_FOUND,
+                          sc.MAP_LOADING, sc.HERO_SELECTION, sc.UNKNOWN, sc.BLESSING_SHOP):
+                drv = Driver(chrono_enabled=chrono_enabled, ability="clear", difficulty_recognized=difficulty,
+                             hero_thor=True, hero_confirm_active=True)
+                drv.run(state, 5)
+                drv.run(sc.FINAL_SUMMARY, 3, victory_verified=True, replay_button_active=True)
+                out.extend(drv.decisions)
+        return out
+
+    def test_there_is_no_input_for_a_required_difficulty(self):
+        import dataclasses
+        self.assertFalse([f.name for f in dataclasses.fields(ad.Inputs) if "nightmare" in f.name.lower()])
+        self.assertFalse([f.name for f in dataclasses.fields(ad.Inputs) if f.name.startswith("hero_") and "difficulty" in f.name])
+
+    def test_decisions_are_identical_whatever_difficulty_is_passed(self):
+        import dataclasses
+        reference = [dataclasses.replace(d, difficulty="x") for d in self.journey("")]
+        for value in self.DIFFICULTIES[1:]:
+            got = [dataclasses.replace(d, difficulty="x") for d in self.journey(value)]
+            with self.subTest(value):
+                self.assertEqual(got, reference)
+
+    def test_a_difficulty_is_reported_only_if_it_was_recognized(self):
+        self.assertTrue(all(d.difficulty == "not_read" for d in self.journey("")))
+        for value in self.DIFFICULTIES[1:]:
+            self.assertTrue(all(d.difficulty == value for d in self.journey(value)), value)
+
+    def test_no_decision_text_mentions_nightmare_or_a_difficulty_requirement(self):
+        for d in self.journey(""):
+            text = " ".join([d.reason, d.requires_approval, " ".join(d.future), " ".join(d.blocked)]).lower()
+            self.assertNotIn("nightmare", text)
+            self.assertNotIn("difficulty", text)
+
+    def test_every_future_action_is_enumerated_and_none_touches_the_difficulty(self):
+        names = set()
+        for value in ("", "nightmare_2"):
+            for d in self.journey(value):
+                names.update(d.future)
+        self.assertTrue(names <= set(ad.FUTURE_ACTIONS), names - set(ad.FUTURE_ACTIONS))
+        for name in ad.FUTURE_ACTIONS:
+            for word in ("difficulty", "select", "change", "reset", "nightmare", "mode"):
+                self.assertNotIn(word, name.lower())
+
+    def test_no_module_contains_a_difficulty_changing_action(self):
+        for module in ("startup_adoption", "startup_classifier", "startup_shadow", "lobby_detector"):
+            src = (ROOT / "scripts" / f"{module}.py").read_text(encoding="utf-8").lower()
+            for phrase in ("select_difficulty", "change_difficulty", "set_difficulty", "reset_difficulty", "pick_difficulty"):
+                with self.subTest((module, phrase)):
+                    self.assertNotIn(phrase, src)
+
+    def test_hero_and_lobby_evidence_never_includes_a_difficulty(self):
+        drv = Driver(hero_thor=True, hero_confirm_active=True)
+        d = drv.run(sc.HERO_SELECTION, 4)
+        self.assertEqual(d.future, ("hero_confirm",))
+        lobby = Driver()
+        for _ in range(4):
+            d = lobby.tick(sc.UNKNOWN, chrono(lobby=True, solo=True))
+        self.assertEqual(d.future, ("lobby_start (phase E)",))
+
+    def test_the_policy_is_stated_in_the_module_documentation(self):
+        doc = " ".join(ad.__doc__.split())
+        for part in ("Nothing here selects, resets or changes it", "nothing requires a particular one",
+                     "Nightmare 1 is the current acceptance configuration, not a restriction", "`not_read`"):
+            self.assertIn(part, doc)
+
+
+class GateTests(unittest.TestCase):
+    """Unattended post-match adoption needs defeat and draw handling. The real default is that none exists."""
+    NAVIGATION = {"space_advance", "chrono_flow", "guarded_replay"}
+
+    def test_the_default_is_that_defeat_handling_is_not_available(self):
+        self.assertIs(ad.Inputs(assessment=None).defeat_handling_available, False)
+
+    def test_an_adopted_closeout_without_defeat_handling_may_only_observe(self):
+        for chrono_enabled in (False, True):
+            for latch in (False, True):
+                for victory in (False, True):
+                    for button in (False, True):
+                        drv = Driver(defeat_handling_available=False, chrono_enabled=chrono_enabled)
+                        drv.run(sc.MVP, 2)
+                        drv.run(sc.RESULTS, 4, latch_available=latch, victory_verified=victory)
+                        d = drv.run(sc.FINAL_SUMMARY, 4, latch_available=latch, victory_verified=victory,
+                                    replay_button_active=button)
+                        with self.subTest((chrono_enabled, latch, victory, button)):
+                            for decision in drv.decisions:
+                                self.assertFalse(set(decision.future) & self.NAVIGATION, decision)
+                                self.assertFalse(decision.sends_input)
+                            self.assertTrue(set(d.future) <= {"latch_feed"})
+
+    def test_the_gate_is_reported_and_navigation_is_blocked(self):
+        drv = Driver(defeat_handling_available=False)
+        drv.run(sc.RESULTS, 4)
+        d = drv.run(sc.RESULTS, 2, victory_verified=True)
+        self.assertEqual(d.gates, ("defeat_draw_handling",))
+        self.assertIn("navigation", d.blocked)
+        self.assertIn("latch_feed", d.future)
+        self.assertIn("[gated: defeat_draw_handling]", d.reason)
+
+    def test_a_latched_reward_does_not_override_the_gate(self):
+        drv = Driver(defeat_handling_available=False, chrono_enabled=True)
+        drv.run(sc.RESULTS, 3, latch_available=True)
+        d = drv.run(sc.FINAL_SUMMARY, 4, latch_available=True, victory_verified=True)
+        self.assertEqual((d.mode, d.future, d.gates), (ad.ADOPT_CLOSEOUT, (), ("defeat_draw_handling",)))
+
+    def test_lifting_the_gate_restores_the_navigation_decisions(self):
+        drv = Driver(defeat_handling_available=True)
+        drv.run(sc.MVP, 2)
+        drv.run(sc.RESULTS, 3, victory_verified=True)
+        d = drv.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
+        self.assertEqual((d.future, d.gates), (("guarded_replay",), ()))
+
+    def test_the_gate_does_not_touch_combat_adoption_or_fully_managed_matches(self):
+        d = Driver(defeat_handling_available=False, ability="clear").run(combat_row("ready"), 4)
+        self.assertEqual((d.mode, d.future, d.gates), (ad.ADOPT_COMBAT, ("rune_press",), ()))
+        managed = Driver(defeat_handling_available=False, chrono_enabled=True)
+        managed.run(sc.PREPARATION, 4)
+        d = managed.run(sc.RESULTS, 4)
+        self.assertEqual((d.mode, d.future, d.blocked, d.gates), (ad.MANAGED, (), (), ()))
+
+    def test_the_gate_keeps_the_operator_holds_and_the_stops(self):
+        drv = Driver(defeat_handling_available=False, chrono_enabled=True)
+        drv.run(sc.RESULTS, 3)
+        d = drv.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
+        self.assertEqual(d.mode, ad.HOLD_OPERATOR)
+        d = drv.tick(sc.FINAL_SUMMARY, focus_ok=False)
+        self.assertEqual(d.mode, ad.PROTECTIVE_STOP)
+
+
+class PreservedPhaseDDecisionsTests(unittest.TestCase):
+    """Decisions that remain approved for offline design (PM assignment, task 3)."""
+
+    def test_the_hero_acknowledgement_timer_starts_only_after_a_real_click(self):
+        drv = Driver(hero_thor=True, hero_confirm_active=True)
+        d = None
+        while drv.t < 100:                                     # well past the 10 s acknowledgement value, no click
+            d = drv.tick(sc.HERO_SELECTION)
+            self.assertNotIn("hero_confirm_not_acknowledged", d.reason)
+            self.assertFalse(d.terminal)
+        self.assertEqual(d.future, ("hero_confirm",))
+        sent = drv.t
+        d = drv.hold(sc.HERO_SELECTION, ad.HERO_ACK_LIMIT - 1, hero_thor=True, hero_confirm_active=True,
+                     hero_confirm_sent_at=sent)
+        self.assertFalse(d.terminal)                           # the clock runs from the click, not before
+        d = drv.hold(sc.HERO_SELECTION, 1.5, hero_thor=True, hero_confirm_active=True, hero_confirm_sent_at=sent)
+        self.assertTrue(d.terminal)
+
+    def test_twenty_seconds_never_advances_the_results_by_themselves(self):
+        for seconds in (19.5, 20.5, 45, 85):
+            drv = Driver(chrono_enabled=True)
+            drv.run(sc.RESULTS, 4)
+            drv.hold(sc.RESULTS, seconds, victory_verified=True)
+            for d in drv.decisions:
+                self.assertNotIn("space_advance", d.future)
+                self.assertTrue(set(d.future) <= {"latch_feed"})
+                self.assertFalse(d.sends_input)
+
+    def test_incomplete_coverage_still_holds_for_the_operator(self):
+        for start in (sc.RESULTS, sc.PROGRESSION, sc.FINAL_SUMMARY):
+            drv = Driver(chrono_enabled=True)
+            drv.run(start, 3)
+            d = drv.run(sc.FINAL_SUMMARY, 4, victory_verified=True, replay_button_active=True)
+            with self.subTest(start):
+                self.assertEqual(d.mode, ad.HOLD_OPERATOR)
+
+    def test_adopted_partial_is_kept_and_nothing_is_invented(self):
+        drv = Driver(ability="clear")
+        d = drv.run(combat_row("active"), 5)
+        self.assertEqual((d.status, d.rune.counts_as_acknowledged), ("adopted_partial", False))
+        self.assertTrue(all(v == 0 for k, v in d.counters.items()))
+        d = Driver().run(sc.MVP, 4, victory_verified=True)
+        self.assertEqual((d.report, d.counters["fully_managed_matches"], d.counters["matches_completed"]),
+                         ("adopted_partial_verified_victory", 0, 0))
+
+    def test_pause_focus_timeout_and_protective_stops_are_unchanged(self):
+        drv = Driver()
+        drv.tick(sc.MVP, focus_ok=False)
+        self.assertEqual(drv.machine.mode, ad.PROTECTIVE_STOP)
+        stuck = Driver()
+        stuck.run(sc.RESULTS, 4)
+        stuck.skip(ad.CLOSEOUT_LIMIT)
+        self.assertEqual(stuck.tick(sc.RESULTS).mode, ad.PROTECTIVE_STOP)
+        late = Driver()
+        late.run(sc.UNKNOWN, 2)
+        late.skip(ad.UNKNOWN_STOP_AFTER + 1)
+        self.assertEqual(late.tick(sc.UNKNOWN).mode, ad.PROTECTIVE_STOP)
+
+    def test_the_offline_design_values_are_unchanged(self):
+        self.assertEqual((ad.PROTECTED_WINDOW_LIMIT, ad.HERO_ACK_LIMIT, ad.CONFLICT_STOP_AFTER), (20.0, 10.0, 10.0))
+        self.assertEqual((ad.CLOSEOUT_LIMIT, ad.UNKNOWN_STOP_AFTER, ad.NEXT_MATCH_LIMIT), (90.0, 120.0, 120.0))
 
 
 class PurityTests(unittest.TestCase):

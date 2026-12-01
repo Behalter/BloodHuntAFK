@@ -301,9 +301,11 @@ class PmDecisionTests(unittest.TestCase):
         p = sc.propose(a)
         self.assertEqual((a.state, p.action, p.ready, p.sends_input, p.start_candidate), (sc.LOBBY, "hold", False, False, True))
         self.assertIn("lobby_start_not_implemented", p.abstain)
-        for condition in ("solo Blood Hunt", "Nightmare 1", "Start button visible and active", "safe focus",
-                          "one bounded click", "match_found or map_loading"):
+        for condition in ("verified Blood Hunt mode", "an actionable Start control", "party and matchmaking state",
+                          "safe focus and input", "one bounded click", "match_found or map_loading",
+                          "preserve the selected Nightmare difficulty"):
             self.assertIn(condition, p.chrono_note)
+        self.assertNotIn("Nightmare 1", p.chrono_note)                      # not a requirement
 
     def test_lobby_without_solo_verification_is_not_a_start_candidate(self):
         a = feed(sc.StartupObserver(), [sc.UNKNOWN] * 4, chrono_obs=chrono(lobby=True, solo=False))
@@ -435,9 +437,50 @@ class CoverageTests(unittest.TestCase):
     def test_hero_selection_proposal_names_the_missing_evidence(self):
         p = sc.propose(feed(sc.StartupObserver(), [sc.HERO_SELECTION] * 4), True)
         self.assertEqual(p.abstain, "hero_confirm_evidence_not_read_at_startup")
-        for text in ("verified Thor", "verified Nightmare 1", "active Confirm button"):
+        for text in ("verified Thor portrait", "active Confirm button", "preserve the selected Nightmare difficulty"):
             self.assertIn(text, p.chrono_note)
+        self.assertNotIn("Nightmare 1", p.chrono_note)
         self.assertFalse(p.sends_input)
+
+
+class DifficultyPolicyTests(unittest.TestCase):
+    """The game keeps whatever Nightmare difficulty the user selected; startup never requires, selects or changes one."""
+
+    def test_the_policy_says_preserve_never_change_and_never_claim(self):
+        text = sc.DIFFICULTY_POLICY
+        for part in ("preserve the selected Nightmare difficulty", "never select, reset or change it",
+                     "never require a particular one", "do not claim one was verified unless it was actually recognized"):
+            self.assertIn(part, text)
+
+    def test_no_policy_proposal_or_note_requires_nightmare_1(self):
+        for state, pol in sc.POLICY.items():
+            for text in (pol.requires, pol.acknowledged_by, pol.on_failure):
+                with self.subTest((state, text[:30])):
+                    self.assertNotIn("Nightmare 1", text)
+        self.assertNotIn("Nightmare 1", sc.LOBBY_START_REQUIREMENTS)
+        for state in ROWS:
+            for enabled in (False, True):
+                p = sc.propose(feed(sc.StartupObserver(), [state] * 4), enabled)
+                for text in (p.chrono_note, p.abstain, p.reason, p.requires):
+                    self.assertNotIn("Nightmare 1", text)
+
+    def test_the_lobby_and_hero_requirements_carry_the_policy(self):
+        self.assertIn(sc.DIFFICULTY_POLICY, sc.LOBBY_START_REQUIREMENTS)
+        self.assertIn("never required", sc.POLICY[sc.HERO_SELECTION].requires)
+        self.assertIn("never required", sc.POLICY[sc.LOBBY].requires)
+        self.assertIn("actionable Start control", sc.POLICY[sc.LOBBY].requires)
+
+    def test_a_lobby_observation_without_chrono_fields_classifies_the_lobby(self):
+        """The standalone difficulty-agnostic detector's observation has only lobby and solo_verified."""
+        for solo in (True, False):
+            only_lobby = NS(lobby=True, solo_verified=solo)
+            a = feed(sc.StartupObserver(), [sc.UNKNOWN] * 4, chrono_obs=only_lobby)
+            with self.subTest(solo):
+                self.assertEqual((a.state, a.lobby_solo), (sc.LOBBY, solo))
+
+    def test_a_non_lobby_observation_without_chrono_fields_stays_unknown(self):
+        a = feed(sc.StartupObserver(), [sc.UNKNOWN] * 4, chrono_obs=NS(lobby=False, solo_verified=False))
+        self.assertEqual(a.state, sc.UNKNOWN)
 
 
 class AdoptionTests(unittest.TestCase):
