@@ -1,12 +1,12 @@
-# Supervised Windows test: guarded startup adoption (Feature #7, first transition)
+# Supervised Windows test: guarded startup adoption (Feature #7, first transition; S1b)
 
-**Experimental, default OFF.** This is a checklist for the owner. It is NOT part of the frozen RC3 build and nothing here has been run on the gaming PC yet; every claim below is what the offline tests say should happen. It ships inside the S1 candidate as `S1_SUPERVISED_TEST.md`.
+**Experimental, default OFF.** This is a checklist for the owner. It is NOT part of the frozen RC3 build and nothing here has been run on the gaming PC yet; every claim below is what the offline tests say should happen. It ships inside the S1 candidate as `S1_SUPERVISED_TEST.md` and inside S1b as `S1b_SUPERVISED_TEST.md`. **S1b replaces S1 for this test:** S1 clicked on the first final-summary sample after progression and results (first summary sample 3.532 s, click 3.990 s in the 2026-12-01 session); S1b needs three consecutive final-summary samples over at least one second.
 
 ## What it does
 
 If the bot is started while the game already shows the **final summary** (the screen with One More Round), and all of these hold, it clicks One More Round **once** and then continues exactly as after its own replay (hero confirmation, preparation, arming):
 
-- the summary is stable (three samples over one second);
+- the **final-summary screen itself** has been seen on three consecutive samples spanning at least one second (earlier progression or results samples do not count; any other screen, a gap, a pause or a focus loss restarts the count);
 - the victory header was seen on two consecutive frames (a defeat or a draw has no victory header);
 - the One More Round button is active;
 - no Chrono reward could be bypassed: the **Chrono setting (`WAVE_CHRONO`) is off**. With it on, the bot **never** adopts from a summary (it cannot have watched the reward window while unarmed) and holds for you.
@@ -15,7 +15,7 @@ It never presses a key, never changes the difficulty, never opens the Arcana Sto
 
 ## Setup
 
-1. Use the **S1 candidate** (`S1_README.md` in its folder explains installing it side by side and rolling it back), **not** RC3. Keep RC3 installed in its own folder.
+1. Use the **S1b candidate** (`S1b_README.md` in its folder explains installing it side by side and rolling it back), **not** RC3 and not S1. Keep RC3 and S1 in their own folders.
 2. In `settings.py`: `WAVE_AWARE = True`, `WAVE_AUTHORIZED_TEST = True`, `WAVE_CHRONO = False`, and add `WAVE_STARTUP_ADOPT = True`. Optionally `WAVE_STARTUP_SHADOW = True` to also log what the startup assessment concluded.
 3. Record the screen at 1920x1080.
 
@@ -23,8 +23,14 @@ It never presses a key, never changes the difficulty, never opens the Arcana Sto
 
 1. Finish a match by hand until the **final summary** shows and stays. Do not touch the keyboard or mouse afterwards.
 2. Start the bot.
-3. Expected: about one second after the bot first sees the summary, one click on One More Round; in `actions.csv` one `replay attempt` row whose details start `original template score=` and end `[adopted_partial; startup adoption; victory_frames=...; chrono=off; ...]`, then `replay acknowledged` when the match search starts, then the usual hero confirmation and arming.
+3. Expected: **at least one second after the first final-summary sample** (check `samples.csv`: the click time in `actions.csv` minus the time of the first `final_summary` row must be 1.0 s or more), one click on One More Round; in `actions.csv` one `replay attempt` row whose details start `original template score=` and end `[adopted_partial; startup adoption; victory_frames=...; chrono=off; ...]`, then `replay acknowledged` when the match search starts, then the usual hero confirmation and arming.
 4. In the stats: `adopted replays = 1`; **no** `victories` or `matches` increment for that first replay.
+
+## Test 2: the S1 defect case (results, then the summary)
+
+1. Start the bot while the **progression or results screen** is showing, before the summary appears. Do not touch anything.
+2. Expected: no click while progression and results are on screen. When the final summary appears, **the click comes only after three consecutive final-summary samples, at least one second after the first one** (S1 clicked about 0.46 s after it). `startup adopt_decision` rows show `summary_samples=1`, `2`, then `3` before the click.
+3. If the click comes less than one second after the first `final_summary` sample, that is a failure: stop and report it with `samples.csv` and `actions.csv`.
 
 ## Tests that must NOT click
 
