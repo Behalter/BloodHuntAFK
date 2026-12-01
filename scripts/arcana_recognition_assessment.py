@@ -204,8 +204,11 @@ def nearest(records, t):
     return min(records, key=lambda r: abs(r["t"] - t))
 
 
-# ------------------------------------------------------------------------------------------------ the assessment
-def assess(truth, images_root, recordings_dir):
+
+
+def prepare(truth, images_root, recordings_dir):
+    """Decode both recordings and build every reference: returns the frame records, the visits, the P1 and P2 name references, the digit
+    references and the lines that describe them. Shared by the assessment and the robustness evaluation."""
     import cv2
     from scripts.analyze_video import normalize
     from scripts.post_match_detector import MARKERS, PostMatchDetector
@@ -239,6 +242,16 @@ def assess(truth, images_root, recordings_dir):
                           for d, (k, t) in truth["reference_samples"]["digits"].items()}
     out.append("reference material: P1 = " + ", ".join(sorted(p1)) + f" ({sum(len(x) for x in p1.values())} bands from two scroll positions of one interface); "
                f"P2 cards per recording: " + "; ".join(f"{k}: {len(v)} cards" for k, v in p2.items()))
+    return {"recs": recs, "visits": visits, "p1": p1, "p2": p2, "digit_refs": digit_refs, "ref_visit_of_digit": ref_visit_of_digit, "lines": out}
+
+
+def assess(truth, images_root, recordings_dir):
+    import cv2
+    from scripts.analyze_video import normalize
+    from scripts.post_match_detector import MARKERS, PostMatchDetector
+    prep = prepare(truth, images_root, recordings_dir)
+    recs, visits, p1, p2, digit_refs, ref_visit_of_digit = (prep[k] for k in ("recs", "visits", "p1", "p2", "digit_refs", "ref_visit_of_digit"))
+    out = list(prep["lines"])
 
     # ---- names
     groups = ["opening frame", "stable, as bright as at opening", "stable, lighter than at opening (hover inferred)",
