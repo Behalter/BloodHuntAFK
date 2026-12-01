@@ -86,4 +86,5 @@ WAVE_SCREEN_REFERENCE = ""  # path to calibrated results and hero reference reco
 WAVE_HEAL = False           # optional healing during observed combat cooldown; experimental
 
 WAVE_CHRONO = False         # optionally collect available Chrono Rush rewards in wave-aware mode
+WAVE_STARTUP_SHADOW = False  # EXPERIMENTAL, supervised testing only: log what a screen-aware startup would conclude (observation only; sends no input)
 WAVE_BOSS_PHASE = False     # EXPERIMENTAL, supervised testing only: also recognise boss fights the standard wave detector misses (needs wave-aware mode)

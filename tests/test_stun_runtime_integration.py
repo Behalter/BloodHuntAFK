@@ -56,9 +56,11 @@ class Clock:
 
 class RuntimeFixture:
     def __init__(self, frames, *, focus_after=None, pause_after=None, stop_after=None,
-                 replay=False, trace=None, storage=False, pause_seconds=1., boss=None, chrono=False):
+                 replay=False, trace=None, storage=False, pause_seconds=1., boss=None, chrono=False,
+                 startup_shadow=None):
         self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
         self.boss = boss    # None = leave WAVE_BOSS_PHASE unset (runtime default: off)
+        self.startup_shadow = startup_shadow   # None = leave WAVE_STARTUP_SHADOW unset (runtime default: off)
         self.chrono = chrono   # True: WAVE_CHRONO on; frames carry a `chrono` observation (default: no card)
         self.storage = storage          # True: summary frames marked "storage" show the warning
         self.routine_calls = []         # (observer is not None) per guarded routine call
@@ -132,6 +134,8 @@ class RuntimeFixture:
                 settings.WAVE_TRACE = self.trace
             if self.boss is not None:
                 settings.WAVE_BOSS_PHASE = self.boss
+            if self.startup_shadow is not None:
+                settings.WAVE_STARTUP_SHADOW = self.startup_shadow
             if self.chrono:
                 settings.WAVE_CHRONO = True
                 (root / 'profiles' / '16x9').mkdir(parents=True, exist_ok=True)

@@ -210,7 +210,7 @@ class ProposalTests(unittest.TestCase):
 
     def test_settled_states_propose_their_policy_action(self):
         expected = {sc.PREPARATION: "arm_when_ready", sc.COMBAT: "adopt_running_match", sc.MVP: "adopt_closeout",
-                    sc.RESULTS: "adopt_closeout", sc.FINAL_SUMMARY: "adopt_closeout_summary",
+                    sc.RESULTS: "adopt_closeout", sc.FINAL_SUMMARY: "guarded_replay_future",
                     sc.MATCH_FOUND: "adopt_transition", sc.HERO_SELECTION: "adopt_transition"}
         for state, action in expected.items():
             with self.subTest(state):
@@ -242,6 +242,90 @@ class ProposalTests(unittest.TestCase):
     def test_other_states_have_no_chrono_priority(self):
         for state in (sc.PREPARATION, sc.COMBAT, sc.MATCH_FOUND, sc.HERO_SELECTION, sc.UNKNOWN):
             self.assertFalse(sc.propose(self.settled(state), True).chrono_priority, state)
+
+
+class PmDecisionTests(unittest.TestCase):
+    """PM decisions of Feature #7 phases B and C."""
+
+    @staticmethod
+    def summary_after(states, chrono_enabled):
+        a = feed(sc.StartupObserver(), states)
+        return a, sc.propose(a, chrono_enabled)
+
+    def test_final_summary_with_chrono_on_and_the_window_unobserved_holds_for_the_operator(self):
+        a, p = self.summary_after([sc.FINAL_SUMMARY] * 4, True)
+        self.assertFalse(a.window_observed)
+        self.assertEqual((p.action, p.ready, p.chrono_priority), ("hold_for_operator", False, True))
+        self.assertIn("chrono_window_unobserved", p.abstain)
+
+    def test_final_summary_with_chrono_on_and_the_window_observed_follows_the_normal_closeout(self):
+        a, p = self.summary_after([sc.MVP, sc.RESULTS, sc.FINAL_SUMMARY, sc.FINAL_SUMMARY, sc.FINAL_SUMMARY], True)
+        self.assertTrue(a.window_observed)
+        self.assertEqual((p.action, p.ready, p.abstain), ("adopt_closeout_summary", True, ""))
+
+    def test_final_summary_with_chrono_off_is_a_future_guarded_replay(self):
+        _, p = self.summary_after([sc.FINAL_SUMMARY] * 4, False)
+        self.assertEqual((p.action, p.ready, p.chrono_priority, p.sends_input), ("guarded_replay_future", True, False, False))
+        self.assertIn("active One More Round", p.requires)
+
+    def test_the_window_is_not_observed_by_menu_or_transition_screens(self):
+        a = feed(sc.StartupObserver(), [sc.MATCH_FOUND, sc.MATCH_FOUND, sc.FINAL_SUMMARY, sc.FINAL_SUMMARY, sc.FINAL_SUMMARY])
+        self.assertFalse(a.window_observed)
+
+    def test_an_adopted_match_is_adopted_partial_never_fully_managed(self):
+        for state in (sc.COMBAT, sc.MVP, sc.RESULTS, sc.FINAL_SUMMARY, sc.MATCH_FOUND):
+            o = sc.StartupObserver()
+            a = feed(o, [state] * 4)
+            plan = sc.adoption_plan(a, o.rune_run)
+            with self.subTest(state):
+                self.assertTrue(plan.adopt)
+                self.assertEqual(plan.flags["match_status"], "adopted_partial")
+                self.assertEqual(plan.counters["fully_managed_matches"], 0)
+                self.assertEqual(plan.counters["verified_victories"], 0)
+                self.assertFalse(plan.flags["victory_verified"])
+
+    def test_a_normal_arm_is_fully_managed(self):
+        plan = sc.adoption_plan(feed(sc.StartupObserver(), [sc.PREPARATION] * 4))
+        self.assertEqual(plan.flags["match_status"], "fully_managed")
+
+    def test_verified_victory_is_reported_separately_from_full_management(self):
+        self.assertEqual(sc.report_class(False, True), "fully_managed")
+        self.assertEqual(sc.report_class(False, False), "fully_managed")
+        self.assertEqual(sc.report_class(True, False), "adopted_partial")
+        self.assertEqual(sc.report_class(True, True), "adopted_partial_verified_victory")
+        self.assertNotEqual(sc.report_class(True, True), sc.report_class(False, True))
+
+    def test_lobby_start_lists_every_pm_condition_and_is_not_implemented(self):
+        o = sc.StartupObserver()
+        a = feed(o, [sc.UNKNOWN] * 4, chrono_obs=chrono(lobby=True, solo=True))
+        p = sc.propose(a)
+        self.assertEqual((a.state, p.action, p.ready, p.sends_input, p.start_candidate), (sc.LOBBY, "hold", False, False, True))
+        self.assertIn("lobby_start_not_implemented", p.abstain)
+        for condition in ("solo Blood Hunt", "Nightmare 1", "Start button visible and active", "safe focus",
+                          "one bounded click", "match_found or map_loading"):
+            self.assertIn(condition, p.chrono_note)
+
+    def test_lobby_without_solo_verification_is_not_a_start_candidate(self):
+        a = feed(sc.StartupObserver(), [sc.UNKNOWN] * 4, chrono_obs=chrono(lobby=True, solo=False))
+        p = sc.propose(a)
+        self.assertFalse(p.start_candidate)
+        self.assertIn("solo Blood Hunt not verified", p.abstain)
+
+    def test_cue_is_evidence_only_and_never_changes_the_state(self):
+        for cue in ("black", "anything"):
+            f = sc.classify_frame(row(sc.UNKNOWN), None, cue)
+            self.assertEqual(f.state, sc.UNKNOWN)
+            self.assertIn(f"cue={cue}", f.evidence)
+        self.assertEqual(sc.classify_frame(row(sc.MVP), None, "black").state, sc.MVP)
+
+    def test_every_abstention_has_a_reason(self):
+        for state in ROWS:
+            for enabled in (False, True):
+                p = sc.propose(feed(sc.StartupObserver(), [state] * 4), enabled)
+                if p.action in ("hold", "hold_for_operator", "wait"):
+                    with self.subTest((state, enabled)):
+                        self.assertTrue(p.abstain)
+        self.assertTrue(sc.propose(feed(sc.StartupObserver(), [sc.PREPARATION]), False).abstain)
 
 
 class AdoptionTests(unittest.TestCase):

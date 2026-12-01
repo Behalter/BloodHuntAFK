@@ -222,7 +222,7 @@ def run(profile, refit, keys, status, start_delay):
     chrono_flow = None
     chrono_diag = ChronoMatchDiagnostics(match) if chrono is not None else None   # D1/D2: observation only
     outcome = "STOPPED: MAX_HOURS reached."
-    trace = storage_observer = boss_cue = None
+    trace = storage_observer = boss_cue = startup_shadow = None
     try:
         with (args.output / "samples.csv").open("x", newline="", encoding="utf-8") as sf, \
              (args.output / "actions.csv").open("x", newline="", encoding="utf-8") as af:
@@ -238,6 +238,12 @@ def run(profile, refit, keys, status, start_delay):
                 from scripts.boss_phase_runtime import BossPhaseCue    # imported only when enabled
                 boss_cue = BossPhaseCue(on_error=app_log)
                 app_log("EXPERIMENTAL boss-phase recognition is ON (WAVE_BOSS_PHASE); supervised testing only.")
+            # EXPERIMENTAL, default OFF: observation-only startup assessment (Feature #7 phase C). It logs what
+            # a screen-aware startup would conclude and never sends input or changes a decision.
+            if getattr(settings, "WAVE_STARTUP_SHADOW", False):
+                from scripts.startup_shadow import StartupShadow, black_cue
+                startup_shadow = StartupShadow(chrono is not None)
+                app_log("EXPERIMENTAL startup shadow assessment is ON (WAVE_STARTUP_SHADOW); observation only.")
             # Observation-only diagnostics (BUG-002); no effect on decisions.
             if getattr(settings, "WAVE_TRACE", True):
                 trace = DetectorTrace(args.output / "detector_trace.csv", on_error=app_log)
@@ -252,6 +258,17 @@ def run(profile, refit, keys, status, start_delay):
                 app_log(f"{now:7.2f}s M{match} {status:<14} {intent} {details}")
                 if trace is not None:
                     trace.note(status, now, details)
+
+            def startup_finish(ended_by, reason=""):
+                """Feature #7 shadow: one startup summary row; observation only."""
+                if startup_shadow is None:
+                    return
+                try:
+                    done = startup_shadow.summary(ended_by, reason)
+                    if done is not None:
+                        log("startup", done[0], done[1])
+                except Exception as exc:
+                    app_log(f"startup shadow summary failed: {type(exc).__name__}")
 
             def chrono_summarize(ended_by, reason=""):
                 """D1: exactly one per-match Chrono summary row; observation only."""
@@ -365,6 +382,18 @@ def run(profile, refit, keys, status, start_delay):
                 row = combine(now, d.phase.value, d.rune.value, p.screen, p.markers)
                 sw.writerow({"match": match, **asdict(row)})
                 sf.flush()
+                if startup_shadow is not None and not armed and not waiting_next:
+                    try:
+                        # The Chrono detector runs only on unknown frames (to tell a lobby or event page from
+                        # nothing); every other value was already computed for this tick.
+                        shadow_chrono = (chrono.classify(frame)
+                                         if chrono is not None and startup_shadow.wants_chrono(row.screen) else None)
+                        shadow_cue = black_cue(frame) if row.screen == "unknown" else None
+                        for shadow_status, shadow_details in startup_shadow.feed(now, row, shadow_chrono, shadow_cue):
+                            log("startup", shadow_status, shadow_details)
+                    except Exception as exc:
+                        app_log(f"startup shadow disabled: {type(exc).__name__}")
+                        startup_shadow = None
                 status.state = f"wave mode: match {match} / {row.screen} / Rune {row.visible_rune}"
 
                 def safe_input():
@@ -606,6 +635,7 @@ def run(profile, refit, keys, status, start_delay):
                         armed = True
                         status.stats["matches"] += 1
                         log("", "armed", "stable preparation and ready; first match")
+                        startup_finish("armed")
                     else:
                         if not wait(max(0, 0.5 - (time.monotonic() - tick))):
                             outcome = "ABORTED: operator stop."
@@ -1061,6 +1091,7 @@ def run(profile, refit, keys, status, start_delay):
                 age = time.monotonic() - observed_at
                 if age <= 5:
                     log("", "focus_diagnostic", f"{details}; observation_age={age:.2f}s")
+            startup_finish("session_end", outcome)
             chrono_summarize("session_end", outcome)
             log("", "terminated", outcome)
     except KeyboardInterrupt:
