@@ -182,3 +182,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- S1c: final validation, wording correction and scope deviation
 - CI run 46674076152 on 97aebcc succeeded (every step). The diagnostic wording said a reward was 'forfeited (accepted)', which asserted more than the evidence (only that the window was not observed); it now says the window was not observed and the reward state is unknown, and tests assert that no 'forfeit', 'lost', 'accepted' or 'missed' wording appears. Added a diagnostic card_frames_evaluated count. Audit, mutation disposition and the scope deviation (S1c clicks where S1b held, committed during an assignment that restricted expanding live input) are in docs/S1C_REWARD_VISIBILITY_AUDIT.md. No candidate built.
+
+## 2026-12-01 -- Feature #6: recognition preparation
+- Built the fixture framework before any reader because the framework decides what counts as evidence (owner frames only) and what a reader must do when it cannot tell (abstain). Mutation checks found four weak tests (unknown-card catalog check, negative-as-store, obstructed scoring, duplicate slots); tests were added. A read-only probe of the existing controller showed that an unconfirmed click is not counted toward the per-opportunity limit; reported, not fixed.
