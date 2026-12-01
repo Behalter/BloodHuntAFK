@@ -116,7 +116,7 @@ The owner's two manual recordings (28 frames) answered most of this guide. Full 
 | O5  | Optional       | Not required.                                                                                                               |
 
 ## Only two things are still worth sending or telling us
-1. **Nothing further in words for the counter:** the ACQUIRED counter counts equipment and loot and is unrelated to Arcana (confirmed by the owner). The match-boundary question is partly answered: a new match always follows One More Round through Match Search, Hero Selection, Loading and Phase 1/5 preparation.
+1. **[Superseded 2026-12-01: the owner confirmed Match Found, Loading, Hero Selection, Phase 1/5; see M12 of the requirements baseline]** **Nothing further in words for the counter:** the ACQUIRED counter counts equipment and loot and is unrelated to Arcana (confirmed by the owner). The match-boundary question is partly answered: a new match always follows One More Round through Match Search, Hero Selection, Loading and Phase 1/5 preparation.
 2. **Optional frames:** the Arcana overview page and any other shop or menu that might look similar (to measure false positives), and, only if you want a purchase confirmation decided from the screen, one purchase captured with frames about a quarter of a second apart.
 
 ## Updated after the labeling and the production-template comparison (2026-12-01)

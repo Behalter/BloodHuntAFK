@@ -209,3 +209,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Feature #6: complete recorded-evidence review
 - The recordings are variable frame rate, so both of my first two timing passes (frame index / fps, then seeking) were wrong by up to ~0.9 s; caught because the sequential scan and the seek pass disagreed on when the shop opened, and redone with container timestamps. The brightness-based reading of the earlier 1 s frames (hover versus early selection ambiguous) was refined by the full-rate data (hover maximum 217, first selection frame 229-237). Reading the frames also showed that the chosen card is observable in the highlight, which the earlier frame-only notes said could not be told from a set change.
+
+## 2026-12-01 -- Feature #6: offline recognition assessment
+- The first balance-digit run showed 43 wrong readings at 0.998 confidence; reading the frames showed it was not the reader but the game: a reopened shop displays a stale 0 for about 0.09 s before cross-fading to the real balance, so the truth model was wrong, not the digit reader. Fixed the truth (and recorded the behavior as a finding), then re-ran: no wrong settled read. One mutation of the new yellow-pixel measure survived until a test with white pixels was added.

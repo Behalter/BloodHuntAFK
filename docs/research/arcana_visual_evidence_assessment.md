@@ -6,14 +6,14 @@ Written on the development machine. The 28 frames come from two manual gameplay 
 
 These are the owner's statements. They are not detector results, and the frames neither prove nor disprove the ones they cannot test.
 
-| Statement                                                                                                                                      | Confirmed on                 |
-|------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------|
-| A standard match offers five Arcana points in total: one at the start and one after each of the four waves before the boss.                    | 2026-12-01 (earlier)         |
-| Every card costs one point; unspent points accumulate; each offer set has three cards; offers cannot be skipped, swapped or rerolled.          | 2026-12-01 (earlier)         |
-| Several manual selections in one visit or phase are legitimate; duplicates stack; the shop closes automatically when the balance reaches zero. | 2026-12-01 (earlier)         |
-| The HUD counter labeled ACQUIRED counts **equipment and loot drops**. It is unrelated to Arcana.                                               | 2026-12-01 (this assignment) |
-| Choosing One More Round always leads through Match Search, Hero Selection, Loading and Phase 1/5 preparation.                                  | 2026-12-01 (this assignment) |
-| Acquired Arcana bonuses reset with each new match.                                                                                             | 2026-12-01 (this assignment) |
+| Statement                                                                                                                                                                                                                                            | Confirmed on                 |
+|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------|
+| A standard match offers five Arcana points in total: one at the start and one after each of the four waves before the boss.                                                                                                                          | 2026-12-01 (earlier)         |
+| Every card costs one point; unspent points accumulate; each offer set has three cards; offers cannot be skipped, swapped or rerolled.                                                                                                                | 2026-12-01 (earlier)         |
+| Several manual selections in one visit or phase are legitimate; duplicates stack; the shop closes automatically when the balance reaches zero.                                                                                                       | 2026-12-01 (earlier)         |
+| The HUD counter labeled ACQUIRED counts **equipment and loot drops**. It is unrelated to Arcana.                                                                                                                                                     | 2026-12-01 (this assignment) |
+| **[Superseded 2026-12-01: the owner confirmed Match Found, Loading, Hero Selection, Phase 1/5; see M12 of the requirements baseline]** Choosing One More Round always leads through Match Search, Hero Selection, Loading and Phase 1/5 preparation. | 2026-12-01 (this assignment) |
+| Acquired Arcana bonuses reset with each new match.                                                                                                                                                                                                   | 2026-12-01 (this assignment) |
 
 **The ACQUIRED counter is removed from the Arcana recognition requirements.** The earlier remark that it was an unexplained possible ownership display is withdrawn; its readings (x0 to x32) and the loot notifications at the lower left of many frames belong to loot, not to the store.
 

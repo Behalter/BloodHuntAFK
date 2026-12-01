@@ -116,7 +116,7 @@ Read from the full-resolution name strips of B3 (first selection, Boss Hunter ch
 
 - **Complete in the recordings:** the start of a match from the lobby (A) or from the end of loading (B), through Phase 1/5 preparation and five shop visits, to the final summary, including the boss and victory.
 - **Not captured:** Match Search (in A the lobby already shows START and MATCH FOUND follows within about a second); the click on ONE MORE ROUND or any other button (both recordings end on the final summary with the buttons visible); and therefore **any transition from one match to the next**. The gap of about 21 minutes between the end of the first file and the start of the second (from the files' own times) is not recorded.
-- **Order observed:** Match Found, then Loading, then Hero Selection, then Phase 1/5 preparation. This differs from the order in which the owner listed the screens (Hero Selection before Loading). The recordings start from the lobby START route and do not show the One More Round route, so whether that route differs is not established.
+- **Order observed:** Match Found, then Loading, then Hero Selection, then Phase 1/5 preparation. The owner has since confirmed this order (Loading precedes Hero Selection) and M12 of the requirements baseline is corrected. The recordings show the lobby START route; the One More Round route, the complete transition from a final summary, is not recorded.
 - No match identifier was invented. The points badge and the phase counter are visible in the gameplay frames at the start of each match, but no identifier was derived from them.
 
 ## 9. Observations that remain uncertain
@@ -125,7 +125,7 @@ Read from the full-resolution name strips of B3 (first selection, Boss Hunter ch
 3. **How sets are drawn.** Two continuing transitions kept two of three cards in different arrangements; nothing more can be said from two cases.
 4. **Other inputs.** Only mouse selection was recorded; keyboard selection, other shops and other characters were not.
 5. **Variation.** Ten selections on one machine and one character agree to within about 0.02 s, which says nothing about slower systems or heavier scenes.
-6. **The One More Round route** and the position of Match Search in it.
+6. **The One More Round route** and Match Search: not recorded in either file.
 7. **Balance digit detail** was read in two selections only; the other eight were measured by brightness, not read.
 
 ## 10. Older recordings (kept for the record)
