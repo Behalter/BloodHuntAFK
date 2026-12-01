@@ -4,17 +4,20 @@ The bot only ever buys a card it can identify AND that the catalog describes. A 
 UNKNOWN and is never bought.
 
 FACTS AND STRATEGY ARE SEPARATE, on purpose.
-  * FACTS (schema 2, data/arcana/thor_common_catalog.json): what the game itself says about each card, as observed
-    by the owner: the name, the on-screen text, the numbers in it, the condition it applies under, and what
+  * FACTS (schema 2, data/arcana/common_catalog.json, formerly thor_common_catalog.json): what the game itself says about
+    each card, as observed by the owner. The Common Arcana are UNIVERSAL across playable characters, so a facts file
+    names no character: the name, the on-screen text, the numbers in it, the condition it applies under, and what
     DUPLICATES do. Nothing in a facts file is a judgement, a weight or a score.
-  * STRATEGY (data/arcana/thor_strategy_provisional.json): ordinal 0 to 5 ratings per effect category, which feed the
-    weighted ranking. They are PROVISIONAL, editable, and not measured; they are applied on top of the facts and
+  * STRATEGY (data/arcana/thor_strategy_provisional.json): CHARACTER-SPECIFIC ordinal 0 to 5 ratings per effect
+    category, which feed the weighted ranking. They are PROVISIONAL, editable, and not measured; they are applied on top of the facts and
     can be replaced without touching them. A card without a rating is UNRATED and is never bought.
   * Schema 1 (ratings embedded in one file) is kept for fixtures and tests.
 
-THINGS THIS CATALOG DOES NOT CONTAIN, because they have not been observed (the overview page is not the purchase UI):
-no card price or cost, no currency or balance, no purchase acknowledgement. A facts file that carries a price is
-rejected. `mechanics.price` is null on purpose: earning 1 Arcana per round does not establish what a card costs.
+WHAT THIS CATALOG CONTAINS ABOUT COST AND POINTS: every card costs the same, recorded once as `mechanics.card_cost`
+(owner-confirmed: one point). A card entry never carries its own price, cost, currency or balance, and a facts file
+that does is rejected. The older `mechanics.price` key is rejected too: it is `mechanics.card_cost` now. The match
+economy (one point at the start, one after each of the four waves before the boss, none after it, five in all) is
+recorded in `mechanics` and must add up. The catalog still holds no balance and no purchase acknowledgement.
 
 DUPLICATES. The game says some cards gain strength when taken again (Chain Lightning: the trigger chance; Deep
 Freeze: the explosion damage) but not by how much. Those are recorded as `duplicates` entries with `amount: null`
@@ -36,7 +39,7 @@ SCHEMA_RATINGS = 1                 # schema 1: ratings embedded (fixtures)
 SCHEMA_FACTS = 2                   # schema 2: facts only
 SCHEMA_STRATEGY = 1
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "arcana"
-DEFAULT_FACTS = DATA_DIR / "thor_common_catalog.json"
+DEFAULT_FACTS = DATA_DIR / "common_catalog.json"
 DEFAULT_STRATEGY = DATA_DIR / "thor_strategy_provisional.json"
 FORBIDDEN_FACT_KEYS = ("price", "cost", "currency", "balance")
 
@@ -157,7 +160,7 @@ def _facts(card_id, raw):
         raise CatalogError(f"{card_id}: `facts` must be an object")
     for key in raw:
         if key.lower() in FORBIDDEN_FACT_KEYS:
-            raise CatalogError(f"{card_id}: `{key}` is not an observed fact (no price has been observed)")
+            raise CatalogError(f"{card_id}: `{key}` does not belong on a card (every card costs `mechanics.card_cost`)")
     text = raw.get("text")
     if not isinstance(text, str) or not text.strip():
         raise CatalogError(f"{card_id}: `text` must be the recorded on-screen text")
@@ -168,7 +171,7 @@ def _facts(card_id, raw):
         if not _number(value) or value < 0:
             raise CatalogError(f"{card_id}: value {key} must be a non-negative number")
         if key.lower() in FORBIDDEN_FACT_KEYS or any(k in key.lower() for k in FORBIDDEN_FACT_KEYS):
-            raise CatalogError(f"{card_id}: `{key}` is not an observed fact (no price has been observed)")
+            raise CatalogError(f"{card_id}: `{key}` does not belong on a card (every card costs `mechanics.card_cost`)")
     dups = []
     for d in raw.get("duplicates", []):
         if not isinstance(d, dict) or not isinstance(d.get("effect"), str) or d.get("change") != "increases":
@@ -188,8 +191,20 @@ def build_facts(data):
     mech = data.get("mechanics", {})
     if not isinstance(mech, dict):
         raise CatalogError("`mechanics` must be an object")
-    if mech.get("price") is not None:
-        raise CatalogError("`mechanics.price` must stay null until a price has been observed")
+    if "hero" in data:
+        raise CatalogError("a facts catalog is universal across characters and names no hero (hero-specific data is a strategy)")
+    if "price" in mech:
+        raise CatalogError("`mechanics.price` was renamed `mechanics.card_cost`")
+    if "card_cost" in mech and (isinstance(mech["card_cost"], bool) or not isinstance(mech["card_cost"], int) or mech["card_cost"] < 1):
+        raise CatalogError("`mechanics.card_cost` must be a positive whole number")
+    economy = ("points_at_match_start", "points_after_each_wave_before_boss", "waves_before_boss", "points_after_boss",
+               "points_per_standard_match")
+    if all(k in mech for k in economy):
+        values = [mech[k] for k in economy]
+        if any(isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in values):
+            raise CatalogError("the match economy values must be non-negative whole numbers")
+        if values[0] + values[1] * values[2] + values[3] != values[4]:
+            raise CatalogError("`mechanics.points_per_standard_match` must equal the start points plus the wave points plus the boss points")
     cards_in = data.get("cards")
     if not isinstance(cards_in, list):
         raise CatalogError("`cards` must be a list")
@@ -203,7 +218,7 @@ def build_facts(data):
         card_id = _card_id(entry, cards)
         _names(card_id, entry.get("names"), by_name)
         cards[card_id] = Card(card_id, tuple(entry["names"]), {}, None, "", _facts(card_id, entry.get("facts")))
-    return Catalog(str(data.get("hero", "")), cards, by_name, dict(mech), str(data.get("source", "")))
+    return Catalog("", cards, by_name, dict(mech), str(data.get("source", "")))     # universal: no hero
 
 
 def apply_strategy(catalog, data):

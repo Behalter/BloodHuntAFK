@@ -1,8 +1,9 @@
-"""Feature #6: the owner-verified Common Arcana catalog, three random non-rerollable offers, stacks and purchase limits.
+"""Feature #6: the owner-verified Common Arcana catalog, three non-rerollable offers, stacks and purchase limits.
 
 Offline and input-free. The facts come from the owner's overview of the 11 Common Arcana (recorded in GitHub Issue
-#6); the overview is NOT the purchase UI, so no price, balance or acknowledgement is assumed anywhere. The oracle in
-these tests reads the raw JSON files, not the catalog objects, so it checks the code against the data.
+#6) and are universal across characters (the file was `thor_common_catalog.json` until 2026-12-01); no balance or
+purchase acknowledgement is assumed anywhere, and a card never carries its own price. The oracle in these tests reads
+the raw JSON files, not the catalog objects, so it checks the code against the data.
 """
 import itertools
 import json
@@ -18,7 +19,7 @@ from scripts import arcana_ranking as rk
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "arcana"
-FACTS = json.loads((DATA / "thor_common_catalog.json").read_text(encoding="utf-8"))
+FACTS = json.loads((DATA / "common_catalog.json").read_text(encoding="utf-8"))
 STRATEGY = json.loads((DATA / "thor_strategy_provisional.json").read_text(encoding="utf-8"))
 CAT = cat.load_default()
 IDS = [c["id"] for c in FACTS["cards"]]
@@ -101,22 +102,52 @@ class FactsTests(unittest.TestCase):
         for wrong in ("Lethal", "Chain Lightning II", "Boss Hunters", "Frost Nova", ""):
             self.assertIsNone(CAT.identify(wrong), wrong)
 
-    def test_no_price_cost_or_currency_is_assumed_anywhere(self):
+    def test_a_card_never_carries_its_own_price_and_the_fixed_cost_is_recorded_once(self):
         self.assertTrue(all(c.cost is None for c in CAT.cards.values()))
-        self.assertIsNone(FACTS["mechanics"]["price"])
-        text = (DATA / "thor_common_catalog.json").read_text(encoding="utf-8").lower()
-        for word in ('"price"', '"cost"', '"currency"', '"balance"'):
-            if word == '"price"':
-                self.assertIn('"price": null', text)                   # present only as the explicit null
-                self.assertEqual(text.count('"price"'), 1)
-            else:
-                self.assertNotIn(word, text)
+        self.assertNotIn("price", FACTS["mechanics"])                      # the old key is gone
+        self.assertEqual(FACTS["mechanics"]["card_cost"], 1)
+        self.assertEqual(CAT.mechanics["card_cost"], 1)
+        text = (DATA / "common_catalog.json").read_text(encoding="utf-8").lower()
+        for word in ('"price"', '"currency"', '"balance"'):
+            self.assertNotIn(word, text)
+        self.assertEqual(text.count('"card_cost"'), 1)
+        for entry in FACTS["cards"]:                                       # no card entry names a cost key anywhere
+            blob = json.dumps(entry).lower()
+            for word in ("price", "cost", "currency", "balance"):
+                self.assertNotIn(word, blob.replace("total damage", ""), entry["id"])
+
+    def test_the_catalog_is_universal_and_names_no_character(self):
+        self.assertNotIn("hero", FACTS)
+        self.assertEqual(CAT.hero, "")
+        self.assertFalse((DATA / "thor_common_catalog.json").exists())      # the former name
+        self.assertIn("Formerly named thor_common_catalog.json", FACTS["source"])
+        self.assertIn("universal across playable characters", FACTS["source"])
+        self.assertNotIn("thor", json.dumps(FACTS).lower().replace("thor_common_catalog.json", ""))
+
+    def test_a_different_economy_that_adds_up_is_accepted_so_the_rule_is_the_sum_not_the_numbers(self):
+        data = json.loads(json.dumps(FACTS))
+        data["mechanics"].update(points_after_boss=1, points_per_standard_match=6)
+        self.assertEqual(cat.build_facts(data).mechanics["points_per_standard_match"], 6)
+
+    def test_the_match_economy_is_recorded_and_adds_up(self):
+        m = FACTS["mechanics"]
+        self.assertEqual((m["points_at_match_start"], m["points_after_each_wave_before_boss"], m["waves_before_boss"],
+                          m["points_after_boss"], m["points_per_standard_match"]), (1, 1, 4, 0, 5))
+        self.assertEqual(m["points_at_match_start"] + m["points_after_each_wave_before_boss"] * m["waves_before_boss"]
+                         + m["points_after_boss"], m["points_per_standard_match"])
+        for key in ("unspent_points_accumulate", "pending_offer_set_unchanged_by_accumulation", "bonuses_reset_each_match", "repeats"):
+            self.assertTrue(m[key], key)
+        for key in ("reroll", "skip_or_swap"):
+            self.assertFalse(m[key], key)
+        self.assertEqual((m["shop_title"], m["offers_per_selection"], m["stacking"]), ("BLESSING SHOP", 3, "cumulative"))
+        self.assertNotIn("earn", m)                                          # the old "1 Arcana per round" field is gone
 
     def test_the_overview_mechanics_are_recorded_as_the_owner_stated_them(self):
         m = CAT.mechanics
         self.assertEqual((m["offers_per_selection"], m["reroll"], m["repeats"], m["stacking"]), (3, False, True, "cumulative"))
-        self.assertIn("does NOT establish what a card costs", m["notes"])
-        self.assertIn("NOT the live three-offer purchase screen", CAT.source)
+        self.assertIn("amount: null", m["notes"])                            # duplicate magnitudes stay unquantified
+        self.assertIn("BLESSING SHOP", CAT.source)
+        self.assertIn("COMMON ARCANA", CAT.source)
 
     def test_only_chain_lightning_and_deep_freeze_state_a_duplicate_effect_and_neither_quantifies_it(self):
         with_dups = {c.card_id: c.facts.duplicates for c in CAT.cards.values() if c.facts.duplicates}
@@ -133,7 +164,7 @@ class FactsTests(unittest.TestCase):
 
     def test_no_screenshot_or_account_identifier_is_in_the_repository_data(self):
         files = [p for p in DATA.rglob("*") if p.is_file()]
-        self.assertEqual(sorted(p.name for p in files), ["thor_common_catalog.json", "thor_strategy_provisional.json"])
+        self.assertEqual(sorted(p.name for p in files), ["common_catalog.json", "thor_strategy_provisional.json"])
         for p in files:
             text = p.read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"\d{6,}", text), p.name)                 # no UID-like digit runs
@@ -213,7 +244,16 @@ class SeparationTests(unittest.TestCase):
         bad(lambda d: d["cards"][0]["facts"]["values"].update(price_in_arcana=1))
         bad(lambda d: d["cards"][0].update(effects={"damage": 3}))
         bad(lambda d: d["cards"][0].update(weight=3))
-        bad(lambda d: d["mechanics"].update(price=1))
+        bad(lambda d: d["mechanics"].update(price=1))                                               # renamed card_cost
+        bad(lambda d: d.update(hero="thor"))                                                          # universal: no hero
+        bad(lambda d: d["mechanics"].update(card_cost=0))
+        bad(lambda d: d["mechanics"].update(card_cost=True))
+        bad(lambda d: d["mechanics"].update(card_cost=1.5))
+        bad(lambda d: d["mechanics"].update(points_per_standard_match=6))                             # must add up
+        bad(lambda d: d["mechanics"].update(points_after_boss=-1))
+        bad(lambda d: d["mechanics"].update(points_after_boss=1))                                    # 1+4+1 is not 5
+        bad(lambda d: d["mechanics"].update(points_at_match_start=-1, points_after_each_wave_before_boss=2,
+                                            waves_before_boss=3))                                    # sums to 5 but starts negative
         bad(lambda d: d["cards"][0]["facts"].update(text=""))
         bad(lambda d: d["cards"][0]["facts"].update(values={}))
         bad(lambda d: d["cards"][1]["facts"]["duplicates"][0].update(amount=5))                       # a number needs a source

@@ -1,16 +1,24 @@
 {
   "schema": 2,
-  "hero": "thor",
   "kind": "facts",
-  "source": "Owner-supplied overview of the Common Arcana (Blood Hunt > Hero > Arcana), recorded in GitHub Issue #6 on 2026-12-01. The raw screenshots are private and are NOT in this repository. This is the overview/catalog page, NOT the live three-offer purchase screen.",
+  "source": "Owner-confirmed Common Arcana. The cards are universal across playable characters (there are no character-specific Arcana cards); the provisional strategy ratings are character-specific and live in a separate file. The card texts were first recorded from two owner screenshots of Blood Hunt > Hero > Arcana (COMMON ARCANA) in GitHub Issue #6 on 2026-12-01 and were later seen unchanged on the in-match BLESSING SHOP. The raw screenshots are private and are NOT in this repository. Formerly named thor_common_catalog.json (renamed 2026-12-01).",
   "mechanics": {
+    "shop_title": "BLESSING SHOP",
     "offers_per_selection": 3,
     "reroll": false,
+    "skip_or_swap": false,
     "repeats": true,
     "stacking": "cumulative",
-    "earn": "1 Arcana per round (owner-reported)",
-    "price": null,
-    "notes": "Each selection shows exactly 3 random offers and the set cannot be rerolled or changed. Cards can repeat and their bonuses stack cumulatively. That 1 Arcana is earned per round does NOT establish what a card costs: no price, no balance display and no purchase acknowledgement have been observed."
+    "card_cost": 1,
+    "points_at_match_start": 1,
+    "points_after_each_wave_before_boss": 1,
+    "waves_before_boss": 4,
+    "points_after_boss": 0,
+    "points_per_standard_match": 5,
+    "unspent_points_accumulate": true,
+    "pending_offer_set_unchanged_by_accumulation": true,
+    "bonuses_reset_each_match": true,
+    "notes": "Owner-confirmed 2026-12-01; the fixed cost of one, the three-card sets and the unchanged pending set are also consistent with the recorded frames. Duplicate Arcana stack cumulatively, but the game states the size of the increase only qualitatively, so no per-duplicate amount is recorded (the duplicate entries below keep amount: null)."
   },
   "cards": [
     {
