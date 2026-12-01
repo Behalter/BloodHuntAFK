@@ -149,3 +149,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-11-30 -- BUG-001 D1 and D2 implemented
 - Added scripts/chrono_diagnostics.py and wired it into the closeout block of wave_runtime.py reusing the existing classify result. Golden snapshot taken from the unmodified runtime before the change; no behavioral difference. Two existing latch-timing tests that asserted no chrono rows now expect exactly one match_summary row. Mistakes caught on the way: an inline shell edit collapsed backslashes and broke the end-reason sanitizer (repaired and verified with ast.parse).
+
+## 2026-11-30 -- Feature #7 screen-aware startup: audit, design, offline classifier
+- Audited detectors and startup logic; wrote a read-only classifier, observer, dry-run policy and adoption plan; ran it over both Nov 28 recordings. Mutation checks initially let two threshold mutations survive (a same-size edit hit a stale .pyc, and the sample-count threshold was masked by the span rule); the second is now pinned by a sparse-sampling test. First draft of the design doc had the Kingpin and Capwolf recordings swapped; corrected against the earlier timing data.
