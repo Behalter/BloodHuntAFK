@@ -1,4 +1,163 @@
 {
+ "adopt_a_long_summary": {
+  "classify_calls": 0,
+  "clicks": [],
+  "events": [
+   [
+    "10.000",
+    "1",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "pause_log": [],
+  "presses": [],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "6.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "6.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "7.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "7.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "8.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "8.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "9.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "9.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ]
+  ],
+  "stats": {},
+  "termination": "ABORTED: operator stop."
+ },
  "adopt_focus_loss_after_the_first_stable_sample": {
   "classify_calls": 0,
   "clicks": [],
@@ -168,6 +327,128 @@
   "stats": {},
   "termination": "ABORTED: operator stop."
  },
+ "adopt_pause_inside_the_summary_run": {
+  "classify_calls": 0,
+  "clicks": [],
+  "events": [
+   [
+    "2.000",
+    "1",
+    "",
+    "paused",
+    "operator pause; no input"
+   ],
+   [
+    "3.000",
+    "1",
+    "",
+    "resume",
+    "fresh recognition; action counters and ending latch preserved"
+   ],
+   [
+    "7.000",
+    "1",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "pause_log": [
+   [
+    2.0,
+    3.0
+   ]
+  ],
+  "presses": [],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "progression",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "3.000000000000001",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "3.500000000000001",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "4.000000000000001",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "4.500000000000001",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "5.000000000000001",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "5.500000000000001",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "6.000000000000001",
+    "match_found",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "6.500000000000001",
+    "match_found",
+    "unknown",
+    "screen_observed"
+   ]
+  ],
+  "stats": {},
+  "termination": "ABORTED: operator stop."
+ },
  "adopt_pause_on_the_summary": {
   "classify_calls": 0,
   "clicks": [],
@@ -275,6 +556,102 @@
    [
     "1",
     "6.000000000000001",
+    "match_found",
+    "unknown",
+    "screen_observed"
+   ]
+  ],
+  "stats": {},
+  "termination": "ABORTED: operator stop."
+ },
+ "adopt_progression_results_summary": {
+  "classify_calls": 0,
+  "clicks": [],
+  "events": [
+   [
+    "5.500",
+    "1",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "pause_log": [],
+  "presses": [],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "progression",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "progression",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "match_found",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "5.0",
     "match_found",
     "unknown",
     "screen_observed"
@@ -824,6 +1201,109 @@
   "stats": {},
   "termination": "ABORTED: operator stop."
  },
+ "adopt_summary_alternating_with_results": {
+  "classify_calls": 0,
+  "clicks": [],
+  "events": [
+   [
+    "6.000",
+    "1",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "pause_log": [],
+  "presses": [],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "4.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "5.0",
+    "match_found",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "5.5",
+    "match_found",
+    "unknown",
+    "screen_observed"
+   ]
+  ],
+  "stats": {},
+  "termination": "ABORTED: operator stop."
+ },
  "adopt_summary_chrono_off": {
   "classify_calls": 0,
   "clicks": [],
@@ -1187,6 +1667,88 @@
   "stats": {},
   "termination": "ABORTED: operator stop."
  },
+ "adopt_summary_with_an_unknown_gap": {
+  "classify_calls": 0,
+  "clicks": [],
+  "events": [
+   [
+    "4.500",
+    "1",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "pause_log": [],
+  "presses": [],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "unknown",
+    "unknown",
+    "no_positive_classification"
+   ],
+   [
+    "1",
+    "1.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "3.5",
+    "match_found",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "4.0",
+    "match_found",
+    "unknown",
+    "screen_observed"
+   ]
+  ],
+  "stats": {},
+  "termination": "ABORTED: operator stop."
+ },
  "adopt_summary_without_active_button": {
   "classify_calls": 0,
   "clicks": [],
@@ -1302,6 +1864,74 @@
     "1",
     "2.5",
     "final_summary",
+    "unknown",
+    "screen_observed"
+   ]
+  ],
+  "stats": {},
+  "termination": "ABORTED: operator stop."
+ },
+ "adopt_two_summary_samples_between_results": {
+  "classify_calls": 0,
+  "clicks": [],
+  "events": [
+   [
+    "3.500",
+    "1",
+    "",
+    "terminated",
+    "ABORTED: operator stop."
+   ]
+  ],
+  "pause_log": [],
+  "presses": [],
+  "samples": [
+   [
+    "1",
+    "0.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "0.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "1.0",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "1.5",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "2.0",
+    "final_summary",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "2.5",
+    "results",
+    "unknown",
+    "screen_observed"
+   ],
+   [
+    "1",
+    "3.0",
+    "results",
     "unknown",
     "screen_observed"
    ]

@@ -8,8 +8,13 @@ It decides nothing else: every other proposal of the adoption machine (combat, h
 It does not click. The runtime performs the click through its own `click_local`, `safe_input` and focus checks; this
 module only says whether, and records that the one bounded click happened. All guards, in the machine and here:
 
-  * the game shows the final summary, stably (3 samples over 1 s), and the runtime's own victory rule has fired:
-    two consecutive frames with the victory header. A summary without it (a defeat or a draw has none) never adopts;
+  * the game shows the final summary as ITS OWN state, stably: at least three fresh, CONSECUTIVE final-summary
+    samples spanning at least 1.0 s (S1b correction). The classifier's post-match stability groups banner, MVP,
+    progression, results and summary into one family, so it alone could be satisfied by earlier screens and let
+    the first summary sample click; this guard counts only exact final-summary samples. Any other state
+    (results, progression, MVP, unknown, conflict), a sampling gap, a pause or a focus loss restarts the count;
+  * the runtime's own victory rule has fired: two consecutive frames with the victory header (kept separate from
+    the guard above). A summary without it (a defeat or a draw has none) never adopts;
   * the One More Round button is active (the runtime's template check, evaluated only on such frames);
   * no Chrono reward can be bypassed. This module runs while the bot is UNARMED, when the runtime's reward-latch feed
     is not running, so no screen coverage counts (`latch_feed_active=False`): with the Chrono setting on it never
@@ -32,6 +37,8 @@ from scripts import startup_adoption as ad
 from scripts import startup_classifier as sc
 
 MAX_ROWS = 40
+SUMMARY_SAMPLES = 3          # consecutive final-summary samples required (S1b)
+SUMMARY_SPAN = 1.0           # ... spanning at least this many seconds
 
 
 @dataclass(frozen=True)
@@ -56,6 +63,7 @@ class StartupAdopter:
         self.clicked_at = None
         self.rows = 0
         self.last_key = None
+        self.summary_run = []            # times of the current run of consecutive exact final-summary samples
 
     @staticmethod
     def victory_frame(row):
@@ -63,14 +71,25 @@ class StartupAdopter:
         return row.screen == "victory_banner" or (
             row.screen in ("progression", "results", "final_summary") and "victory_header" in row.markers.split(";"))
 
+    def _summary_run(self, now, state, focus_ok):
+        """The exact-state streak: only consecutive final-summary samples count; everything else restarts it."""
+        if not focus_ok or state != sc.FINAL_SUMMARY:
+            self.summary_run = []
+        else:
+            if self.summary_run and (now - self.summary_run[-1] > sc.MAX_SAMPLE_GAP or now < self.summary_run[-1]):
+                self.summary_run = []                  # a sampling gap or a clock reset
+            self.summary_run.append(now)
+        return len(self.summary_run) >= SUMMARY_SAMPLES and now - self.summary_run[0] >= SUMMARY_SPAN
+
     def step(self, now, row, replay_provider, focus_ok=True, chrono_obs=None, cue=None):
         """`replay_provider()` returns the One More Round template hit or None; it is called only on a stable final
         summary with a verified victory, so it costs nothing elsewhere."""
         self.victory_streak = self.victory_streak + 1 if self.victory_frame(row) else 0
         assessment = self.observer.feed(now, row, chrono_obs, cue)
+        exact = self._summary_run(now, assessment.state, focus_ok)
         verified = self.victory_streak >= 2
         hit = None
-        if self.clicked_at is None and assessment.stable and assessment.state == sc.FINAL_SUMMARY and verified:
+        if self.clicked_at is None and exact and verified:
             hit = replay_provider()
         decision = self.machine.step(now, ad.Inputs(
             assessment, self.observer.rune_run, focus_ok=focus_ok, chrono_enabled=self.chrono_enabled,
@@ -83,7 +102,7 @@ class StartupAdopter:
         return AdoptStep(decision, self._rows(decision, assessment), action, hit if action else None)
 
     def _rows(self, d, a):
-        key = (d.mode, d.future, d.reason[:40], d.coverage, a.stable)
+        key = (d.mode, d.future, d.reason[:40], d.coverage, a.stable, len(self.summary_run) >= SUMMARY_SAMPLES)
         if key == self.last_key or self.rows >= MAX_ROWS:
             return ()
         self.last_key = key
@@ -91,6 +110,7 @@ class StartupAdopter:
         return (("adopt_decision", "; ".join([
             f"mode={d.mode}", f"status={d.status or 'none'}", f"state={a.state}", f"stable={'yes' if a.stable else 'no'}",
             f"reason={_clean(d.reason)}", f"victory_frames={min(self.victory_streak, 9)}",
+            f"summary_samples={min(len(self.summary_run), 9)}",
             f"chrono={'on' if self.chrono_enabled else 'off'}", f"chrono_event={self.chrono_event}",
             f"collecting={'yes' if d.collecting else 'no'}", f"chrono_window={d.coverage}",
             f"future={'|'.join(d.future) or 'none'}", f"gates={'|'.join(d.gates) or 'none'}",
@@ -105,6 +125,7 @@ class StartupAdopter:
         self.observer.note_pause()
         self.machine.resume(now)
         self.victory_streak = 0
+        self.summary_run = []
 
     def replay_text(self):
         return (f"[adopted_partial; startup adoption; victory_frames={min(self.victory_streak, 9)}; "

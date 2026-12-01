@@ -88,6 +88,15 @@ ADOPT_SCENARIOS = {
     "adopt_start_in_unknown": dict(flow=[UNK] * 8, chrono=False),
     "adopt_lobby_start": dict(flow=[lobby(lobby=True, solo=True)] * 8),
     "adopt_summary_then_second_summary_storage_free": dict(flow=[SUMM] * 4 + [MATCH_FOUND] * 2 + [SUMM] * 6, chrono=False),
+    # S1b: the final summary must be stable as ITS OWN state (three consecutive samples over at least one second),
+    # not merely as part of the post-match family. These scenarios were added with the correction; their golden is the
+    # pre-correction runtime with adoption off.
+    "adopt_progression_results_summary": dict(flow=[PROG()] * 2 + [RES()] * 2 + [SUMM] * 5 + [MATCH_FOUND] * 2, chrono=False),
+    "adopt_summary_alternating_with_results": dict(flow=[SUMM, RES(), SUMM, RES(), SUMM, RES(), SUMM, SUMM, SUMM, SUMM] + [MATCH_FOUND] * 2, chrono=False),
+    "adopt_summary_with_an_unknown_gap": dict(flow=[SUMM, SUMM, UNK, SUMM, SUMM, SUMM, SUMM] + [MATCH_FOUND] * 2, chrono=False),
+    "adopt_two_summary_samples_between_results": dict(flow=[SUMM] * 2 + [RES()] + [SUMM] * 2 + [RES()] * 2, chrono=False),
+    "adopt_pause_inside_the_summary_run": dict(flow=[PROG(), RES()] + [SUMM] * 8 + [MATCH_FOUND] * 2, chrono=False, pause_after=4),
+    "adopt_a_long_summary": dict(flow=[SUMM] * 20, chrono=False),
 }
 
 

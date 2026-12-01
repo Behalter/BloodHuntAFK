@@ -16,13 +16,16 @@ except ImportError:
     import startup_scenarios as ss
 
 from scripts import startup_adopter as sa
+from scripts import startup_classifier as sc
 from scripts.lifecycle_timeline import combine
 
 GOLDEN = Path(__file__).with_name("golden_adopt_equivalence.json")
 ROOT = Path(__file__).resolve().parent.parent
 CLICKING = ("adopt_summary_chrono_off", "adopt_results_then_summary_chrono_off", "adopt_pause_on_the_summary",
             "adopt_summary_then_second_summary_storage_free", "adopt_focus_loss_after_the_first_stable_sample",
-            "adopt_stop_after_the_first_stable_sample")
+            "adopt_stop_after_the_first_stable_sample", "adopt_progression_results_summary",
+            "adopt_summary_alternating_with_results", "adopt_summary_with_an_unknown_gap",
+            "adopt_pause_inside_the_summary_run", "adopt_a_long_summary")
 NO_CLICK = [n for n in ss.ADOPT_SCENARIOS if n not in CLICKING]
 
 
@@ -113,6 +116,220 @@ class NoClickTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(f.clicks, [])
                 self.assertEqual(f.termination(), golden(name)["termination"])
+
+
+class ExactSummaryGuardTests(unittest.TestCase):
+    """S1b: the click needs three fresh, CONSECUTIVE final-summary samples spanning at least 1.0 s. The classifier's
+    own stability is shared by the whole post-match family, so progression and results could satisfy it and let the
+    first summary sample click (S1 session 20261201_085519_078: first summary sample 3.532 s, click 3.990 s)."""
+    HEADER = ("summary", "victory_header")
+
+    @staticmethod
+    def row(t, screen, markers):
+        return combine(t, "unknown", "unknown", screen, markers)
+
+    def adopter(self):
+        return sa.StartupAdopter(False)
+
+    def feed(self, adopter, screen, markers, times, focus_ok=True, provider=None):
+        out = []
+        for t in times:
+            out.append(adopter.step(t, self.row(t, screen, markers), provider or (lambda: ("t", .99, (1, 1))), focus_ok=focus_ok))
+        return out
+
+    # -- the S1 session ----------------------------------------------------------------------------------------------
+    def test_the_s1_session_timestamps_no_longer_click_on_the_first_summary_sample(self):
+        """progression, results, then the first summary sample at 3.532 s (the click was at 3.990 s). The samples before
+        the summary are reconstructed at the runtime's roughly half-second cadence; the two summary times are reported."""
+        a = self.adopter()
+        steps = []
+        for t, screen, markers in ((1.510, "progression", ("acquired", "victory_header")),
+                                   (2.012, "progression", ("acquired", "victory_header")),
+                                   (2.521, "results", ("victory_header",)), (3.030, "results", ("victory_header",)),
+                                   (3.532, "final_summary", self.HEADER), (3.990, "final_summary", self.HEADER),
+                                   (4.520, "final_summary", self.HEADER), (5.020, "final_summary", self.HEADER)):
+            steps.append((t, a.step(t, self.row(t, screen, markers), lambda: ("t", .99, (1, 1)))))
+        actions = {t: s.action for t, s in steps}
+        self.assertEqual(actions[3.532], "")
+        self.assertEqual(actions[3.990], "")                       # where S1 clicked
+        self.assertEqual(actions[4.520], "")                       # three samples but only 0.988 s
+        self.assertEqual(actions[5.020], "guarded_replay")         # four samples over 1.488 s
+
+    def test_the_family_wide_stability_was_already_satisfied_while_the_exact_guard_was_not(self):
+        """The mechanism of the defect: the classifier called the state stable at the first summary samples."""
+        a = self.adopter()
+        for t, screen, markers in ((1.510, "progression", ("acquired", "victory_header")), (2.012, "progression", ("acquired", "victory_header")),
+                                   (2.521, "results", ("victory_header",)), (3.030, "results", ("victory_header",))):
+            a.step(t, self.row(t, screen, markers), lambda: None)
+        step = a.step(3.532, self.row(3.532, "final_summary", self.HEADER), lambda: ("t", .99, (1, 1)))
+        self.assertTrue(a.observer.assess().stable)                # the post-match family had been stable for seconds
+        self.assertEqual(len(a.summary_run), 1)                    # but only one exact summary sample existed
+        self.assertEqual(step.action, "")
+
+    # -- the exact-state rule --------------------------------------------------------------------------------------------
+    def test_three_samples_over_less_than_a_second_do_not_qualify_and_exactly_a_second_does(self):
+        a = self.adopter()
+        self.assertFalse(any(s.action for s in self.feed(a, "final_summary", self.HEADER, (0., .49, .98))))
+        b = self.adopter()
+        steps = self.feed(b, "final_summary", self.HEADER, (0., .5, 1.0))
+        self.assertEqual([s.action for s in steps], ["", "", "guarded_replay"])
+
+    def test_two_samples_never_qualify_however_long_they_last(self):
+        a = self.adopter()
+        self.assertFalse(any(s.action for s in self.feed(a, "final_summary", self.HEADER, (0., 2.4))))
+
+    def test_two_exact_samples_a_second_apart_do_not_qualify_even_when_the_post_match_family_is_stable(self):
+        """The family-wide stability is already satisfied by the results frames; only the exact count is short."""
+        a = self.adopter()
+        self.feed(a, "results", ("victory_header",), (0., .5))
+        steps = self.feed(a, "final_summary", self.HEADER, (1.0, 2.2))
+        self.assertTrue(a.observer.assess().stable)
+        self.assertEqual((len(a.summary_run), a.victory_streak), (2, 4))
+        self.assertFalse(any(s.action for s in steps))
+
+    def test_every_other_state_restarts_the_count(self):
+        others = (("results", ("victory_header",)), ("progression", ("acquired", "victory_header")),
+                  ("mvp", ("mvp",)), ("victory_banner", ("victory_banner",)), ("unknown", ()),
+                  ("match_found", ("match_found",)), ("hero_selection", ("hero_mode",)))
+        for screen, markers in others:
+            a = self.adopter()
+            self.feed(a, "final_summary", self.HEADER, (0., .5))
+            self.feed(a, screen, markers, (1.,))
+            steps = self.feed(a, "final_summary", self.HEADER, (1.5, 2.0))
+            with self.subTest(screen):
+                self.assertEqual(len(a.summary_run), 2)
+                self.assertFalse(any(s.action for s in steps))
+
+    def test_conflicting_evidence_restarts_the_count(self):
+        a = self.adopter()
+        self.feed(a, "final_summary", self.HEADER, (0., .5))
+        a.step(1., combine(1., "combat", "ready", "mvp", ("mvp",)), lambda: None)         # screen and phase disagree
+        self.assertEqual(a.summary_run, [])
+
+    def test_a_sampling_gap_or_a_clock_reset_restarts_the_count(self):
+        a = self.adopter()
+        self.feed(a, "final_summary", self.HEADER, (0., .5))
+        steps = self.feed(a, "final_summary", self.HEADER, (.5 + sc.MAX_SAMPLE_GAP + .1,))
+        self.assertEqual((len(a.summary_run), steps[0].action), (1, ""))
+        b = self.adopter()
+        self.feed(b, "final_summary", self.HEADER, (5., 5.5))
+        self.feed(b, "final_summary", self.HEADER, (1.,))
+        self.assertEqual(b.summary_run, [1.])
+
+    def test_a_pause_restarts_the_count(self):
+        a = self.adopter()
+        self.feed(a, "final_summary", self.HEADER, (0., .5))
+        a.note_pause(.8)
+        self.assertEqual(a.summary_run, [])
+        steps = self.feed(a, "final_summary", self.HEADER, (1., 1.5))
+        self.assertFalse(any(s.action for s in steps))
+        self.assertEqual(self.feed(a, "final_summary", self.HEADER, (2.,))[0].action, "guarded_replay")
+
+    def test_a_focus_loss_restarts_the_count(self):
+        a = self.adopter()
+        self.feed(a, "final_summary", self.HEADER, (0., .5))
+        self.feed(a, "final_summary", self.HEADER, (1.,), focus_ok=False)
+        self.assertEqual(a.summary_run, [])
+        self.assertFalse(any(s.action for s in self.feed(a, "final_summary", self.HEADER, (1.5, 2.0))))
+
+    def test_a_flickering_summary_never_qualifies_and_the_third_consecutive_sample_does(self):
+        a = self.adopter()
+        flicker = []
+        for i in range(12):
+            t = i * .5
+            screen, markers = ("final_summary", self.HEADER) if i % 2 == 0 else ("results", ("victory_header",))
+            flicker.append(a.step(t, self.row(t, screen, markers), lambda: ("t", .99, (1, 1))).action)
+        self.assertEqual(set(flicker), {""})
+        steps = self.feed(a, "final_summary", self.HEADER, (6., 6.5, 7.))
+        self.assertEqual([s.action for s in steps], ["", "", "guarded_replay"])
+
+    # -- the other guards are kept, and kept separate ---------------------------------------------------------------------
+    def test_three_exact_summary_samples_are_not_enough_without_the_victory_header(self):
+        a = self.adopter()
+        steps = self.feed(a, "final_summary", ("summary",), (0., .5, 1., 1.5, 2.))
+        self.assertFalse(any(s.action for s in steps))
+        self.assertGreaterEqual(len(a.summary_run), 3)
+        self.assertEqual(a.victory_streak, 0)
+
+    def test_the_button_check_waits_for_the_exact_guard_and_a_late_button_clicks_without_a_fresh_count(self):
+        calls = []
+        state = {"active": False}
+
+        def provider():
+            calls.append(1)
+            return ("t", .99, (1, 1)) if state["active"] else None
+        a = self.adopter()
+        self.feed(a, "final_summary", self.HEADER, (0., .5), provider=provider)
+        self.assertEqual(calls, [])                                    # not asked before the guard holds
+        self.assertEqual(self.feed(a, "final_summary", self.HEADER, (1.,), provider=provider)[0].action, "")
+        self.assertEqual(len(calls), 1)                                # guard holds, the button is not active yet
+        state["active"] = True
+        self.assertEqual(self.feed(a, "final_summary", self.HEADER, (1.5,), provider=provider)[0].action, "guarded_replay")
+
+    def test_the_click_is_still_bounded_to_one(self):
+        a = self.adopter()
+        steps = self.feed(a, "final_summary", self.HEADER, [i * .5 for i in range(12)])
+        first = next(i for i, s in enumerate(steps) if s.action)
+        self.assertEqual(first, 2)
+        a.note_click(1.)
+        self.assertFalse(any(s.action for s in self.feed(a, "final_summary", self.HEADER, [6. + i * .5 for i in range(6)])))
+
+    def test_the_decision_rows_report_the_exact_summary_count(self):
+        a = self.adopter()
+        rows_ = [r for s in self.feed(a, "final_summary", self.HEADER, (0., .5, 1.)) for r in s.rows]
+        self.assertTrue(rows_)
+        self.assertTrue(all("summary_samples=" in d for _, d in rows_))
+        self.assertIn("summary_samples=3", rows_[-1][1])
+
+    # -- mocked runtime --------------------------------------------------------------------------------------------------
+    def attempt_seconds(self, f):
+        return float(next(r["seconds"] for r in f.events if r["intent"] == "replay" and r["status"] == "attempt"))
+
+    def first_summary_seconds(self, f):
+        return float(next(s["seconds"] for s in f.samples if s["screen"] == "final_summary"))
+
+    def test_runtime_progression_results_summary_clicks_on_the_third_summary_frame_not_the_first(self):
+        f = ss.run("adopt_progression_results_summary", None, True)
+        self.assertEqual([c[0] for c in f.clicks], [7])                         # frames 5, 6, 7 are the summary
+        self.assertGreaterEqual(self.attempt_seconds(f) - self.first_summary_seconds(f), 1.0)
+        self.assertEqual(f.status.stats.get("adopted replays"), 1)
+
+    def test_runtime_alternating_summary_and_results_clicks_only_after_three_in_a_row(self):
+        f = ss.run("adopt_summary_alternating_with_results", None, True)
+        self.assertEqual([c[0] for c in f.clicks], [9])                         # frames 7, 8, 9 are consecutive summaries
+        self.assertEqual(len(f.clicks), 1)
+
+    def test_runtime_an_unknown_frame_restarts_the_count(self):
+        f = ss.run("adopt_summary_with_an_unknown_gap", None, True)
+        self.assertEqual([c[0] for c in f.clicks], [6])                         # frames 4, 5, 6 after the gap at frame 3
+
+    def test_runtime_two_summary_samples_between_results_never_click(self):
+        f = ss.run("adopt_two_summary_samples_between_results", None, True)
+        self.assertEqual((f.clicks, f.status.stats.get("adopted replays", 0)), ([], 0))
+        self.assertEqual(f.termination(), golden("adopt_two_summary_samples_between_results")["termination"])
+
+    def test_runtime_a_pause_inside_the_run_restarts_it(self):
+        f = ss.run("adopt_pause_inside_the_summary_run", None, True)
+        self.assertEqual([c[0] for c in f.clicks], [7])                         # pause after frame 4, then frames 5, 6, 7
+        self.assertEqual([list(p) for p in f.pause_log], golden("adopt_pause_inside_the_summary_run")["pause_log"])
+        resumed = float(next(r["seconds"] for r in f.events if r["status"] == "resume"))
+        self.assertGreaterEqual(self.attempt_seconds(f) - resumed, 1.0)
+
+    def test_runtime_a_long_summary_clicks_exactly_once(self):
+        f = ss.run("adopt_a_long_summary", None, True)
+        self.assertEqual(([c[0] for c in f.clicks], f.status.stats.get("adopted replays")), ([3], 1))
+
+    def test_runtime_a_focus_loss_or_stop_before_the_third_sample_never_clicks(self):
+        for name in ("adopt_focus_loss_on_the_summary", "adopt_stop_on_the_summary"):
+            self.assertEqual(ss.run(name, None, True).clicks, [], name)
+
+    def test_the_new_scenarios_match_the_pre_correction_golden_with_adoption_off(self):
+        for name in ("adopt_progression_results_summary", "adopt_summary_alternating_with_results",
+                     "adopt_summary_with_an_unknown_gap", "adopt_two_summary_samples_between_results",
+                     "adopt_pause_inside_the_summary_run", "adopt_a_long_summary"):
+            for setting in (None, False):
+                with self.subTest((name, setting)):
+                    self.assertEqual(norm(norm_with(name, setting)), golden(name))
 
 
 class GuardedReplayTests(unittest.TestCase):
