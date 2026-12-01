@@ -251,7 +251,7 @@ Design changes:
 
 | Guard                              | How |
 |------------------------------------|-----|
-| The game shows the final summary, stably | the observer: three samples over one second |
+| The final summary is stable **as its own state** (S1b) | at least three fresh, consecutive `final_summary` samples spanning at least 1.0 s; results, progression, MVP, unknown, conflict, a gap over 2.5 s, a pause or a focus loss restart the count. The classifier's family-wide stability is NOT used: it let progression and results samples satisfy the guard (S1 clicked on the first summary sample) |
 | A verified victory                 | the runtime's own rule, two consecutive frames with the victory header; a defeat or a draw has none |
 | The button is active               | the runtime's template check, evaluated only on a stable verified summary |
 | No Chrono reward could be bypassed | the Chrono setting off (nothing is collected); with it on the bot **never** adopts from a summary, because while unarmed it does not run the latch feed, so no coverage counts |
