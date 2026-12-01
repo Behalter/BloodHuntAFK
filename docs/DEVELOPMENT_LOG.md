@@ -191,3 +191,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Feature #6: milestone closeout
 - Recorded PM acceptance and the permanent BUG-006 designation (a defect id, not an issue number). Documented a conflict between a PM disposition and the implemented model: the model does not count an earlier confirmed unknown-round purchase against later rounds, while the disposition says such a purchase is not evidence of later eligibility. Left the code alone (documentation-only assignment) and recorded it as needing a later change. Source docstrings still say 'unfiled'; deliberately not edited here.
+
+## 2026-12-01 -- Feature #6: owner evidence review
+- Treated both archives as untrusted data (listed before extracting, extracted outside the repository, analysis in isolated mode). The PM's frame findings reproduced exactly; the new evidence overturned the one-purchase-per-round assumption that BUG-006's capacity model was built on, so the model needs re-scoping to points. Caught myself needing to label the ACQUIRED counter as unexplained rather than as an owned-card history. Five of 28 frames were checked only by name and the title-region comparison, and the report says so.

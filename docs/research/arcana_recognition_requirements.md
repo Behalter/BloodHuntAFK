@@ -1,5 +1,7 @@
 # Feature #6: Arcana Store recognition preparation (requirements, audit, fixture framework)
 
+> **Superseded in part (2026-12-01).** Owner-confirmed mechanics and the first owner recordings change several statements below: there is no one-purchase-per-round or per-visit limit, every card costs 1, points are earned at match start and after the four waves before the boss, reopening the store is not an earning event, acquired bonuses reset each match, and the screen is titled BLESSING SHOP. See `docs/research/arcana_requirements_reconciliation.md`.
+
 Written 2026-12-01 on the development machine from the source and offline, mocked tests. Nothing here was run against the game, no store frame was seen, and no recognition threshold is stated anywhere. Starting HEAD `67b8ae7`.
 
 ## 1. What exists, by status

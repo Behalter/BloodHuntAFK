@@ -95,3 +95,26 @@ Readers for the currency, the three offers (card and price), any owned marking a
 - **Any recognition threshold.** Thresholds need enough varied frames, including the false positives and covered cases, and a separate PM-approved calibration step.
 - **Using the store readers on the gaming PC** (the `ui_verified` gate) needs its own supervised run and approval.
 - **BUG-006 in the live controller**: the corrected model stays disconnected until a separate approval, and the unknown-round disposition (7.2 of `docs/research/arcana_transaction_safety.md`) needs a code change first.
+
+# Evidence coverage after the first owner recordings (2026-12-01)
+
+The owner's two manual recordings (28 frames) answered most of this guide. Full analysis: `docs/research/arcana_requirements_reconciliation.md`, section 6. Do not send new screenshots for anything marked Satisfied.
+
+| #   | Status         | Note                                                                           |
+|-----|----------------|--------------------------------------------------------------------------------|
+| R1  | Satisfied      | Eight offer sets seen.                                                         |
+| R2  | Not applicable | An ownership marker is not required.                                           |
+| R3  | Optional       | No repeated card in one set seen.                                              |
+| R4  | Partly         | Both purchase cases bracketed at 1 to 2 s; the click instant is not captured.  |
+| R5  | Satisfied      | REMAINING 0 with red prices.                                                   |
+| R6  | Partly         | Closed state before and after shown; the opening itself is not.                |
+| R7  | Partly         | Gameplay negatives supplied; the Arcana overview page and other shops are not. |
+| O1  | Optional       | No card outside the 11 seen.                                                   |
+| O2  | Satisfied      | Dialogue, cursor and loot notifications over the shop.                         |
+| O3  | Optional       | Only if you play at a resolution other than 1920x1080.                         |
+| O4  | Satisfied      | Zero balance seen.                                                             |
+| O5  | Optional       | Not required.                                                                  |
+
+## Only two things are still worth sending or telling us
+1. **In words:** what the "ACQUIRED" counter at the upper left counts (it read x0, x3, x9, x16, x20 and x32 across the frames and is not a count of purchased cards), and whether anything on screen besides the phase counter tells you which match or wave you are in.
+2. **Optional frames:** the Arcana overview page and any other shop or menu that might look similar (to measure false positives), and, only if you want a purchase confirmation decided from the screen, one purchase captured with frames about a quarter of a second apart.

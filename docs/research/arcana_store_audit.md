@@ -1,5 +1,7 @@
 # Feature #6: Weighted Arcana Store (audit, offline design and test preparation)
 
+> **Superseded in part (2026-12-01).** Owner-confirmed mechanics and the first owner recordings change several statements below: there is no one-purchase-per-round or per-visit limit, every card costs 1, points are earned at match start and after the four waves before the boss, reopening the store is not an earning event, acquired bonuses reset each match, and the screen is titled BLESSING SHOP. See `docs/research/arcana_requirements_reconciliation.md`.
+
 Status: **offline only.** Five pure modules with tests: `arcana_catalog`, `arcana_ranking`, `arcana_recognition`, `arcana_controller` and `input_arbiter`. **Nothing in the runtime imports them** (a test pins this), there is no setting yet, and **no input of any kind exists**. Frozen RC3 is untouched. Purchases stay disabled until the store's real UI, currency mechanics and purchase acknowledgement have been verified on the gaming PC.
 
 Evidence labels: **source** (code read), **frames** (individual frames I looked at in the two Nov 28 recordings), **dev-test** (offline tests), **hypothesis** (not demonstrated), **needed** (gaming-PC evidence).

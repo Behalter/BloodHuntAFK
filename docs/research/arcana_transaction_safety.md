@@ -1,5 +1,7 @@
 # Feature #6: transaction safety and accounting (design, defect record, persistence)
 
+> **Superseded in part (2026-12-01).** Owner-confirmed mechanics and the first owner recordings change several statements below: there is no one-purchase-per-round or per-visit limit, every card costs 1, points are earned at match start and after the four waves before the boss, reopening the store is not an earning event, acquired bonuses reset each match, and the screen is titled BLESSING SHOP. See `docs/research/arcana_requirements_reconciliation.md`.
+
 Written 2026-12-01 on the development machine. Offline and input-free: the model in `scripts/arcana_transactions.py` is not imported by the runtime and not connected to the purchase controller or to any purchase execution. Starting HEAD `db5a629`.
 
 ## 1. The defect and its identifier
@@ -103,3 +105,7 @@ The controller, the ranking, the ledger, the recognizer and the fixture framewor
 
 ### 7.3 Stale labels
 The docstrings of `scripts/arcana_transactions.py` and `tests/test_arcana_transactions.py` still say "provisional id BUG-006, unfiled". They were left unchanged so that this closeout changes no source file; update them with the next code change.
+
+## 8. Reassessment after the owner-confirmed mechanics (2026-12-01)
+
+The one-purchase-per-round and one-purchase-per-visit limits used in this document are no longer product requirements, and the unknown-round disposition in 7.2 no longer decides eligibility. The distinctions among unresolved, confirmed and rejected transactions, the rule that only a rejected one releases capacity, and the persistence and recovery design remain valid in principle but need re-scoping (capacity counted in points, a match scope for the file and the ledger). BUG-006 stays open and nothing was changed. Details: `docs/research/arcana_requirements_reconciliation.md`, section 5.
