@@ -1,0 +1,160 @@
+# Feature #6: offline visual evidence assessment of the owner frames (2026-12-01)
+
+Written on the development machine. The 28 frames come from two manual gameplay recordings and are **private**: they stay outside the repository, and their frames show the owner's account identifier and player name, which are not recorded anywhere in the repository. What is committed is a **labels-only** manifest (`tests/fixtures/arcana_owner_labels/owner_frames_labels.json`) and an offline tool. Starting HEAD `4bbe6ac`. No transaction, controller, runtime, Rune, Chrono or startup code was changed.
+
+## 1. Owner-confirmed mechanics, recorded as stated (not measured)
+
+These are the owner's statements. They are not detector results, and the frames neither prove nor disprove the ones they cannot test.
+
+| Statement                                                                                                                                      | Confirmed on                 |
+|------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------|
+| A standard match offers five Arcana points in total: one at the start and one after each of the four waves before the boss.                    | 2026-12-01 (earlier)         |
+| Every card costs one point; unspent points accumulate; each offer set has three cards; offers cannot be skipped, swapped or rerolled.          | 2026-12-01 (earlier)         |
+| Several manual selections in one visit or phase are legitimate; duplicates stack; the shop closes automatically when the balance reaches zero. | 2026-12-01 (earlier)         |
+| The HUD counter labeled ACQUIRED counts **equipment and loot drops**. It is unrelated to Arcana.                                               | 2026-12-01 (this assignment) |
+| Choosing One More Round always leads through Match Search, Hero Selection, Loading and Phase 1/5 preparation.                                  | 2026-12-01 (this assignment) |
+| Acquired Arcana bonuses reset with each new match.                                                                                             | 2026-12-01 (this assignment) |
+
+**The ACQUIRED counter is removed from the Arcana recognition requirements.** The earlier remark that it was an unexplained possible ownership display is withdrawn; its readings (x0 to x32) and the loot notifications at the lower left of many frames belong to loot, not to the store.
+
+Consequence for match scope: the owner-confirmed route to a new match passes through screens the runtime already labels (`match_found`, `hero_selection`, `map_loading`), so a match boundary can in principle be defined from them. Whether each screen is visible long enough for the half-second sampler, and what a restart in the middle of a match looks like, are not established here.
+
+## 2. How the frames were labeled
+
+One labeler (the assistant) viewed all 28 frames individually and recorded what is visible, using the framework in `scripts/arcana_fixtures.py`: 17 store frames and 11 gameplay frames (negatives), of which two store frames are labeled ambiguous. Every label passes the framework's own consistency checks (a test enforces this). Unreadable values are labeled as unreadable (null), never as zero or absent. **There was no second labeler**, so no agreement figure exists, and a labeling error would not have been caught by comparison.
+
+## 3. Labeled evidence
+
+| Frame                   | Screen   | Slot 1        | Slot 2         | Slot 3          | Balance    | Label     | Noted on the frame                                                                                                                                                                                                  |
+|-------------------------|----------|---------------|----------------|-----------------|------------|-----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| a-v01-before-032-5s     | gameplay | -             | -              | -               | -          | negative  | gameplay, points badge (1) beside the store label, phase 1/5                                                                                                                                                        |
+| a-v01-offers-033-5s     | store    | Boss Hunter   | Iron Body      | Chain Lightning | 1          | positive  | cursor over card 2 text; dialogue line overlaps the hint text                                                                                                                                                       |
+| a-v01-transition-034-5s | store    | Boss Hunter   | Iron Body      | Chain Lightning | 1          | positive  | cursor on card 3, no highlight yet; dialogue line overlaps the hint text                                                                                                                                            |
+| a-v01-after-035-5s      | gameplay | -             | -              | -               | -          | negative  | gameplay, no points badge                                                                                                                                                                                           |
+| a-v02-before-062-5s     | gameplay | -             | -              | -               | -          | negative  | gameplay, points badge (1), phase 2/5, loot notifications                                                                                                                                                           |
+| a-v02-offers-063-5s     | store    | Lethal Strike | Ironclad       | Close Quarters  | 1          | positive  | cursor over card 2 text; loot notifications at the left                                                                                                                                                             |
+| a-v02-transition-065-0s | store    | Lethal Strike | Ironclad       | Close Quarters  | 1          | positive  | cursor at the left edge of card 1, no highlight yet                                                                                                                                                                 |
+| a-v02-after-066-0s      | gameplay | -             | -              | -               | -          | negative  | gameplay, no points badge                                                                                                                                                                                           |
+| a-v03-before-090-5s     | gameplay | -             | -              | -               | -          | negative  | gameplay, points badge (1), phase 3/5                                                                                                                                                                               |
+| a-v03-offers-091-5s     | store    | Indomitable   | Iron Body      | Close Quarters  | 1          | positive  | cursor over card 2 text; dialogue line overlaps the hint text; loot notifications                                                                                                                                   |
+| a-v03-transition-092-5s | store    | Indomitable   | Iron Body      | Close Quarters  | 1          | positive  | cursor on card 3 text, no highlight yet; dialogue line overlaps the hint text                                                                                                                                       |
+| a-v03-after-093-5s      | gameplay | -             | -              | -               | -          | negative  | gameplay, no points badge                                                                                                                                                                                           |
+| a-v04-before-122-0s     | gameplay | -             | -              | -               | -          | negative  | gameplay, points badge (1), phase 4/5                                                                                                                                                                               |
+| a-v04-offers-123-5s     | store    | First Blood   | Boss Hunter    | Chain Lightning | 1          | positive  | doubled cursor between cards 1 and 2; loot notifications                                                                                                                                                            |
+| a-v04-transition-125-0s | store    | First Blood   | unreadable     | unreadable      | unreadable | ambiguous | selection animation: card 1 drawn white with a yellow border (it is the chosen card), cards 2 and 3 dimmed; the balance digit is ghosted mid-change; prices washed out; names of cards 2 and 3 only faintly legible |
+| a-v04-after-126-0s      | gameplay | -             | -              | -               | -          | negative  | gameplay, no points badge                                                                                                                                                                                           |
+| a-v05-before-150-5s     | gameplay | -             | -              | -               | -          | negative  | gameplay, points badge (1), phase 5/5 (boss next)                                                                                                                                                                   |
+| a-v05-offers-153-0s     | store    | Indomitable   | Close Quarters | Chain Lightning | 1          | positive  | cursor over card 3 text; dialogue line overlaps the hint text; loot notifications                                                                                                                                   |
+| a-v05-transition-155-5s | store    | Indomitable   | Close Quarters | Chain Lightning | 1          | ambiguous | a yellow flare begins at the upper right corner of card 3 under the cursor (start of a highlight); dialogue line overlaps the hint text                                                                             |
+| a-v05-after-156-5s      | gameplay | -             | -              | -               | -          | negative  | gameplay, no points badge                                                                                                                                                                                           |
+| b-s023                  | store    | First Blood   | Final Prey     | Ironclad        | 1          | positive  | cursor over card 2 text hides a few characters of its description; no phase panel at the upper left                                                                                                                 |
+| b-s027                  | store    | Boss Hunter   | Deep Freeze    | Iron Body       | 0          | positive  | balance 0: every price digit drawn in red; dialogue line overlaps the hint text; cursor over card 2 text                                                                                                            |
+| b-s029                  | store    | Boss Hunter   | Deep Freeze    | Iron Body       | 0          | positive  | balance 0: price digits red; same set and order as at 27 s                                                                                                                                                          |
+| b-s129                  | store    | Boss Hunter   | Deep Freeze    | Iron Body       | 2          | positive  | same set and slot order as at 27 s; price digits black; cursor over card 2 text; loot notifications                                                                                                                 |
+| b-s131                  | store    | Boss Hunter   | Deep Freeze    | Iron Body       | 2          | positive  | doubled cursor overlaps part of the card 1 name; loot notifications                                                                                                                                                 |
+| b-s133                  | store    | Swift Evasion | Boss Hunter    | Deep Freeze     | 1          | positive  | next set: two cards carried over, shifted one slot right; dialogue line overlaps the hint text; cursor overlaps part of the card 1 name                                                                             |
+| b-s135                  | store    | Swift Evasion | Boss Hunter    | Deep Freeze     | 1          | positive  | same set as at 133 s; cursor between cards 2 and 3                                                                                                                                                                  |
+| b-s137                  | gameplay | -             | -              | -               | -          | negative  | gameplay, no points badge, shop closed                                                                                                                                                                              |
+
+### 3.1 What is visible, stated plainly
+- **Title:** the words BLESSING SHOP, centered near the top of the panel, in all 17 store frames.
+- **Balance:** a line reading REMAINING and a number (0, 1 or 2) below the cards, readable in 16 of the 17 store frames; in the animation frame the digit is ghosted.
+- **Card names and prices:** all three card names and the price "1" next to a card icon on every card in 16 of the 17 store frames. In the animation frame only one name is clearly readable.
+- **Price color:** the digit is black when the balance is 1 or 2 and red when the balance is 0.
+- **Other readable items (not requirements):** a hint line ("Select one of the current three to refresh the next set."), the card descriptions, a star row on each card, and a points badge on the in-world store label.
+
+### 3.2 Interference seen in the 17 store frames
+- The mouse cursor over a card (sometimes doubled by motion): 15 frames; it hides part of a description in several frames and overlapped part of a card name in two (131 s and 133 s), where the name stayed readable to the labeler; it never covered a price digit.
+- Dialogue text overlapping the hint line: 8 frames (the hint is unreadable there).
+- Loot notifications at the lower left: 6 frames, never over a card.
+- A frame-rate and ping overlay at the right of every frame, and a darkened, blurred backdrop.
+- A selection animation (card drawn white with a yellow border, the other two dimmed, the balance digit ghosted) in one frame; a yellow flare starting on one card in another.
+- The phase panel at the upper left is absent in one store frame.
+
+### 3.3 Unreadable is not the same as absent
+
+| Observation                                 | Meaning                                                                                                           |
+|---------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| Hint line covered by dialogue               | Present but unreadable. It is not absent.                                                                         |
+| Description partly hidden by the cursor     | Partly unreadable; the name and price beside it are readable.                                                     |
+| Balance digit during the animation          | Unreadable (ghosted). It is not zero.                                                                             |
+| Prices and owned state during the animation | Unreadable. They are not absent.                                                                                  |
+| Owned or duplicate marker on a card         | No marker visible in any frame. That is "none visible", not "not owned": ownership was never known for any frame. |
+| Points badge after a purchase               | Absent in every after-frame; the information is genuinely not shown.                                              |
+| Phase panel in one frame                    | Absent from that frame only.                                                                                      |
+
+## 4. The three cards with limited examples
+
+Only three cards were seen in exactly one offer set. The identity of each is read from its name and description on the frames, which match the catalog; the sample is too small to say that the artwork is always the same.
+
+| Card          | Frames                                              | Examples (distinct sets) |
+|---------------|-----------------------------------------------------|--------------------------|
+| Lethal Strike | visit 2 offers and transition                       | 1                        |
+| Final Prey    | 23 s only; the cursor hides part of its description | 1                        |
+| Swift Evasion | 133 s and 135 s                                     | 1                        |
+
+Every other card appears in at least two distinct sets.
+
+## 5. Offline assessment of the production title marker
+
+The tool `scripts/arcana_title_assessment.py` (offline, reads images only, not imported by the runtime) scores the title region with the **production** `post_shop` template from `profiles/16x9/wave_templates.npz` and reports how the existing classifier labels each frame at its existing setting. The template is built from an earlier reference recording named in the detector's documentation, not from either evidence set; that cannot be proven from the bundle itself. **My earlier title comparison in the reconciliation document used one of these frames as its own reference; it is superseded by this one and was never independent evidence.**
+
+| Result at the production setting (threshold 0.85, the constructor default, reported and not chosen here) | Count           |
+|----------------------------------------------------------------------------------------------------------|-----------------|
+| Store frames scored 0.999 on the title and labeled `blessing_shop`                                       | 17 of 17        |
+| Gameplay frames labeled `blessing_shop`                                                                  | 0 of 11         |
+| Title score range, store frames                                                                          | 0.999 to 0.999  |
+| Title score range, gameplay frames                                                                       | -0.026 to 0.014 |
+| Other markers firing on any frame                                                                        | none            |
+
+The animation frame and the frames with the cursor, dialogue and notifications are included in the 17 and still scored 0.999, because none of them touches the title region.
+
+### 5.1 What this does and does not show
+It shows that, on these 28 frames, the production title marker agrees with the labels on every frame and does not fire on gameplay. It does **not** show general recognition accuracy and it does not justify any threshold: 28 frames from one machine, one session and one resolution (1920x1080) were assessed, the gameplay frames are all from the same level and camera, there are no look-alike screens (the Arcana overview page, other shops or menus), and the same labeler produced the labels. It also says nothing about card, price or balance recognition, for which no reader exists.
+
+## 6. Adequacy of the evidence for visual recognition testing
+
+| Use                                                   | Adequate?         | Reason                                                                                                                              |
+|-------------------------------------------------------|-------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| Confirming the title position and appearance          | Yes, at 1920x1080 | Consistent in all 17 store frames.                                                                                                  |
+| Seeding labeled fixtures and exercising the framework | Yes               | The manifest loads and the framework scores readers against it.                                                                     |
+| Showing the layout, readability and the price of 1    | Yes               | Same in every set.                                                                                                                  |
+| Testing a card-name reader                            | Partly            | All 11 names appear, but three cards have one example set, and there is one labeler and no variety of background beyond this level. |
+| Testing a balance reader                              | Partly            | Values 0, 1 and 2 only; no 3 to 5; one frame with a ghosted digit.                                                                  |
+| Testing a price reader                                | Weak              | The price is always 1; a reader could pass without reading.                                                                         |
+| Judging occlusion robustness                          | Weak              | The cursor overlapped part of a name in two frames and never covered a price digit; nothing else covered a name or price.           |
+| Measuring false positives                             | No                | No look-alike screens.                                                                                                              |
+| Judging purchase confirmation                         | No                | One animation frame and one flare frame; timing and reliability unknown.                                                            |
+| Other resolutions                                     | No                | None supplied.                                                                                                                      |
+| Setting any threshold                                 | No                | Not justified by this collection.                                                                                                   |
+
+## 7. Transaction model: final product requirements and remaining discrepancies
+
+Final requirements (owner-confirmed): five points per standard match; every card costs one; unspent points accumulate; several manual selections per visit or phase are legitimate; ownership bonuses are match-scoped; loot counts are unrelated to Arcana; unresolved transactions stay unresolved; a balance change alone does not establish which card was selected.
+
+The model in `scripts/arcana_transactions.py` and the controller were **not changed**. Remaining discrepancies:
+
+| #   | Discrepancy                                                                                                                                                                                                                                                                                                 | Where                     |
+|-----|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------|
+| D1  | Defaults of one purchase per visit and one per round (`max_per_visit`, `max_per_opportunity`) and the reasons `visit_limit` and `round_limit`: multiple selections are legitimate and the real bound is the balance.                                                                                        | model, controller         |
+| D2  | Capacity is counted in transactions, not points. `check` and `begin` take no balance and do not require the price to be 1; an unresolved click does not debit a point from the usable balance.                                                                                                              | model                     |
+| D3  | The round identity (`opportunity`), the unknown-round caveat and the "not evaluable" round limit rest on a one-purchase-per-round rule that no longer holds.                                                                                                                                                | model, controller         |
+| D4  | No match scope. The model has no way to start a new match, so unresolved or confirmed records from an earlier match keep blocking (the streak and the not-reviewed hold), and the file has no match field.                                                                                                  | model                     |
+| D5  | The owned ledger has no match scope; `export_verified` can carry counts across a match boundary.                                                                                                                                                                                                            | model, `arcana_ledger.py` |
+| D6  | No decisive indicator is registered. Candidate observations now exist (the balance falling, a new set, the points badge going away, the selection highlight on the chosen card) but none is validated and none has been chosen; the selected card is whatever slot the bot clicked, not something observed. | model                     |
+| D7  | No ceiling per match. A standard match offers five points, so more than five transactions in one match would be an anomaly the model cannot flag.                                                                                                                                                           | model                     |
+| D8  | The controller still carries the original BUG-006 defect and the obsolete round and visit limits, and its docstring says "once per round".                                                                                                                                                                  | controller                |
+| D9  | Stale statements: `mechanics.earn` ("1 Arcana per round") and `price: null` in the catalog data, and the ledger docstring's "owned-cards panel".                                                                                                                                                            | data, docstrings          |
+
+BUG-006 stays open.
+
+## 8. Is more owner evidence genuinely necessary?
+Not for the title marker or the card names at 1920x1080. Only if the project wants to go further:
+1. **Look-alike screens** (the Arcana overview page, any other shop or menu) to measure false positives. Low risk, but the only way to measure it.
+2. **More sightings of Lethal Strike, Final Prey and Swift Evasion**, ideally in different slots. These would arrive for free in further recordings.
+3. **A selection captured at finer time spacing** (about a quarter of a second), only if the selected card or a confirmation is to be read from the screen. One frame shows the highlight; its duration and reliability are unknown.
+4. **Balance values 3, 4 and 5** (a longer accumulation), only if a balance reader is built.
+5. **A second resolution or aspect ratio**, only if the owner plays at one; the post-match detector accepts 1920x1080 only.
+
+## 9. Reproducing the title assessment (offline)
+From the repository root, with the private images in a folder of your own: `python -m scripts.arcana_title_assessment tests/fixtures/arcana_owner_labels/owner_frames_labels.json <images_root>`, where `<images_root>` contains `Arcana_Store_Video_Frames` and `Arcana_Additional_Manual_Evidence`. It prints one line per frame and the descriptive summary, and it skips and reports any missing frame.

@@ -100,21 +100,24 @@ Readers for the currency, the three offers (card and price), any owned marking a
 
 The owner's two manual recordings (28 frames) answered most of this guide. Full analysis: `docs/research/arcana_requirements_reconciliation.md`, section 6. Do not send new screenshots for anything marked Satisfied.
 
-| #   | Status         | Note                                                                           |
-|-----|----------------|--------------------------------------------------------------------------------|
-| R1  | Satisfied      | Eight offer sets seen.                                                         |
-| R2  | Not applicable | An ownership marker is not required.                                           |
-| R3  | Optional       | No repeated card in one set seen.                                              |
-| R4  | Partly         | Both purchase cases bracketed at 1 to 2 s; the click instant is not captured.  |
-| R5  | Satisfied      | REMAINING 0 with red prices.                                                   |
-| R6  | Partly         | Closed state before and after shown; the opening itself is not.                |
-| R7  | Partly         | Gameplay negatives supplied; the Arcana overview page and other shops are not. |
-| O1  | Optional       | No card outside the 11 seen.                                                   |
-| O2  | Satisfied      | Dialogue, cursor and loot notifications over the shop.                         |
-| O3  | Optional       | Only if you play at a resolution other than 1920x1080.                         |
-| O4  | Satisfied      | Zero balance seen.                                                             |
-| O5  | Optional       | Not required.                                                                  |
+| #   | Status         | Note                                                                                                                     |
+|-----|----------------|--------------------------------------------------------------------------------------------------------------------------|
+| R1  | Satisfied      | Eight offer sets seen.                                                                                                   |
+| R2  | Not applicable | An ownership marker is not required.                                                                                     |
+| R3  | Optional       | No repeated card in one set seen.                                                                                        |
+| R4  | Partly         | Both purchase cases bracketed at 1 to 2 s; one frame catches the selection highlight; the click instant is not captured. |
+| R5  | Satisfied      | REMAINING 0 with red prices.                                                                                             |
+| R6  | Partly         | Closed state before and after shown; the opening itself is not.                                                          |
+| R7  | Partly         | Gameplay negatives supplied; the Arcana overview page and other shops are not.                                           |
+| O1  | Optional       | No card outside the 11 seen.                                                                                             |
+| O2  | Satisfied      | Dialogue, cursor and loot notifications over the shop.                                                                   |
+| O3  | Optional       | Only if you play at a resolution other than 1920x1080.                                                                   |
+| O4  | Satisfied      | Zero balance seen.                                                                                                       |
+| O5  | Optional       | Not required.                                                                                                            |
 
 ## Only two things are still worth sending or telling us
-1. **In words:** what the "ACQUIRED" counter at the upper left counts (it read x0, x3, x9, x16, x20 and x32 across the frames and is not a count of purchased cards), and whether anything on screen besides the phase counter tells you which match or wave you are in.
+1. **Nothing further in words for the counter:** the ACQUIRED counter counts equipment and loot and is unrelated to Arcana (confirmed by the owner). The match-boundary question is partly answered: a new match always follows One More Round through Match Search, Hero Selection, Loading and Phase 1/5 preparation.
 2. **Optional frames:** the Arcana overview page and any other shop or menu that might look similar (to measure false positives), and, only if you want a purchase confirmation decided from the screen, one purchase captured with frames about a quarter of a second apart.
+
+## Updated after the labeling and the production-template comparison (2026-12-01)
+All 28 frames are labeled (`tests/fixtures/arcana_owner_labels/`), and the production title marker was compared with them offline (17 of 17 store frames recognized, 0 of 11 gameplay frames, descriptive only). Details and limits: `docs/research/arcana_visual_evidence_assessment.md`. Nothing is blocked on you for the title marker or the card names. Optional frames still worth having: look-alike screens, more sightings of Lethal Strike, Final Prey and Swift Evasion, and a selection at finer time spacing.

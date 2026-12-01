@@ -194,3 +194,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Feature #6: owner evidence review
 - Treated both archives as untrusted data (listed before extracting, extracted outside the repository, analysis in isolated mode). The PM's frame findings reproduced exactly; the new evidence overturned the one-purchase-per-round assumption that BUG-006's capacity model was built on, so the model needs re-scoping to points. Caught myself needing to label the ACQUIRED counter as unexplained rather than as an owned-card history. Five of 28 frames were checked only by name and the title-region comparison, and the report says so.
+
+## 2026-12-01 -- Feature #6: final requirements and offline visual evidence assessment
+- Withdrew two of my own earlier statements: the ACQUIRED counter is loot (the owner confirmed it), and the title comparison I ran earlier used one of the evidence frames as its own reference, so it was never independent; replaced it with the production template (from an earlier recording) against all 28 frames. Also qualified the claim that the chosen card cannot be seen: the previously unviewed visit 4 transition frame shows the selection highlight. Labeling is by one labeler only, which the documents say.
