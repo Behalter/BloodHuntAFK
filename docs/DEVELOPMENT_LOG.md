@@ -155,3 +155,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-11-30 -- Feature #7 phases B and C
 - Characterized unknown frames (script and frame review), updated the classifier for the three PM decisions, added the default-off shadow assessment with a golden snapshot taken from the unmodified runtime before wiring it. Mistakes caught: a first mutation round left two threshold mutants alive (stale bytecode; masked threshold), my startup scenarios continued into later states so the first test read the wrong row (tests now use the first settled assessment), and a shell heredoc broke on quoting (files written with the editor tool).
+
+## 2026-11-30 -- Feature #7 phase D offline preparation
+- Wrote the adoption state machine, the Rune policy and the standalone lobby detector with tests. Measured the crop-versus-exact score gap (up to 0.10, 0.20 for team_solo) before deciding crops may only prefilter. Mistakes caught: a first draft gated fully managed matches (the machine must never touch the normal flow), the 120 s limit was measured from the wrong origin, two mutants survived the first round (an equivalent-effect blocked-ability branch and an untested solo gate on Start), and a doubled-backslash edit put backspace characters into a test regex twice (found by inspecting the bytes; fixed with a script file).
