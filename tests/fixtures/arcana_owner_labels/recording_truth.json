@@ -1,0 +1,264 @@
+{
+ "labeling_notes": "Labels only (the recordings are private). One labeler. Times are container times of the two original recordings (variable frame rate). `open` is the span in which the shop title was present. `set` is the left-to-right offer set at the opening; `balance` is the REMAINING value at the opening; each selection lowers it by one and `after_set` is the next set (null: the shop closed). A visit with set null has no label for cards or balance. `stale_open`: after a visit that ended at zero, the REMAINING digit shows 0 for the first moments and then cross-fades to the real balance (seen at every reopening after a zero-balance close, not at the first opening of a match). t0 is the first frame at which the chosen card reached white, from the full-rate review.",
+ "named_cases": {
+  "cursor_over_name": [
+   [
+    "B",
+    131.009,
+    0
+   ],
+   [
+    "B",
+    131.561,
+    0
+   ],
+   [
+    "B",
+    133.01,
+    0
+   ]
+  ]
+ },
+ "recordings": {
+  "A": {
+   "file": "clip_1,796,146,419,260.mp4",
+   "visits": [
+    {
+     "balance": 1,
+     "id": "A1",
+     "open": [
+      32.912,
+      35.115
+     ],
+     "selections": [
+      {
+       "after_set": null,
+       "position": 2,
+       "t0": 34.593
+      }
+     ],
+     "set": [
+      "boss_hunter",
+      "iron_body",
+      "chain_lightning"
+     ],
+     "stale_open": false
+    },
+    {
+     "balance": 1,
+     "id": "A2",
+     "open": [
+      63.055,
+      65.719
+     ],
+     "selections": [
+      {
+       "after_set": null,
+       "position": 0,
+       "t0": 65.218
+      }
+     ],
+     "set": [
+      "lethal_strike",
+      "ironclad",
+      "close_quarters"
+     ],
+     "stale_open": true
+    },
+    {
+     "balance": 1,
+     "id": "A3",
+     "open": [
+      91.1,
+      93.112
+     ],
+     "selections": [
+      {
+       "after_set": null,
+       "position": 2,
+       "t0": 92.612
+      }
+     ],
+     "set": [
+      "indomitable",
+      "iron_body",
+      "close_quarters"
+     ],
+     "stale_open": true
+    },
+    {
+     "balance": 1,
+     "id": "A4",
+     "open": [
+      122.267,
+      125.297
+     ],
+     "selections": [
+      {
+       "after_set": null,
+       "position": 0,
+       "t0": 124.781
+      }
+     ],
+     "set": [
+      "first_blood",
+      "boss_hunter",
+      "chain_lightning"
+     ],
+     "stale_open": true
+    },
+    {
+     "balance": 1,
+     "id": "A5",
+     "open": [
+      151.013,
+      156.042
+     ],
+     "selections": [
+      {
+       "after_set": null,
+       "position": 2,
+       "t0": 155.525
+      }
+     ],
+     "set": [
+      "indomitable",
+      "close_quarters",
+      "chain_lightning"
+     ],
+     "stale_open": true
+    }
+   ]
+  },
+  "B": {
+   "file": "clip_1,796,147,926,024.mp4",
+   "visits": [
+    {
+     "balance": 1,
+     "id": "B1",
+     "open": [
+      22.828,
+      24.761
+     ],
+     "selections": [
+      {
+       "after_set": null,
+       "position": 0,
+       "t0": 24.244
+      }
+     ],
+     "set": [
+      "first_blood",
+      "final_prey",
+      "ironclad"
+     ],
+     "stale_open": false
+    },
+    {
+     "balance": 0,
+     "id": "B2",
+     "open": [
+      26.414,
+      32.077
+     ],
+     "selections": [],
+     "set": [
+      "boss_hunter",
+      "deep_freeze",
+      "iron_body"
+     ],
+     "stale_open": false
+    },
+    {
+     "balance": 2,
+     "id": "B3",
+     "open": [
+      128.48,
+      135.942
+     ],
+     "selections": [
+      {
+       "after_set": [
+        "swift_evasion",
+        "boss_hunter",
+        "deep_freeze"
+       ],
+       "position": 0,
+       "t0": 131.593
+      },
+      {
+       "after_set": null,
+       "position": 1,
+       "t0": 135.426
+      }
+     ],
+     "set": [
+      "boss_hunter",
+      "deep_freeze",
+      "iron_body"
+     ],
+     "stale_open": true
+    },
+    {
+     "balance": 2,
+     "id": "B4",
+     "open": [
+      208.068,
+      212.731
+     ],
+     "selections": [
+      {
+       "after_set": [
+        "deep_freeze",
+        "chain_lightning",
+        "indomitable"
+       ],
+       "position": 1,
+       "t0": 209.58
+      },
+      {
+       "after_set": null,
+       "position": 1,
+       "t0": 212.214
+      }
+     ],
+     "set": [
+      "deep_freeze",
+      "first_blood",
+      "indomitable"
+     ],
+     "stale_open": true
+    },
+    {
+     "balance": null,
+     "id": "B5",
+     "open": [
+      215.4,
+      216.914
+     ],
+     "selections": [],
+     "set": null,
+     "stale_open": false
+    }
+   ]
+  }
+ },
+ "reference_samples": {
+  "cursor": "Arcana_Additional_Manual_Evidence/frame_29s.png",
+  "digits": {
+   "0": [
+    "B",
+    28.0
+   ],
+   "1": [
+    "A",
+    33.5
+   ],
+   "2": [
+    "B",
+    129.0
+   ]
+  }
+ },
+ "schema": 1
+}
