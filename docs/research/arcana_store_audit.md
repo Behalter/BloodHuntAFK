@@ -68,10 +68,10 @@ Source: the owner's two private 1920x1080 screenshots of the Blood Hunt > Hero >
 
 ### 7.1 Facts, kept apart from strategy
 
-| Where                                        | Holds                                                                                                                                                                                                          |
-|----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `data/arcana/thor_common_catalog.json`       | **Facts only:** names, the on-screen text as recorded, the numbers in it, the condition, what duplicates do. No rating, weight, score, price or cost (a facts file carrying one is rejected).                  |
-| `data/arcana/thor_strategy_provisional.json` | **Provisional strategy only:** ordinal 0 to 5 ratings per category, status `provisional`, basis text saying they are not measured. Applied on top of the facts, editable, replaceable without touching a fact. |
+| Where                                                                                                                       | Holds                                                                                                                                                                                                          |
+|-----------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **[Renamed 2026-12-01 to `common_catalog.json`; see the requirements baseline, N1]** `data/arcana/thor_common_catalog.json` | **Facts only:** names, the on-screen text as recorded, the numbers in it, the condition, what duplicates do. No rating, weight, score, price or cost (a facts file carrying one is rejected).                  |
+| `data/arcana/thor_strategy_provisional.json`                                                                                | **Provisional strategy only:** ordinal 0 to 5 ratings per category, status `provisional`, basis text saying they are not measured. Applied on top of the facts, editable, replaceable without touching a fact. |
 
 The facts (names exactly as read; effects as recorded):
 

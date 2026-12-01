@@ -203,3 +203,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Feature #6: supplemental overview screenshots and the catalog's scope
 - The owner's clarification that Common Arcana are universal overturned the catalog's Thor naming and my own earlier statement that other heroes were uncovered; recorded as N1 without renaming anything. The screenshots are 1-2 px off 1920x1080, which the classifier rejects unless normalized the way the runtime does, so both offline tools now apply the runtime's own normalization instead of rejecting the images. Treated the two scroll positions as one interface, not two examples.
+
+## 2026-12-01 -- Feature #6: catalog correction and recorded evidence
+- Renaming the catalog meant changing a loader rule that required mechanics.price to stay null; the replacement rules (fixed cost, an economy that must add up, no hero) each had a mutation survive until a test for it existed (a nonzero boss award; negative values that still sum correctly). Searched for the original store recordings and did not find them, so the finer-spacing analysis was not possible; analyzed what the 28 frames do show about hover versus selection instead, with numbers. The only recordings available locally are older and different, so their lifecycle is documented separately and no complete transition was claimed.
