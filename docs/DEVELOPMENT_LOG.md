@@ -152,3 +152,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-11-30 -- Feature #7 screen-aware startup: audit, design, offline classifier
 - Audited detectors and startup logic; wrote a read-only classifier, observer, dry-run policy and adoption plan; ran it over both Nov 28 recordings. Mutation checks initially let two threshold mutations survive (a same-size edit hit a stale .pyc, and the sample-count threshold was masked by the span rule); the second is now pinned by a sparse-sampling test. First draft of the design doc had the Kingpin and Capwolf recordings swapped; corrected against the earlier timing data.
+
+## 2026-11-30 -- Feature #7 phases B and C
+- Characterized unknown frames (script and frame review), updated the classifier for the three PM decisions, added the default-off shadow assessment with a golden snapshot taken from the unmodified runtime before wiring it. Mistakes caught: a first mutation round left two threshold mutants alive (stale bytecode; masked threshold), my startup scenarios continued into later states so the first test read the wrong row (tests now use the first settled assessment), and a shell heredoc broke on quoting (files written with the editor tool).

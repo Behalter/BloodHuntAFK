@@ -1,6 +1,6 @@
 # Feature #7: screen-aware startup (preliminary investigation)
 
-Status: **offline prototype and design only.** No runtime change, no live clicks or keypresses, frozen RC3 (`51965f6`) untouched, Chrono Rush behavior unchanged. Nothing here is imported by the runtime (a test pins this). Any experimental runtime switch added later is default OFF.
+Status: **phases A, B and C done on the development branch.** The classifier is offline; the only runtime change is an optional, observation-only shadow assessment behind `WAVE_STARTUP_SHADOW` (default OFF; section 12). No live clicks or keypresses, frozen RC3 (`51965f6`) untouched, Chrono Rush behavior unchanged, phases D and E not started. The classifier itself is not imported by the runtime (a test pins this); the runtime imports only the shadow wrapper, and only when the setting is on.
 
 Evidence labels: **source** (code read), **dev-test** (offline tests or recordings on the development machine), **frames** (individual frames I looked at), **hypothesis** (not demonstrated), **needed** (must come from the gaming PC).
 
@@ -125,10 +125,65 @@ Record 1920x1080 at 4 Hz or better; timestamps and what the owner did matter mor
 | D    | Adopt closeout and mid-match (no new clicks): arm from combat or the results flow, Chrono priority kept | OFF | mocked-runtime tests for each state; Chrono tests unchanged; adopted matches reported as adopted |
 | E    | Lobby Start click with acknowledgement and a bounded single attempt                                | OFF     | supervised gaming-PC run; new lobby evidence                      |
 
-## 10. Limitations and open decisions
+## 10. Limitations and open decisions (A; see section 13 for the PM decisions)
 
 1. The classifier is only as good as the existing detectors: 25% (Capwolf) and 46% (Kingpin) of the sampled frames are `unknown` (hold). It adds no recognition.
 2. `lobby` is the Chrono-calibrated Blood Hunt lobby only; other lobbies, the MATCH FOUND overlay and queue screens are unknown today.
 3. Both recordings are the same event on one account and one layout; no defeat, no 16:10, no mid-combat startup.
 4. PM decisions needed: behavior at the final summary (replay or hold), how adopted matches are reported, and whether step E is wanted at all.
 5. Dev-machine offline results only; no live validation.
+
+## 11. Phase B: characterization of unknown, transitional and overlay states (dev-test and frames)
+
+`docs/research/startup_unknown_characterization.py` gives every `unknown` sample (2 Hz) the first matching cheap cue: black, match overlay (the match_found marker at 0.30 to 0.85), lobby partial (two or more Chrono lobby templates at 0.60 or more), guarded boss path would accept, ability bar, else other.
+
+| Recording | Samples | unknown   | black     | match overlay | lobby partial | boss guard | other      |
+|-----------|---------|-----------|-----------|---------------|---------------|------------|------------|
+| Capwolf   | 206     | 51 (25%)  | 9 (18%)   | 5 (10%)       | 3 (6%)        | 8 (16%)    | 26 (51%)   |
+| Kingpin   | 179     | 83 (46%)  | 1 (1%)    | 0             | 0             | 71 (86%)   | 10 (12%)   |
+
+Percentages are of the unknown samples. One more sample in Kingpin matched the ability-bar cue.
+
+**Findings.**
+
+1. **Boss-phase combat is the largest unknown** (86% of Kingpin's, runs up to 12 s): the HUD shows the "(5/5): Defeat KINGPIN" phase line and a boss bar the standard phase detector does not accept. The guarded boss path (default OFF) would upgrade all 71 samples, so with `WAVE_BOSS_PHASE` on, a start in a boss fight becomes a normal combat adoption. With it off the startup holds, which is safe.
+2. **Black frames** between screens (up to 4 s) are the unknown to wait out: a strided read of the frame already in memory identifies them (the shadow records `cue=black` and the abstention `transition_black_frame_wait`).
+3. **MATCH FOUND! over the lobby**: the banner animates over a darkened lobby for several seconds; the marker catches about the first second, the lobby detector rejects the darkened lobby. It resolves into map loading. Needed for phase E's acknowledgement; unknown until then is the correct answer.
+4. **Capwolf "other" (26 samples)**: the frames I looked at are (a) the **post-boss dialogue with a countdown** ("...is this really the end of the story?", a 101 s timer; in-game HUD, before the match-ending banner) and (b) the **map introduction splash** ("BLOOD-NIGHT NEW YORK ... NIGHTMARE 1") after the map-loading marker. Both are time-limited transitions that must read as unknown or wait, never as combat or lobby. I did not look at every one of the 26; the rest are not characterized.
+5. **Kingpin "other" (10)** and the single lobby-partial frames are not inspected.
+
+**Gaming-PC evidence still essential** (reduced from section 8; everything else there is optional until a phase needs it):
+
+| For         | Evidence                                                                                           |
+|-------------|----------------------------------------------------------------------------------------------------|
+| Phase D     | Defeat and draw post-match screens (the bot and the adoption plan assume a victory)                |
+| Phase E     | Lobby Start button states: idle, searching or cancel, disabled; party versus solo; Nightmare 1 versus other difficulties |
+| Phase E     | The full-duration MATCH FOUND! overlay and the frames after it (acknowledgement design)            |
+| Phase D/E   | Whether the post-boss dialogue and the introduction splash look the same on other maps             |
+
+## 12. Phase C: shadow-mode startup assessment (observation only, default OFF)
+
+**Enable (supervised testing only):** add `WAVE_STARTUP_SHADOW = True` to `settings.py`. Absent or false, nothing new is imported, constructed or computed. Not in the window, not in frozen RC3; no migration needed because the runtime reads it with a default of false.
+
+**Active window:** only while the bot is not armed and not waiting for a next match, which is the whole of today's startup, and it ends when the bot arms or the session ends.
+
+**Rows in `actions.csv`** (intent `startup`; columns unchanged; no commas; every row says `sends_input=no`):
+
+- `assessment`, written only when the settled picture changes (state, stable, proposed action or abstention reason), at most 60 per session: state, stable, family, `settled_for` (samples and seconds, which is the confidence the discrete classifier has), evidence, proposed action, ready, abstain reason, Chrono priority and the adoption verdict (`adopt:adopted_partial` or `no:<reason>`).
+- `summary`, exactly one per session, when the bot arms or the session ends: how it ended, the first stable state and how long it took, the last state, action and abstention, the row count and the end reason.
+
+**Recorded decisions** (PM, 2026-11-30): with Chrono on and the card window not observed a start at the final summary reports `hold_for_operator` (abstain `chrono_window_unobserved`); with Chrono off it reports `guarded_replay_future`. An adopted match is `adopted_partial`, a verified victory is counted separately and an adopted match is never `fully_managed`. The lobby row lists the phase E requirements (verified solo Blood Hunt, Nightmare 1, an active Start button, safe focus, one bounded click, transition acknowledgement) and reports `lobby_start_not_implemented (phase E)`.
+
+**Avoiding redundant image work.** Every value the shadow uses was already computed that tick (the timeline row and its detector results). The two additions, both only on frames labelled unknown while the window is open: the Chrono detector (to tell a lobby or event page from nothing; skipped when Chrono is disabled, so the lobby then reads as unknown) and a strided read of the frame for the black cue.
+
+**Equivalence to the pre-change runtime.** `tests/golden_startup_equivalence.json` was generated from the unmodified runtime over 17 startup scenarios (start in preparation, combat, combat then closeout, results with Chrono on and off, final summary with Chrono on and off, lobby with and without Chrono, event page, unknown then arm, unknown for 120 s, conflicting evidence, match found, pause, focus loss and stop during startup). With the setting off or on, key presses, clicks, every action row (other than the new rows), sample rows, counters, termination text and the Chrono detector call count are identical, except that with it on the extra Chrono calls equal **exactly** the unknown frames before arming. A failing shadow (error in `feed` or `summary`) changes nothing and disables itself.
+
+**Cost** (dev machine, real 1080p frames): Chrono classify 3.3 ms median (8.3 max) on an unknown frame, black cue 14 microseconds, the assessment 4 microseconds per tick; about 0.7% of a 500 ms tick, on unknown frames while unarmed only. For scale the wave detector takes 2.3 ms and the post-match classifier 7.7 ms per tick.
+
+**Limitations.** (1) It reports only what the existing detectors conclude; boss-phase combat reads as unknown unless `WAVE_BOSS_PHASE` is also on. (2) The window is the unarmed startup only: a match the bot never arms for (for example a start in combat) stays in the window until the 120 s limit, so rows are bounded by the cap, not by time. (3) No Windows run yet: the first real startup log is the evidence still needed (section 11 list, plus one supervised session with the setting on, started in several screens, to read the rows). (4) The adoption verdict is advice in a log row; nothing consumes it.
+
+## 13. PM decisions applied (2026-11-30)
+
+1. Final summary: hold for the operator when Chrono collection is on and the card window was not observed; guarded replay (future) after positive final-summary and active-button confirmation when Chrono is off.
+2. Adopted matches are `adopted_partial`; unknown prior Rune history is preserved; verified victories and fully managed matches are separate counters.
+3. Lobby Start is a desired capability (phase E): verified solo Blood Hunt, Nightmare 1, an active Start button, safe focus, one bounded click, transition acknowledgement.
