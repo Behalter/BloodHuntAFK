@@ -179,3 +179,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- S1c: Chrono-compatible startup replay (offline validation)
 - Found while testing: the live adopter was never given a Chrono card observation, so a visible reward card could not block it; S1 and S1b hid this by holding whenever Chrono was on. Added a read-only detector feed for card screens before lifting the hold. Two survivors of my mutation checks are redundant guards (an active-flow check that the machine's earlier branch already enforces, and a card check duplicated by the new hold); a third (partial coverage proceeding) exposed a missing test, now added.
+
+## 2026-12-01 -- S1c: final validation, wording correction and scope deviation
+- CI run 46674076152 on 97aebcc succeeded (every step). The diagnostic wording said a reward was 'forfeited (accepted)', which asserted more than the evidence (only that the window was not observed); it now says the window was not observed and the reward state is unknown, and tests assert that no 'forfeit', 'lost', 'accepted' or 'missed' wording appears. Added a diagnostic card_frames_evaluated count. Audit, mutation disposition and the scope deviation (S1c clicks where S1b held, committed during an assignment that restricted expanding live input) are in docs/S1C_REWARD_VISIBILITY_AUDIT.md. No candidate built.
