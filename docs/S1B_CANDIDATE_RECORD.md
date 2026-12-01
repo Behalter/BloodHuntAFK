@@ -2,6 +2,8 @@
 
 **S1b is a supervised-test candidate (Feature #7, first guarded startup transition with the exact final-summary guard). It is not RC3, not S1, not a release, and it has not been installed anywhere.** Written 2026-12-01 from GitHub API data and the CI runs. The zip carries `S1b_README.md`, `S1b_SUPERVISED_TEST.md` and `S1b_MANIFEST.txt` (see `docs/S1B_CANDIDATE.md`).
 
+
+> **Scope note (added after a later PM assignment).** The build recorded here is the *stability-only* S1b interim: it fixes the final-summary guard but still never adopts when `WAVE_CHRONO` is on. A later assignment ('S1b: Continuous Farming with Chrono Enabled') also requires one guarded replay with Chrono ON. That needs a further change and a new, separately identified candidate; artifact 15499800058 does not contain it and must not be used to test it.
 ## The defect it corrects
 
 S1 session `wave_session_20261201_085519_078` (private archive, not in this repository): first `final_summary` sample 3.532 s, startup click 3.990 s. The intended guard is three consecutive final-summary samples over at least 1.0 s; the classifier's stability is shared by the whole post-match family, so earlier progression and results samples satisfied it. I did not have the raw archive on the development machine: the regression uses the two reported times and a reconstructed half-second cadence for the samples before them. A replay of the exact archive timestamps is possible if the archive is placed where I can read it.
