@@ -1,0 +1,166 @@
+# S1 supervised Windows candidate (Feature #7, first guarded startup transition). A downloadable TEST artifact:
+# never installed automatically, never published, no tag, no release, no merge.
+#
+# It is built only from a push to the dedicated branch `candidate/s1` (or a manual run), so ordinary pushes to the
+# feature branch keep producing only their usual validation builds. The artifact name carries the source commit, so
+# it cannot be mistaken for the frozen RC3 (source 51965f6, elevated artifact 15413531109), which this workflow
+# never touches. The same regressions and frozen checks as the validation workflow run first.
+name: S1 supervised candidate
+
+on:
+  push:
+    branches: ["candidate/s1"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s1-candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RC3_SOURCE: 51965f6210669ac6542154217924364586991533
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Identify the source
+        shell: pwsh
+        run: |
+          $short = $env:GITHUB_SHA.Substring(0, 7)
+          Add-Content $env:GITHUB_ENV "SHORT=$short"
+          Write-Host "S1 source commit: $env:GITHUB_SHA"
+          git merge-base --is-ancestor $env:RC3_SOURCE HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The frozen RC3 source is not an ancestor of this commit" }
+          # The frozen RC3 runtime must be reachable unchanged in history: its commit object is intact.
+          if ((git cat-file -t $env:RC3_SOURCE) -ne "commit") { throw "RC3 source commit missing" }
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { throw "venv failed" }
+          & .venv/Scripts/python.exe -m pip install -r requirements.txt -r requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { throw "pip failed" }
+      - name: Compile and run all offline regressions
+        shell: pwsh
+        run: |
+          & .venv/Scripts/python.exe -m compileall -q bloodhunt scripts tests
+          if ($LASTEXITCODE -ne 0) { throw "compileall failed" }
+          & .venv/Scripts/python.exe -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { throw "regressions failed" }
+          & .venv/Scripts/python.exe BloodHuntAFK.py wave-check
+          if ($LASTEXITCODE -ne 0) { throw "source wave-check failed" }
+      - name: Build non-elevated validation executable
+        shell: pwsh
+        run: ./build.ps1 -Version "s1-$env:SHORT-validation" -NoAdmin
+      - name: Check the frozen build (recognition, settings, experimental modules)
+        shell: pwsh
+        run: |
+          $out = Resolve-Path dist/BloodHuntAFK
+          $settings = Join-Path $out settings.py
+          $original = [IO.File]::ReadAllBytes($settings)
+          try {
+            # 1. The frozen console migrates a legacy settings file and finds every recognition template.
+            $legacy = "WAVE_AWARE = True`r`nWAVE_AUTHORIZED_TEST = True`r`nSMELT_RATING = 6500`r`nMAX_HOURS = 0`r`n"
+            [IO.File]::WriteAllText($settings, $legacy, [Text.UTF8Encoding]::new($false))
+            $p = Start-Process -FilePath (Join-Path $out BloodHuntAFK-console.exe) -ArgumentList "wave-check" -WorkingDirectory $out -NoNewWindow -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/wave-check.txt" -RedirectStandardError "$env:RUNNER_TEMP/wave-check-error.txt"
+            $report = Get-Content "$env:RUNNER_TEMP/wave-check.txt" -Raw
+            Write-Host $report
+            Get-Content "$env:RUNNER_TEMP/wave-check-error.txt"
+            if ($p.ExitCode -ne 0) { throw "Frozen wave-check failed: $($p.ExitCode)" }
+            if ($report -notmatch "19 recognition templates" -or $report -notmatch "12 recognition templates" -or $report -notmatch "3 ability recognition templates") { throw "Missing recognition check" }
+            $updated = [IO.File]::ReadAllText($settings)
+            if (-not $updated.StartsWith($legacy) -or $updated -notmatch "WAVE_CHRONO = False") { throw "Frozen settings migration failed" }
+            # 2. The frozen console accepts a settings file with the experimental flags switched ON.
+            $flags = $legacy + "WAVE_STARTUP_ADOPT = True`r`nWAVE_STARTUP_SHADOW = True`r`n"
+            [IO.File]::WriteAllText($settings, $flags, [Text.UTF8Encoding]::new($false))
+            $p = Start-Process -FilePath (Join-Path $out BloodHuntAFK-console.exe) -ArgumentList "wave-check" -WorkingDirectory $out -NoNewWindow -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/wave-check2.txt" -RedirectStandardError "$env:RUNNER_TEMP/wave-check2-error.txt"
+            if ($p.ExitCode -ne 0) { throw "Frozen wave-check failed with the experimental flags on: $($p.ExitCode)" }
+            $updated = [IO.File]::ReadAllText($settings)
+            if ($updated -notmatch "WAVE_STARTUP_ADOPT = True" -or $updated -notmatch "WAVE_STARTUP_SHADOW = True") { throw "Experimental flags were altered by the frozen console" }
+          } finally {
+            [IO.File]::WriteAllBytes($settings, $original)
+          }
+          # 3. The modules the runtime imports only when a flag is on are inside the frozen archive.
+          $toc = Get-Content "build/BloodHuntAFK/PYZ-00.toc" -Raw
+          foreach ($module in @("scripts.startup_adopter", "scripts.startup_adoption", "scripts.startup_classifier", "scripts.startup_shadow", "scripts.chrono_diagnostics")) {
+            if ($toc -notmatch [regex]::Escape("'$module'")) { throw "Frozen archive lacks $module" }
+          }
+          foreach ($bundle in @("wave_templates.npz", "chrono_templates.npz")) {
+            if ((Get-FileHash "profiles/16x9/$bundle" -Algorithm SHA256).Hash -ne (Get-FileHash (Join-Path $out "profiles/16x9/$bundle") -Algorithm SHA256).Hash) { throw "Bundle mismatch: $bundle" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BloodHuntAFK-v1.3-S1-${{ env.SHORT }}-validation-no-admin
+          path: dist/BloodHuntAFK-s1-${{ env.SHORT }}-validation.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build the administrator-enabled S1 candidate
+        shell: pwsh
+        run: ./build.ps1 -Version "v1.3-s1-$env:SHORT"
+      - name: Verify the shipped settings are default OFF
+        shell: pwsh
+        run: |
+          $text = [IO.File]::ReadAllText("dist/BloodHuntAFK/settings.py")
+          foreach ($name in @("WAVE_AWARE", "WAVE_AUTHORIZED_TEST", "WAVE_HEAL", "WAVE_CHRONO", "WAVE_BOSS_PHASE", "WAVE_STARTUP_SHADOW", "WAVE_STARTUP_ADOPT")) {
+            if ($text -notmatch "(?m)^$name\s*=\s*False\b") { throw "Shipped settings.py does not default $name to False" }
+          }
+          Write-Host "All seven experimental or authorization settings default to False."
+      - name: Add the S1 documents and manifest, then repackage
+        shell: pwsh
+        run: |
+          $out = "dist/BloodHuntAFK"
+          Copy-Item docs/S1_CANDIDATE.md "$out/S1_README.md" -ErrorAction Stop
+          Copy-Item docs/STARTUP_ADOPT_SUPERVISED_TEST.md "$out/S1_SUPERVISED_TEST.md" -ErrorAction Stop
+          $rows = foreach ($f in @("BloodHuntAFK.exe", "BloodHuntAFK-console.exe", "settings.py", "profiles/16x9/wave_templates.npz", "profiles/16x9/chrono_templates.npz", "S1_README.md", "S1_SUPERVISED_TEST.md")) {
+            $h = (Get-FileHash (Join-Path $out $f) -Algorithm SHA256).Hash.ToLower()
+            "$h  $f"
+          }
+          $lines = @(
+            "Blood Hunt AFK - S1 supervised candidate (Feature 7: guarded startup adoption, first transition)",
+            "",
+            "Source commit  : $env:GITHUB_SHA",
+            "Built from     : $env:GITHUB_REF_NAME",
+            "Workflow run   : $env:GITHUB_RUN_ID (attempt $env:GITHUB_RUN_ATTEMPT), $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID",
+            "Built (UTC)    : $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm'))",
+            "Frozen RC3     : source $env:RC3_SOURCE, elevated artifact 15413531109 - separate and not modified by this build",
+            "Default OFF    : WAVE_AWARE, WAVE_AUTHORIZED_TEST, WAVE_HEAL, WAVE_CHRONO, WAVE_BOSS_PHASE, WAVE_STARTUP_SHADOW, WAVE_STARTUP_ADOPT (verified False in the shipped settings.py)",
+            "Install        : unzip into a NEW folder, never over RC3. Roll back: delete the folder. See S1_README.md.",
+            "",
+            "SHA-256 of the files in this package:"
+          ) + $rows
+          [IO.File]::WriteAllLines((Join-Path $out "S1_MANIFEST.txt"), $lines, [Text.UTF8Encoding]::new($false))
+          $zip = "dist/BloodHuntAFK-v1.3-S1-$env:SHORT-admin.zip"
+          for ($try = 1; ; $try++) {
+            if (Test-Path $zip) { Remove-Item $zip -ErrorAction Stop }
+            try { Compress-Archive -Path $out -DestinationPath $zip -ErrorAction Stop; break }
+            catch { if ($try -ge 10) { throw }; Start-Sleep -Seconds 3 }
+          }
+          Get-Content (Join-Path $out "S1_MANIFEST.txt") | ForEach-Object { Write-Host $_ }
+      - name: Check the S1 archive
+        shell: pwsh
+        run: |
+          $zip = "dist/BloodHuntAFK-v1.3-S1-$env:SHORT-admin.zip"
+          Add-Type -AssemblyName System.IO.Compression
+          $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
+          try {
+            foreach ($suffix in @("BloodHuntAFK.exe", "BloodHuntAFK-console.exe", "settings.py", "wave_templates.npz", "chrono_templates.npz", "S1_README.md", "S1_SUPERVISED_TEST.md", "S1_MANIFEST.txt")) {
+              if (-not ($archive.Entries | Where-Object { $_.FullName.Replace("\\","/").EndsWith("/$suffix") })) { throw "ZIP missing $suffix" }
+            }
+          } finally { $archive.Dispose() }
+          Write-Host ("S1 archive SHA-256: " + (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower())
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BloodHuntAFK-v1.3-S1-${{ env.SHORT }}-admin
+          path: dist/BloodHuntAFK-v1.3-S1-${{ env.SHORT }}-admin.zip
+          if-no-files-found: error
+          retention-days: 30

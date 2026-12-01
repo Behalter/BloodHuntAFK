@@ -1,6 +1,6 @@
 # Supervised Windows test: guarded startup adoption (Feature #7, first transition)
 
-**Experimental, default OFF.** This is a checklist for the owner. It is NOT part of the frozen RC3 build and nothing here has been run on Windows yet; every claim below is what the offline tests say should happen.
+**Experimental, default OFF.** This is a checklist for the owner. It is NOT part of the frozen RC3 build and nothing here has been run on the gaming PC yet; every claim below is what the offline tests say should happen. It ships inside the S1 candidate as `S1_SUPERVISED_TEST.md`.
 
 ## What it does
 
@@ -15,7 +15,7 @@ It never presses a key, never changes the difficulty, never opens the Arcana Sto
 
 ## Setup
 
-1. Use a development build from the CI artifacts of the branch, **not** RC3. Keep RC3 installed separately.
+1. Use the **S1 candidate** (`S1_README.md` in its folder explains installing it side by side and rolling it back), **not** RC3. Keep RC3 installed in its own folder.
 2. In `settings.py`: `WAVE_AWARE = True`, `WAVE_AUTHORIZED_TEST = True`, `WAVE_CHRONO = False`, and add `WAVE_STARTUP_ADOPT = True`. Optionally `WAVE_STARTUP_SHADOW = True` to also log what the startup assessment concluded.
 3. Record the screen at 1920x1080.
 
