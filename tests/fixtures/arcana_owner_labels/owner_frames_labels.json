@@ -1,0 +1,767 @@
+{
+ "fixtures": [
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_01_before_032.50s.png",
+   "id": "a-v01-before-032-5s",
+   "kind": "negative",
+   "notes": "gameplay, points badge (1) beside the store label, phase 1/5",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "other_screen"
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_01_offers_033.50s.png",
+   "id": "a-v01-offers-033-5s",
+   "kind": "positive",
+   "notes": "cursor over card 2 text; dialogue line overlaps the hint text",
+   "offers": [
+    {
+     "card": "boss_hunter",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "iron_body",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "chain_lightning",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_01_transition_034.50s.png",
+   "id": "a-v01-transition-034-5s",
+   "kind": "positive",
+   "notes": "cursor on card 3, no highlight yet; dialogue line overlaps the hint text",
+   "offers": [
+    {
+     "card": "boss_hunter",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "iron_body",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "chain_lightning",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_01_after_035.50s.png",
+   "id": "a-v01-after-035-5s",
+   "kind": "negative",
+   "notes": "gameplay, no points badge",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "other_screen"
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_02_before_062.50s.png",
+   "id": "a-v02-before-062-5s",
+   "kind": "negative",
+   "notes": "gameplay, points badge (1), phase 2/5, loot notifications",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "other_screen"
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_02_offers_063.50s.png",
+   "id": "a-v02-offers-063-5s",
+   "kind": "positive",
+   "notes": "cursor over card 2 text; loot notifications at the left",
+   "offers": [
+    {
+     "card": "lethal_strike",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "ironclad",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "close_quarters",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_02_transition_065.00s.png",
+   "id": "a-v02-transition-065-0s",
+   "kind": "positive",
+   "notes": "cursor at the left edge of card 1, no highlight yet",
+   "offers": [
+    {
+     "card": "lethal_strike",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "ironclad",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "close_quarters",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_02_after_066.00s.png",
+   "id": "a-v02-after-066-0s",
+   "kind": "negative",
+   "notes": "gameplay, no points badge",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "other_screen"
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_03_before_090.50s.png",
+   "id": "a-v03-before-090-5s",
+   "kind": "negative",
+   "notes": "gameplay, points badge (1), phase 3/5",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "other_screen"
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_03_offers_091.50s.png",
+   "id": "a-v03-offers-091-5s",
+   "kind": "positive",
+   "notes": "cursor over card 2 text; dialogue line overlaps the hint text; loot notifications",
+   "offers": [
+    {
+     "card": "indomitable",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "iron_body",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "close_quarters",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_03_transition_092.50s.png",
+   "id": "a-v03-transition-092-5s",
+   "kind": "positive",
+   "notes": "cursor on card 3 text, no highlight yet; dialogue line overlaps the hint text",
+   "offers": [
+    {
+     "card": "indomitable",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "iron_body",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "close_quarters",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_03_after_093.50s.png",
+   "id": "a-v03-after-093-5s",
+   "kind": "negative",
+   "notes": "gameplay, no points badge",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "other_screen"
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_04_before_122.00s.png",
+   "id": "a-v04-before-122-0s",
+   "kind": "negative",
+   "notes": "gameplay, points badge (1), phase 4/5",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "other_screen"
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_04_offers_123.50s.png",
+   "id": "a-v04-offers-123-5s",
+   "kind": "positive",
+   "notes": "doubled cursor between cards 1 and 2; loot notifications",
+   "offers": [
+    {
+     "card": "first_blood",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "boss_hunter",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "chain_lightning",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "ambiguous",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_04_transition_125.00s.png",
+   "id": "a-v04-transition-125-0s",
+   "kind": "ambiguous",
+   "notes": "selection animation: card 1 drawn white with a yellow border (it is the chosen card), cards 2 and 3 dimmed; the balance digit is ghosted mid-change; prices washed out; names of cards 2 and 3 only faintly legible",
+   "offers": [
+    {
+     "card": "first_blood",
+     "obstructed": true,
+     "owned": null,
+     "price": null,
+     "slot": 0
+    },
+    {
+     "card": null,
+     "obstructed": true,
+     "owned": null,
+     "price": null,
+     "slot": 1
+    },
+    {
+     "card": null,
+     "obstructed": true,
+     "owned": null,
+     "price": null,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": [
+    "currency",
+    "offers.0.price",
+    "offers.1.card",
+    "offers.1.price",
+    "offers.2.card",
+    "offers.2.price"
+   ]
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_04_after_126.00s.png",
+   "id": "a-v04-after-126-0s",
+   "kind": "negative",
+   "notes": "gameplay, no points badge",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "other_screen"
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_05_before_150.50s.png",
+   "id": "a-v05-before-150-5s",
+   "kind": "negative",
+   "notes": "gameplay, points badge (1), phase 5/5 (boss next)",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "other_screen"
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_05_offers_153.00s.png",
+   "id": "a-v05-offers-153-0s",
+   "kind": "positive",
+   "notes": "cursor over card 3 text; dialogue line overlaps the hint text; loot notifications",
+   "offers": [
+    {
+     "card": "indomitable",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "close_quarters",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "chain_lightning",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "ambiguous",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_05_transition_155.50s.png",
+   "id": "a-v05-transition-155-5s",
+   "kind": "ambiguous",
+   "notes": "a yellow flare begins at the upper right corner of card 3 under the cursor (start of a highlight); dialogue line overlaps the hint text",
+   "offers": [
+    {
+     "card": "indomitable",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "close_quarters",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "chain_lightning",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Store_Video_Frames/visit_05_after_156.50s.png",
+   "id": "a-v05-after-156-5s",
+   "kind": "negative",
+   "notes": "gameplay, no points badge",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "other_screen"
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Additional_Manual_Evidence/frame_23s.png",
+   "id": "b-s023",
+   "kind": "positive",
+   "notes": "cursor over card 2 text hides a few characters of its description; no phase panel at the upper left",
+   "offers": [
+    {
+     "card": "first_blood",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "final_prey",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "ironclad",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 0,
+   "file": "tests/fixtures/arcana_private/Arcana_Additional_Manual_Evidence/frame_27s.png",
+   "id": "b-s027",
+   "kind": "positive",
+   "notes": "balance 0: every price digit drawn in red; dialogue line overlaps the hint text; cursor over card 2 text",
+   "offers": [
+    {
+     "card": "boss_hunter",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "deep_freeze",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "iron_body",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 0,
+   "file": "tests/fixtures/arcana_private/Arcana_Additional_Manual_Evidence/frame_29s.png",
+   "id": "b-s029",
+   "kind": "positive",
+   "notes": "balance 0: price digits red; same set and order as at 27 s",
+   "offers": [
+    {
+     "card": "boss_hunter",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "deep_freeze",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "iron_body",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 2,
+   "file": "tests/fixtures/arcana_private/Arcana_Additional_Manual_Evidence/frame_129s.png",
+   "id": "b-s129",
+   "kind": "positive",
+   "notes": "same set and slot order as at 27 s; price digits black; cursor over card 2 text; loot notifications",
+   "offers": [
+    {
+     "card": "boss_hunter",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "deep_freeze",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "iron_body",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 2,
+   "file": "tests/fixtures/arcana_private/Arcana_Additional_Manual_Evidence/frame_131s.png",
+   "id": "b-s131",
+   "kind": "positive",
+   "notes": "doubled cursor overlaps part of the card 1 name; loot notifications",
+   "offers": [
+    {
+     "card": "boss_hunter",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "deep_freeze",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "iron_body",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Additional_Manual_Evidence/frame_133s.png",
+   "id": "b-s133",
+   "kind": "positive",
+   "notes": "next set: two cards carried over, shifted one slot right; dialogue line overlaps the hint text; cursor overlaps part of the card 1 name",
+   "offers": [
+    {
+     "card": "swift_evasion",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "boss_hunter",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "deep_freeze",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "three_across",
+   "confirmation": "absent",
+   "currency": 1,
+   "file": "tests/fixtures/arcana_private/Arcana_Additional_Manual_Evidence/frame_135s.png",
+   "id": "b-s135",
+   "kind": "positive",
+   "notes": "same set as at 133 s; cursor between cards 2 and 3",
+   "offers": [
+    {
+     "card": "swift_evasion",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 0
+    },
+    {
+     "card": "boss_hunter",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 1
+    },
+    {
+     "card": "deep_freeze",
+     "obstructed": false,
+     "owned": "absent",
+     "price": 1,
+     "slot": 2
+    }
+   ],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "arcana_store",
+   "unreadable": []
+  },
+  {
+   "arrangement": "unknown",
+   "confirmation": "not_applicable",
+   "currency": null,
+   "file": "tests/fixtures/arcana_private/Arcana_Additional_Manual_Evidence/frame_137s.png",
+   "id": "b-s137",
+   "kind": "negative",
+   "notes": "gameplay, no points badge, shop closed",
+   "offers": [],
+   "origin": "owner",
+   "resolution": "1920x1080",
+   "screen": "other_screen"
+  }
+ ],
+ "schema": 1
+}
