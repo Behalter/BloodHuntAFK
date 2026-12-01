@@ -188,3 +188,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Feature #6: transaction safety and accounting
 - The PM's provisional id BUG-003 was already taken (issue #3, pause/resume); recorded the defect as BUG-006 (proposed, unfiled) and asked for confirmation. The legacy controller's defect is preserved as a characterization test rather than fixed in place, because the correct rule depends on the real confirmation UI and the controller is not integrated; the corrected rules live in an isolated model. Mutation checks found two weak tests (unproven ledger export, duplicate ids masked by a counter check); tests added.
+
+## 2026-12-01 -- Feature #6: milestone closeout
+- Recorded PM acceptance and the permanent BUG-006 designation (a defect id, not an issue number). Documented a conflict between a PM disposition and the implemented model: the model does not count an earlier confirmed unknown-round purchase against later rounds, while the disposition says such a purchase is not evidence of later eligibility. Left the code alone (documentation-only assignment) and recorded it as needing a later change. Source docstrings still say 'unfiled'; deliberately not edited here.

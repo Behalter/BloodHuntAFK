@@ -4,7 +4,7 @@ Written 2026-12-01 on the development machine. Offline and input-free: the model
 
 ## 1. The defect and its identifier
 
-The accounting weakness found in the previous milestone is recorded here as **BUG-006 (proposed, unfiled)**. **BUG-003 cannot be used:** it is already issue #3 (pause/resume state reconciliation), and BUG-001 to BUG-005 are all in use in the issue tracker and the project record. Issues #1 to #7 exist; the next number is #8. BUG-006 is unused in the repository and in the issue titles, but the PM should confirm it before it enters the permanent record.
+The accounting weakness found in the previous milestone is recorded here as **BUG-006**. **BUG-003 cannot be used:** it is already issue #3 (pause/resume state reconciliation), and BUG-001 to BUG-005 are all in use in the issue tracker and the project record. Issues #1 to #7 exist; the next number is #8. The PM approved **BUG-006** on 2026-12-01 as the permanent designation: *BUG-006 - Unresolved Arcana transaction bypasses purchase limits*. It is a defect designation, not a GitHub issue number; no issue has been filed under it.
 
 **Defect:** `scripts/arcana_controller.py` counts only CONFIRMED purchases against its per-round, per-visit and session limits. A click that ends unconfirmed (timeout, closure, ambiguous balance) may have succeeded but leaves the capacity looking unused, so after `operator_cleared()` and a store reopen a second click is allowed in the same round.
 
@@ -77,3 +77,29 @@ Recovery behavior:
 ## 6. What did not change
 
 The controller, the ranking, the ledger, the recognizer and the fixture framework are unchanged. The runtime does not import any Arcana module (a test asserts it). No input is sent, no screen is read and the game was not launched.
+
+## 7. Milestone status and architectural dispositions (closeout, 2026-12-01)
+
+### 7.1 Status
+
+| Item                    | Record                                                                                                                                                                          |
+|-------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| PM disposition          | The offline transaction-safety model is accepted.                                                                                                                               |
+| Validated source        | `97808788ca33fe0570ee19569cb3865fe21ae2da`                                                                                                                                      |
+| Local tests             | 1,025 passing (Windows development machine, offline, mocked and isolated).                                                                                                      |
+| CI                      | Run `46696849018` on that commit: successful.                                                                                                                                   |
+| Mutations               | 38 of 39 caught. The one survivor (the ledger export also accepting corroborated records) is redundant because the proof requirement still blocks it; see section 4.            |
+| BUG-006                 | **Open.** The legacy controller (`scripts/arcana_controller.py`) is unchanged and still has the defect.                                                                         |
+| The isolated correction | `scripts/arcana_transactions.py` is validated offline and is NOT connected to the controller, the runtime or any purchase execution. It corrects nothing in the running system. |
+| The legacy controller   | Unchanged. Its defect is preserved by a characterization test that must keep passing until the controller is deliberately replaced under a separate approval.                   |
+
+### 7.2 Dispositions
+
+1. **Unknown round identity remains unknown.** It is stored as `None` and is never replaced.
+2. **The round-limit guarantee remains not evaluable** without reliable round evidence. The model reports it as such and does not claim a per-round limit.
+3. **A confirmed transaction with an unknown round is not evidence of later eligibility.** **The model as implemented does not yet follow this disposition.** In `check`, a confirmed purchase of unknown round from an earlier visit is reported as a caveat and is *not* counted against a later known round, which lets that later round proceed. The wording in section 3 (the round identity row) and in 3.1, item 3 describes that implemented behavior and is superseded by this disposition. A code change is required (for example, counting such a record against any later round until an operator statement or a real round identity resolves it, accepting that this blocks later rounds). It was **not** made, because this closeout is documentation only. Until it is made, treat the implemented behavior as non-conforming.
+4. **Persistence limitations remain as documented in section 5:** a click lost between the click and the first save; tampering that also fixes the checksum is not defended against; no file lock for two processes; no backup copy; no clock.
+5. **A declared fresh start is not a verified resolution.** `declare_fresh_start` asserts only that there is no earlier record to load. It resolves no transaction and is not evidence that any lost or set-aside transaction was purchased, rejected or harmless; whatever the old file held is unknown, not cleared. A transaction is resolved only by `operator_resolve` with a stated outcome and evidence. Limitation: the fresh-start statement is kept in memory only and is not written to the file, so after a restart the fact that a fresh start was declared is not recorded.
+
+### 7.3 Stale labels
+The docstrings of `scripts/arcana_transactions.py` and `tests/test_arcana_transactions.py` still say "provisional id BUG-006, unfiled". They were left unchanged so that this closeout changes no source file; update them with the next code change.

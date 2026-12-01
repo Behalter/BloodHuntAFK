@@ -40,3 +40,58 @@ The bot's developers cannot build or test the store readers without real frames 
 - Any recognition threshold. Thresholds will be derived from your frames in a later step; none exists today.
 
 Once frames arrive they are labeled with the fixture format in `scripts/arcana_fixtures.py` (positive, negative and ambiguous examples). Nothing is purchased, clicked or pressed by the bot during any of this.
+
+# Calibration readiness handoff (what the developers have, what is missing, and how your evidence maps to it)
+
+This section reuses the guide above; it is not a second guide. Feature #6 implementation is stopped until your evidence arrives.
+
+## What exists today
+- A reader that notices a "BLESSING SHOP" title. It is **not** shown to be the Arcana store.
+- The 11-card catalog, the ranking, an owned-card ledger and a purchase controller that only plans (a dry run). None of them reads the screen.
+- A framework for labeling your screenshots and scoring any future reader (no thresholds in it).
+- An offline transaction-accounting model (BUG-006 correction). It is not connected to anything.
+
+## What is not built
+Readers for the currency, the three offers (card and price), any owned marking and the purchase confirmation. No recognition threshold exists, and none will be set before your frames are in.
+
+## Which screenshot answers which uncertainty
+
+| Uncertainty                                            | Screenshots that address it                                     |
+|--------------------------------------------------------|-----------------------------------------------------------------|
+| Is the "BLESSING SHOP" title the Arcana store?         | R1 (the whole open store), R7 (other shops and similar screens) |
+| Where the three offers, names, prices and balance sit  | R1                                                              |
+| How a card name and price render, and the digits' font | R1 (three different sets)                                       |
+| Whether and how an owned card is marked                | R2                                                              |
+| Repeated cards in one set                              | R3                                                              |
+| What the screen does when a purchase happens           | R4 (before, immediately after, about 1 s, about 3 s)            |
+| How an unaffordable offer looks                        | R5                                                              |
+| The screens around opening and closing                 | R6                                                              |
+| False positives (look-alike screens)                   | R7                                                              |
+| A card outside the 11                                  | O1                                                              |
+| Covered or partly hidden store                         | O2                                                              |
+| A second resolution                                    | O3                                                              |
+| The empty-balance display                              | O4                                                              |
+| A possible source of verified owned counts             | O5                                                              |
+
+## Questions only you can answer by observation (not by screenshot)
+- Is the price ever zero or hidden?
+- Right after buying, does the offer disappear or change, or does the store close?
+- Does a defeat, a surrender or a skipped round still earn the Arcana?
+- Over a run of rounds you count yourself, how many Arcana did you earn, and in how many rounds?
+- Roughly how long after the click does the result appear?
+- Is there anything on screen that identifies the round (a round or wave counter)?
+- Can the store be opened more than once in the same round?
+
+## How to provide the evidence privately
+1. Save the screenshots **unedited** on your own machine in `tests/fixtures/arcana_private/` (git-ignored; nothing there can be committed). If you have no copy of the repository, keep them in a private folder of your own.
+2. Beside each image write a short note: the three card names, each price, the balance, and anything covered, hidden or unreadable (write "can't read", not a guess). Give the resolution and whether the game was windowed or full screen.
+3. Your screenshots show your UID and name. Do not post them in an issue, a pull request or a chat that others can read. Send them only through the private channel the PM names. If you are unsure, send nothing and ask.
+4. Write your answers to the questions above in plain words, with the number of rounds you based any count on.
+
+## What stays blocked even after the first screenshots arrive
+- **The purchase confirmation signal** if no purchase sequence (R4) was captured, or if it shows nothing beyond the balance. A balance change alone is never enough.
+- **The acknowledgement delay**, because screenshots carry no timing unless you also note the times.
+- **The round identity** and the **one-Arcana-per-round rule**. Screenshots cannot establish them; they need your counted observations or a visible round marker.
+- **Any recognition threshold.** Thresholds need enough varied frames, including the false positives and covered cases, and a separate PM-approved calibration step.
+- **Using the store readers on the gaming PC** (the `ui_verified` gate) needs its own supervised run and approval.
+- **BUG-006 in the live controller**: the corrected model stays disconnected until a separate approval, and the unknown-round disposition (7.2 of `docs/research/arcana_transaction_safety.md`) needs a code change first.
