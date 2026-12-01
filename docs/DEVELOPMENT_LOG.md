@@ -212,3 +212,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Feature #6: offline recognition assessment
 - The first balance-digit run showed 43 wrong readings at 0.998 confidence; reading the frames showed it was not the reader but the game: a reopened shop displays a stale 0 for about 0.09 s before cross-fading to the real balance, so the truth model was wrong, not the digit reader. Fixed the truth (and recorded the behavior as a finding), then re-ran: no wrong settled read. One mutation of the new yellow-pixel measure survived until a test with white pixels was added.
+
+## 2026-12-01 -- Feature #6: offline recognition robustness evaluation
+- The highest-scoring wrong reads looked like a reader weakness in the animation; tracing them to frame times (+0.52 s of three different closings) and a visual check showed they were reads of an almost black band while the title was still present. Five synthetic-input tests were missing for mutations that survived at first (the settled reference, unknown cards, a flickering digit, an unlabeled visit, the other-recording reference). The accepted assessment was refactored (prepare()) and its output compared line by line before and after.

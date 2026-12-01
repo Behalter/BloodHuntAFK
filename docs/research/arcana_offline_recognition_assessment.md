@@ -130,3 +130,6 @@ No single measure separates the phases: the early animation overlaps the settled
 
 ## 6. Reproducing the assessment
 From the repository root, with the private recordings in a folder and the evidence images in another: `python -m scripts.arcana_recognition_assessment tests/fixtures/arcana_owner_labels/recording_truth.json <images_root> <recordings_dir>`. It decodes the two recordings sequentially by container time (they are variable frame rate), prints the tables above and takes about a minute. The committed tests cover the readers on synthetic frames, the phase and digit logic, and the consistency of the truth labels; they cannot run the real evaluation because the recordings are private.
+
+## 7. Follow-up
+The failures reported here were investigated in `docs/research/arcana_recognition_robustness.md` (failure taxonomy, why some wrong scores mislead, the timing of the stale zero by reader output, unknown cards, position effects).
