@@ -1,6 +1,6 @@
 # S1b supervised candidate: guarded startup adoption with the exact final-summary guard (Feature #7)
 
-**S1b is an experimental, supervised-test build. It is not RC3, not S1, not a release, and it is not installed anywhere automatically.** Three builds exist side by side and none changes another:
+**S1b is an experimental, supervised-test build. It is not RC3, not S1, not a release, and it is not installed anywhere automatically.** *(Update 2026-12-01: the owner has installed it by hand; see `docs/S1B_CANDIDATE_RECORD.md`.)* Three builds exist side by side and none changes another:
 
 | Build | Source | Artifact | Status |
 |-------|--------|----------|--------|

@@ -1,6 +1,10 @@
 # S1 supervised candidate: build record
 
-**S1 is a supervised-test candidate (Feature #7, the first guarded startup transition). It is not RC3, not a release, and it has not been installed anywhere.** Written 2026-12-01 from GitHub API data and the CI run; it is not inside the zip (the zip carries `S1_README.md`, `S1_SUPERVISED_TEST.md` and `S1_MANIFEST.txt`, see `docs/S1_CANDIDATE.md`).
+**S1 is a supervised-test candidate (Feature #7, the first guarded startup transition). It is not RC3 and not a release.** *(Update 2026-12-01: the original sentence here said it "has not been installed anywhere". That was true when this record was written; the owner has since installed S1 and run session `wave_session_20261201_085519_078` on it. See the status note below.)* Written 2026-12-01 from GitHub API data and the CI run; it is not inside the zip (the zip carries `S1_README.md`, `S1_SUPERVISED_TEST.md` and `S1_MANIFEST.txt`, see `docs/S1_CANDIDATE.md`).
+
+> **Status note (2026-12-01, synchronization).** S1 is installed and was run once by the owner on the gaming PC (session `wave_session_20261201_085519_078`; the installation location is not recorded). The positive path worked (one startup replay and acknowledgement, Thor confirmation and arming, one fully managed match, 18 of 18 Rune actions acknowledged, a normal replay, an operator stop). The session found the final-summary stability defect that S1b corrects: first `final_summary` sample 3.532 s, click 3.990 s. No integrity or `wave-check` record for the S1 install is kept. S1 is not accepted and is superseded by S1b. CI run 46569393584 passed 17 of 17 steps (PM-verified).
+>
+> **What S1 contains.** S1 is **not** RC3 plus startup only. It carries every runtime change on the branch at `fb366c6`: the P0 acknowledgement diagnostics, the BUG-001 D1/D2 observation summary, the startup shadow, the lobby detector change, the startup adopter (off by default) and the offline Arcana modules. The "no runtime, script or test file differs" statement below compares S1 with `fb366c6`, not with RC3. Comparison with RC3: `docs/ACCEPTANCE_STATUS.md`, section 4.
 
 ## Identity
 

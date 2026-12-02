@@ -2,6 +2,8 @@
 
 Only the owner can run these checks on the gaming PC. Label every result with its environment (see AGENTS.md): development-machine test, GitHub Actions run, or gaming-PC acceptance. Tests elsewhere never close an issue. Chrono Rush live windows are Fridays through Sundays; the next is 2026-12-04 to 2026-12-06.
 
+> **Results (2026-12-01).** The recorded results of this checklist, by environment, with unrecorded items marked "no record" and unexercised ones "not exercised", are in `docs/ACCEPTANCE_STATUS.md`, section 3. RC3 is the frozen candidate under acceptance; no acceptance decision exists.
+
 ## 0. What RC3 contains
 
 - The established Chrono Rush recognition correction (unchanged).

@@ -218,3 +218,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Feature #6: isolated accounting model reconciliation
 - The model still described one purchase per round and carried no match scope, so an old match's unresolved record would block every later match (D4). The reconciliation added a declared match boundary, kept all records, and made ownership exact-match while capacity stays conservative. One existing test (two assertions) pinned the old file field set and was updated for schema 2; all other existing tests passed unchanged. A first mutation run caught every mutation, but one pattern did not match its target, so that mutation had not run until the pattern was fixed.
+
+## 2026-12-01 -- Acceptance record synchronization (documentation only)
+- The S1 and S1b build records still said the candidates had not been installed anywhere, which stopped being true once the owner ran an S1 session and the PM confirmed the S1b installation and integrity checks. The records were corrected with dated update notes instead of deleting the original wording, so the history shows what was believed when. Missing records are written as "no record" and unexercised conditions as "not exercised"; neither is recorded as a pass or a failure. No source, workflow or artifact was touched.

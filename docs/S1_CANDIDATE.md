@@ -2,9 +2,11 @@
 
 **S1 is an experimental, supervised-test build. It is not RC3, not a release, and it is not installed anywhere automatically.** The frozen RC3 (source `51965f6210669ac6542154217924364586991533`, elevated artifact `15413531109`) is a separate, unchanged comparison build.
 
+*(Update 2026-12-01: "not installed anywhere automatically" means the build is never installed for you. The owner has installed S1 by hand and run one session; see `docs/S1_CANDIDATE_RECORD.md`. S1 also contains every runtime change after RC3 up to `fb366c6`, not only the startup transition; see `docs/ACCEPTANCE_STATUS.md`, section 4.)*
+
 ## What S1 adds to RC3's behavior
 
-Nothing, **unless you turn it on.** Every experimental feature is off by default (`settings.py`):
+The startup transition below, **unless you turn it on, nothing changes its behavior.** (The diagnostic text added by P0 and the observation-only Chrono summary are always on; they send no input.) Every experimental feature is off by default (`settings.py`):
 
 | Setting                 | Default | What it does when you turn it on                                                                      |
 |-------------------------|---------|-------------------------------------------------------------------------------------------------------|
