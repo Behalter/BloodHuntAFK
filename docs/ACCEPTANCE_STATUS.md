@@ -33,7 +33,7 @@ Legend: **Yes**, **No**, **Partial**, **n/a**. Revisions are named in 0.3.
 | BUG-004 Smelt outcome (#4)       | Partial: RC2 cause **not established**; manual smelt reconciled       | **No** (RC3 adds observation only)                                          | **Yes**: screen-ordering model and reconciliation model | **Yes**: gating on a verified outcome (design phase 3, unapproved) | `storage_trace.csv`: RC3, S1, S1b, branch                                  | **Yes**: production behavior unresolved; no live trace of a storage-full routine exists     | No                                       |
 | BUG-005 Closeout timeout (#5)    | Partial: mechanism established; cause and match outcome **unknown**   | **No** (timeout retained unchanged)                                         | No                                                      | None                                                               | Closeout stop text with screen, victory status, markers: **branch only**   | Outcome-based only: a recurrence under a build that carries the diagnostics                 | No                                       |
 | BUG-006 Arcana limits (no issue) | **Yes** (D1 to D9 dispositions)                                       | **No**                                                                      | **Yes**: isolated accounting and ownership model        | **Yes**: connecting the model to the controller (unapproved)       | None                                                                       | Open while the legacy controller defect remains                                             | No                                       |
-| Feature #6 Arcana (issue #6)     | Offline phases complete; **paused**                                   | **No** (Arcana modules ship but nothing imports them)                       | **Yes** (catalog, ranking, accounting, readers)         | **Yes**: any live purchase behavior (unapproved)                   | None                                                                       | Everything live: no recognition thresholds, no controller integration, no purchase          | No                                       |
+| Feature #6 Arcana (issue #6)     | Offline phases complete; **paused**                                   | **No** (Arcana modules are in source; nothing in production imports them; see 0.8 for what is and is not verified about packaging)                       | **Yes** (catalog, ranking, accounting, readers)         | **Yes**: any live purchase behavior (unapproved)                   | None                                                                       | Everything live: no recognition thresholds, no controller integration, no purchase          | No                                       |
 | Feature #7 S1 (issue #7)         | n/a                                                                   | S1 `cb3c624`: has the stability defect; **superseded**                      | n/a                                                     | n/a                                                                | Startup shadow rows                                                        | None (superseded)                                                                           | n/a                                      |
 | Feature #7 S1b                   | **Yes** (readiness matrix)                                            | S1b `b6f5954`: exact final-summary guard; installed, integrity-checked      | n/a                                                     | n/a                                                                | Startup shadow rows                                                        | **Yes**: no behavior test has been run live (Test 2, Test 1, no-click set, pause and focus) | Only the live reward-card case           |
 | Feature #7 S1c                   | Offline complete                                                      | **No** (no artifact; development history, **not accepted**)                 | n/a                                                     | **Retained as history, not to be expanded or packaged** (PM)       | `card_frames_evaluated` and unobserved-window wording                      | **None sought**: no promotion approved                                                      | Yes, but no live S1c work is approved    |
@@ -109,6 +109,39 @@ Not repeated here: which test counts and CI runs back each row (they are in the 
 
 All digests, sources and expiry times match the build records. **Approaching expiration:** the RC3 non-elevated validation artifact (about 5 days; the PM decided not to rebuild it for expiry) and, later, the RC3 elevated artifact (12 days, after the Chrono window) and the S1b validation artifact (13 days). **Nothing is rebuilt solely because of an approaching expiry.** The installed RC3, S1 and S1b folders on the gaming PC are unaffected by artifact expiry.
 
+### 0.7 Core v1.3 release scope (PM decisions, 2026-12-02)
+
+- **Frozen RC3 (`51965f6`) is the core v1.3 acceptance baseline.** This is **not** public release approval.
+- The **current development branch is not an approved release candidate.** No new candidate is approved.
+- **Features #6 and #7 are excluded** from the core v1.3 release scope. S1b remains the separate Feature #7 comparison baseline; S1c remains development history only.
+- Later core diagnostic improvements (BUG-003/005 stop text, BUG-001 D1/D2 summary) **remain on the development branch**, pending a separate integration decision.
+- All isolated models and retained proposals stay unwired or unintegrated. Existing protective stops are unchanged.
+
+### 0.8 Packaging and reachability, stated precisely (2026-12-02)
+
+Four different claims, kept apart. Evidence: static import analysis of the branch (2026-12-02), `BloodHuntAFK.spec`, `build.ps1`, and the S1b workflow's archive check.
+
+| Claim | Arcana modules (`scripts/arcana_*.py`, `data/arcana/*.json`) | Standalone lobby detector |
+|---|---|---|
+| Present in source | **Yes** (development branch; not in RC3) | **Yes** |
+| Included in packaged artifacts | **Not verified.** The spec packages only `settings.py` as data and builds from `BloodHuntAFK.py`, so PyInstaller would include only imported modules; `build.ps1` copies no `scripts/` or `data/`. No CI step checks the frozen archive for Arcana modules (the S1b step checks startup and Chrono-diagnostics modules only), and artifact contents have not been read. So inclusion is neither confirmed nor ruled out | Same: not verified |
+| Imported by production | **No** (nothing under `bloodhunt/` or `BloodHuntAFK.py`, directly or lazily) | **No** (imported by tests and a research script only) |
+| Active at runtime | **No** | **No** |
+
+The earlier phrase "Arcana modules ship" is withdrawn: it asserted packaging inclusion without evidence.
+
+### 0.9 Acceptance classification (2026-12-02)
+
+Nothing below is accepted. "Candidate gate" means an item the existing RC3 checklist and register list as outstanding for core acceptance; **which item gates the release is a PM decision not made here.**
+
+| Class | Items |
+|---|---|
+| Core acceptance items outstanding (RC3) | A2 (RC3 checklist items with no record), A6 (capture `wave-check` PASS lines), B1 (BUG-001 live acceptance in a Chrono window) |
+| Known unresolved core defects (open, none accepted) | BUG-001 (partial), BUG-002 (needs a live stun, A3), BUG-003 (protective stop retained; A4 decision), BUG-004 (cause unknown; A5 decision), BUG-005 (cause and outcome unknown; timeout retained), anomaly A-1 (untracked) |
+| Experimental features outside core scope | Feature #6 Arcana and BUG-006's legacy-controller defect (unimported modules); Feature #7 S1, S1b, S1c and the `WAVE_STARTUP_*` settings; S1b live behavior tests (A1) |
+| Unapproved branch integrations | Stop-text and Chrono-summary diagnostics (unconditionally active on a branch build, not in RC3); D1 to D8 (BUG-003 patch, BUG-004 gating, BUG-006 wiring, Feature #6 live behavior, boss cue default-on, S1c, Feature #7 beyond S1b, Chrono event-state model) |
+| Non-blocking documentation discrepancies | The lobby-detector row (corrected above); the Arcana packaging phrase (corrected above); stale "drafts" and BUG-005 wording (corrected 2026-12-02 earlier); older sections 1 to 17 still use "development machine" for work now done on either computer |
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
@@ -178,7 +211,7 @@ S1 and S1b are **not** RC3 plus startup only. `git diff 51965f6 b6f5954` changes
 | P0 acknowledgement diagnostics (`7f0565a`)                                | No  | Yes | Yes     | Yes     | Always on (diagnostic text only) |
 | BUG-001 D1/D2 Chrono summary and SPACE context (`33cfb03`)                | No  | Yes | Yes     | Yes     | Observation only                 |
 | Startup shadow (observation only)                                         | No  | Yes | Yes     | Yes     | `WAVE_STARTUP_SHADOW` off        |
-| Lobby detector no longer needs the Chrono event icon                      | No  | Yes | Yes     | Yes     | Always on                        |
+| Standalone Chrono-independent lobby detector (`scripts/lobby_detector.py`) | No  | Source only | Source only | Source only | **Not imported by the runtime; not active.** Corrected 2026-12-02 (was "Always on"). The startup classifier still derives "lobby" from the Chrono detector (`chrono.lobby`), so with the Chrono setting off the startup path does not use it. |
 | Guarded startup replay (`WAVE_STARTUP_ADOPT`)                             | No  | Yes | Yes     | Yes     | Off                              |
 | Replay with Chrono setting ON when the reward window is unobserved        | No  | No  | No      | **Yes** | Off (needs the adoption setting) |
 | Exact final-summary guard (three consecutive samples over at least 1.0 s) | No  | No  | **Yes** | Yes     | With adoption                    |

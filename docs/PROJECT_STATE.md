@@ -10,6 +10,9 @@ The sections below are the historical record and are kept; where one is supersed
 Checkpoint date: 2026-11-30. RC2 passed full Windows CI (171 tests) but FAILED gaming-PC acceptance and is not approved for release. BUG-002 (Kingpin stun) failed live twice; BUG-003 (pause/resume) and BUG-004 (smelt outcome) are open; BUG-001 (Chrono) is partially accepted; BUG-005 (closeout timeout) was opened 2026-11-30. Work is now directed at a single coherent RC3 candidate; no intermediate builds.
 
 
+## Core v1.3 release scope (PM decision, 2026-12-02)
+- Frozen RC3 `51965f6` is the core v1.3 acceptance baseline (not public release approval). The development branch is not an approved candidate; no new candidate is approved. Features #6 and #7 are outside core scope. Branch diagnostics await a separate integration decision. Details and classification: `docs/ACCEPTANCE_STATUS.md` sections 0.7 to 0.9.
+
 ## Environment correction and GitHub synchronization (2026-12-02)
 - Claude Code may run on **either** Windows computer. The previous development computer (offline work; no `gh`, no GitHub write credentials) and the MSI gaming PC are both valid. On the MSI PC (observed 2026-12-02: hostname `MSI`, IPv4 192.168.1.2, candidate installs under `C:\!Games`, private evidence under `C:\!Transfer`, no mapped `T:\`), the permanent workspace is `%USERPROFILE%\Documentsepo_projects\BloodHuntAFK` with a repository-local `.venv` (Python 3.13, pinned `requirements.txt`; git-ignored). Running on the gaming PC does not change the rules: never launch the game, never modify installs under `C:\!Games`, never commit or alter private evidence under `C:\!Transfer`.
 - The seven issue status comments (#1 to #7) were posted by the PM; IDs are in `docs/ISSUE_UPDATES_2026-12-02.md`. Synchronization is complete; do not repost. BUG-005 is Issue #5; BUG-006 is tracked under Issue #6.
