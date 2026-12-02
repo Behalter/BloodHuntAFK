@@ -80,6 +80,8 @@ BUG-006 - Unresolved Arcana transaction bypasses purchase limits. The five-point
 
 The original defect is still real in the controller even though its one-per-round premise is gone: an unconfirmed click may have spent a point, and the code treats the capacity as unused.
 
+**Update 2026-12-01:** the isolated accounting model was reconciled with this baseline. D2, D4, D5 and D7 are addressed inside the isolated model only, D1 and D3 stay as labeled safeguards, D6 and D8 remain open, and D9 is addressed for the code docstrings. The disposition table is `docs/research/arcana_transaction_safety.md`, section 9.4. The table above is kept unchanged as the record of the original backlog.
+
 ## 5. Evidence disposition
 
 **Can be established by ordinary manual gameplay recordings** (no special setup, no tooling that touches the game):

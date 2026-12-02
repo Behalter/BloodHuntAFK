@@ -15,8 +15,16 @@ With both on, a purchase needs ALL of these on the same observation (anything el
   `preparation`, no pending Rune action, a read currency and a read price, and a card the catalog identifies whose
   weighted score is worth buying and that the currency covers (scripts.arcana_ranking).
 
-Single action, single acknowledgement, bounded, and sized for LONG sessions (Arcana is earned once per round and a
-session spans many rounds, so a flat per-session cap of a few clicks would silently end valid farming):
+NOTE (2026-12-01, documentation only; no code below changed). This module predates the owner-confirmed mechanics in
+docs/research/arcana_requirements_baseline.md: Arcana points come from the match start and four waves (five per standard
+match, none after the boss), every card costs one point, points accumulate, and bonuses reset each match. The one-per-
+visit and one-per-round limits below are therefore OBSOLETE as product rules (baseline D1, D3) and capacity here is
+counted in confirmed transactions, not points, with no match scope (D2, D4, D8). The original BUG-006 defect ("Unresolved
+Arcana transaction bypasses purchase limits": an unconfirmed click does not use up its limit) is STILL PRESENT here and
+BUG-006 stays open. The isolated accounting model (docs/research/arcana_transaction_safety.md) is not connected to this module.
+
+Single action, single acknowledgement, bounded, and sized for LONG sessions (a session spans many matches, so a flat
+per-session cap of a few clicks would silently end valid farming):
   * one click outstanding at a time; nothing else is clicked until it is acknowledged or has timed out;
   * the proposed acknowledgement is the currency falling by exactly the price (UNVERIFIED: it must be confirmed on
     the real UI; the overview screenshots do not show a price or an acknowledgement); any other change is
@@ -24,7 +32,7 @@ session spans many rounds, so a flat per-session cap of a few clicks would silen
   * PER TRANSACTION: no retry. An unconfirmed click ends the visit and asks for the operator;
   * PER VISIT: at most `max_per_visit` purchases per store opening (default 1);
   * PER OPPORTUNITY (the runtime's identifier of one earning round, when it has one): at most
-    `max_per_opportunity` purchases (default 1, one Arcana is earned per round); without an identifier only the
+    `max_per_opportunity` purchases (default 1; an obsolete limit, see the NOTE above); without an identifier only the
     per-visit rule applies;
   * FAILURE BREAKER: `max_consecutive_failures` (default 3) unconfirmed purchases in a row stop the controller until
     the operator calls `breaker_reset()`; one confirmed purchase resets the count. Unlike a flat session cap this

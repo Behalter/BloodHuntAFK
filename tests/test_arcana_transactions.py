@@ -1,5 +1,5 @@
 """Offline tests of the transaction-accounting model (scripts/arcana_transactions.py) and a characterization of the
-existing purchase controller's accounting defect (provisional id BUG-006, unfiled). Isolated temporary test data only;
+existing purchase controller's accounting defect (BUG-006, "Unresolved Arcana transaction bypasses purchase limits"). Isolated temporary test data only;
 nothing here sends input or touches a user file."""
 import json
 import os
@@ -464,9 +464,9 @@ class Persistence(unittest.TestCase):
         b.operator_resolve(t["id"], "purchased", "seen in the owned list")
         b.save(self.path)
         body = json.loads(Path(self.path).read_text(encoding="utf-8"))["body"]
-        self.assertEqual(set(body), {"schema", "visit", "next_id", "records"})
+        self.assertEqual(set(body), {"schema", "visit", "next_id", "match", "matches", "records"})   # schema 2 added the match scope
         self.assertEqual(set(body["records"][0]), {"id", "slot", "card_id", "price", "currency_before", "visit",
-                                                    "opportunity", "state", "reason", "reviewed", "exported", "evidence"})
+                                                    "opportunity", "match", "state", "reason", "reviewed", "exported", "evidence"})
         text = Path(self.path).read_text(encoding="utf-8")
         self.assertIsNone(re.search(r"[A-Za-z]:\\|/Users/|@", text))        # no path or address
 

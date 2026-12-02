@@ -215,3 +215,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Feature #6: offline recognition robustness evaluation
 - The highest-scoring wrong reads looked like a reader weakness in the animation; tracing them to frame times (+0.52 s of three different closings) and a visual check showed they were reads of an almost black band while the title was still present. Five synthetic-input tests were missing for mutations that survived at first (the settled reference, unknown cards, a flickering digit, an unlabeled visit, the other-recording reference). The accepted assessment was refactored (prepare()) and its output compared line by line before and after.
+
+## 2026-12-01 -- Feature #6: isolated accounting model reconciliation
+- The model still described one purchase per round and carried no match scope, so an old match's unresolved record would block every later match (D4). The reconciliation added a declared match boundary, kept all records, and made ownership exact-match while capacity stays conservative. One existing test (two assertions) pinned the old file field set and was updated for schema 2; all other existing tests passed unchanged. A first mutation run caught every mutation, but one pattern did not match its target, so that mutation had not run until the pattern was fixed.
