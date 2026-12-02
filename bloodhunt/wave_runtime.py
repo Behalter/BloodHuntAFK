@@ -43,6 +43,8 @@ def run(profile, refit, keys, status, start_delay):
                                          abort_causes, describe as describe_abort)
     from scripts.storage_trace import StorageObserver
     from scripts.chrono_diagnostics import ChronoMatchDiagnostics
+    from scripts.stop_diagnostics import (LEGACY_CLOSEOUT_TIMEOUT, LEGACY_PRE_PAUSE, LEGACY_RESUME_NOT_VERIFIED,
+                                          closeout_text, pause_text, safe_text)
 
     if settings.PAUSE_KEY in {0x46, 0x20} or settings.QUIT_KEY in {0x46, 0x20} or settings.PAUSE_KEY == settings.QUIT_KEY:
         fail("Pause and Stop must be distinct from F and Space.")
@@ -182,6 +184,9 @@ def run(profile, refit, keys, status, start_delay):
     prep_streak = 0
     pending = None
     pending_tapped_at = pending_prev = None   # diagnostics only: tap time and previous observation
+    pause_started_at = last_pause_seconds = None   # diagnostics only: describes a pause/resume stop, decides nothing
+    closeout_seen = {"screens": [], "markers": [], "replay_last": False, "replay_ever": False,
+                     "skip_last": False, "skip_ever": False}     # diagnostics only: describes a closeout timeout
     last = None
     uncertain_since = None
     closeout_since = None
@@ -296,6 +301,7 @@ def run(profile, refit, keys, status, start_delay):
                         break
                     chrono_latch.streak = 0
                     log("", "paused", "operator pause; no input")
+                    pause_started_at = time.monotonic()
                     while not stop_requested() and not time_limit():
                         status.state = "paused" if keys.paused else "resume: waiting for game focus"
                         if not keys.paused and foreground():
@@ -306,6 +312,7 @@ def run(profile, refit, keys, status, start_delay):
                             outcome = "ABORTED: operator stop."
                         break
                     resumed = time.monotonic()
+                    last_pause_seconds = resumed - pause_started_at if pause_started_at is not None else None
                     # Discard pre-pause observation streaks, not action history.
                     last = None
                     prep_streak = hero_streak = cancel_streak = 0
@@ -624,6 +631,8 @@ def run(profile, refit, keys, status, start_delay):
                         preview = WaveActionPreview()
                         pending = None
                         uncertain_since = closeout_since = closeout_previous = None
+                        closeout_seen = {"screens": [], "markers": [], "replay_last": False, "replay_ever": False,
+                                         "skip_last": False, "skip_ever": False}
                         summary_streak = victory_streak = 0
                         victory_observed = False
                         attempts = acknowledged = interrupted = skip_count = nav_streak = 0
@@ -790,6 +799,14 @@ def run(profile, refit, keys, status, start_delay):
                     if row.screen != closeout_previous:
                         log("", "closeout", f"{row.screen}; phase={row.raw_phase}; markers={row.markers}; {row.reason}")
                         closeout_previous = row.screen
+                    try:                                   # diagnostics only; can never change a decision
+                        if row.screen not in closeout_seen["screens"]:
+                            closeout_seen["screens"].append(row.screen)
+                        for marker in p.markers:
+                            if marker not in closeout_seen["markers"]:
+                                closeout_seen["markers"].append(marker)
+                    except Exception:
+                        pass
                     if row.screen in {"preparation", "combat", "blessing_shop"}:
                         outcome = "STOPPED: gameplay returned after Rune input was disabled."
                         break
@@ -824,7 +841,17 @@ def run(profile, refit, keys, status, start_delay):
                         outcome = "STOPPED: unexpected next-match screen before replay."
                         break
                     if tick - closeout_since >= 90:
-                        outcome = "STOPPED: closeout timeout; no further input."
+                        # Description only (scripts/stop_diagnostics.py): the 90 s limit and the stop are unchanged.
+                        outcome = safe_text(closeout_text,
+                            LEGACY_CLOSEOUT_TIMEOUT, closeout_seconds=tick - closeout_since, screen=row.screen,
+                            reason=row.reason, phase=row.raw_phase, markers=p.markers,
+                            victory_verified=victory_observed, victory_streak=victory_streak,
+                            summary_verified=summary_verified, summary_streak=summary_streak,
+                            replay_last=closeout_seen["replay_last"], replay_ever=closeout_seen["replay_ever"],
+                            skip_last=closeout_seen["skip_last"], skip_ever=closeout_seen["skip_ever"],
+                            space_presses=skip_count, screens=closeout_seen["screens"],
+                            markers_seen=closeout_seen["markers"],
+                            chrono_latched=bool(chrono is not None and chrono_latch.available))
                         break
 
                     small = vision.shrink(frame)
@@ -863,6 +890,9 @@ def run(profile, refit, keys, status, start_delay):
                                              skip_dimmed=True)
                     skip_hit = vision.best(small, [nav_templates["click_skip"]],
                                            skip_dimmed=True)
+                    closeout_seen["replay_last"], closeout_seen["skip_last"] = bool(replay_hit), bool(skip_hit)
+                    closeout_seen["replay_ever"] = closeout_seen["replay_ever"] or bool(replay_hit)
+                    closeout_seen["skip_ever"] = closeout_seen["skip_ever"] or bool(skip_hit)
                     if tick - last_nav_report >= 5:
                         scores = []
                         for name in ("click_skip", "click_one_more_round"):
@@ -969,9 +999,17 @@ def run(profile, refit, keys, status, start_delay):
                                     log("", "hud_diagnostic", "PNG encoding failed")
                             except Exception as exc:
                                 log("", "hud_diagnostic", f"snapshot failed: {type(exc).__name__}")
-                        outcome = ("STOPPED: HUD recovery not verified within 30 seconds."
-                                   if recovery_origin == "hud" else
-                                   "STOPPED: resume state not verified within 30 seconds.")
+                        if recovery_origin == "hud":
+                            outcome = "STOPPED: HUD recovery not verified within 30 seconds."
+                        else:
+                            # Description only (scripts/stop_diagnostics.py): the stop itself is unchanged.
+                            outcome = safe_text(pause_text,
+                                LEGACY_RESUME_NOT_VERIFIED, origin=recovery_origin, pause_seconds=last_pause_seconds,
+                                waited=tick - recovery_since,
+                                pending=None if pending is None else (pending[0], pending[1], pending[2], pending[3]),
+                                tap_age=(time.monotonic() - pending_tapped_at if pending_tapped_at is not None else None),
+                                resumed_screen=row.screen, resumed_rune=row.visible_rune,
+                                ability_state=ability.state if ability is not None else None, gate_evaluated=False)
                         break
                     stun_recovery = recovery_origin in {"stun", "pause_stun"}
                     if not observe_recovery(recovery, ability, row.screen, row.visible_rune, stun_recovery):
@@ -1007,7 +1045,13 @@ def run(profile, refit, keys, status, start_delay):
                         elif pending_reconciled(row.screen, row.visible_rune, phase, expected):
                             reconciled = True
                         else:
-                            outcome = "STOPPED: pre-pause Rune tap unresolved; no automatic retry."
+                            # Description only (scripts/stop_diagnostics.py): the stop itself is unchanged.
+                            outcome = safe_text(pause_text,
+                                LEGACY_PRE_PAUSE, origin=recovery_origin, pause_seconds=last_pause_seconds,
+                                waited=tick - recovery_since, pending=(intent, phase, before, expected),
+                                tap_age=(time.monotonic() - pending_tapped_at if pending_tapped_at is not None else None),
+                                resumed_screen=row.screen, resumed_rune=row.visible_rune,
+                                ability_state=ability.state if ability is not None else None)
                             break
                         if reconciled:
                             acknowledged += 1

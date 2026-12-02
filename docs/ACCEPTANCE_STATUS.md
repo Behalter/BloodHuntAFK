@@ -126,3 +126,7 @@ Full digests are in the build records. All five were re-read through the API on 
 ## 9. Update after the pre-Chrono defect review (2026-12-01)
 
 BUG-003, BUG-004 and BUG-005 stay open. New offline evidence, decisions needed and blockers are in `docs/research/pre_chrono_core_defects_review.md`. In short: BUG-003 has a verified, rebased, unapplied proposal awaiting a PM decision; BUG-005 is blocked on private closeout rows and a diagnostics decision; BUG-004 is blocked on a rewards-screen reference and a live trace. Nothing was installed, packaged or accepted.
+
+## 10. Update after the diagnostics change (2026-12-01)
+
+The BUG-003 (option B) and BUG-005 diagnostics exist on the development branch only. They are not in RC3, S1 or S1b and have not been packaged, installed or accepted. BUG-001 to BUG-006 stay open. Owner files still required, and the dispositions: `docs/research/core_defect_diagnostics_and_evidence.md`.

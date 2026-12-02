@@ -26,6 +26,11 @@ def run(frames, **kw):
     return RuntimeFixture(frames, trace=False, **kw).run()
 
 
+def legacy(text):
+    """The stop phrase without the bracketed diagnostic fields added after it (scripts/stop_diagnostics.py)."""
+    return text.split(" [")[0]
+
+
 class PauseLengthIsRecordedTests(unittest.TestCase):
     def test_pause_log_measures_the_configured_length(self):
         f = run(ARM + [ACTIVE] * 10, pause_after=5, pause_seconds=37.)
@@ -47,7 +52,7 @@ class WaveIdentityTests(unittest.TestCase):
             with self.subTest(intent=intent):
                 f = run(frames, pause_seconds=40., **kw)
                 self.assertEqual(f.count("reconciled", intent), 1)
-                self.assertNotEqual(f.termination(), UNRESOLVED)
+                self.assertNotEqual(legacy(f.termination()), UNRESOLVED)
                 self.assertEqual(f.count("interrupted"), 0)
 
     def test_short_pause_then_same_phase_reconciles_as_intended(self):
@@ -78,7 +83,7 @@ class RepeatedPauseTests(unittest.TestCase):
     def test_second_pause_with_unresolved_tap_still_stops(self):
         frames = ARM + [READY] + [ACTIVE] * 6 + [PA] * 6 + [PA] * 8
         f = run(frames, pause_after=[5, 17], pause_seconds=[1., 1.])
-        self.assertEqual(f.termination(), UNRESOLVED)
+        self.assertEqual(legacy(f.termination()), UNRESOLVED)
         self.assertEqual(f.count("reconciled", "activate"), 1)
 
     def test_counters_survive_a_pause(self):

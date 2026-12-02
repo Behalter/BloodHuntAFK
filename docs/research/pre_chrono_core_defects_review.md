@@ -4,6 +4,8 @@ Written 2026-12-01 on the development machine, starting HEAD `1ac9e12bd79ff281a5
 
 New isolated tests (all characterize today's behavior, none changes it): `tests/test_bug003_owner_timeline.py` (12), `tests/test_closeout_timeout_characterization.py` (9), `tests/test_storage_outcome_characterization.py` (9). Full suite: 1,189 tests pass (1,159 before).
 
+> **Update (2026-12-01, later).** The PM approved BUG-003 option B and the BUG-005 diagnostics. They are implemented on the branch and described in `docs/research/core_defect_diagnostics_and_evidence.md`, together with the evidence inventory and the files still required from the owner. The stop decisions, the 90 s timeout and the BUG-003 proposal (still not applied) are unchanged. The sentence in section 3.1 that the stop text carries no cause is superseded for builds that include the change.
+
 ## 1. Defect status
 
 | Defect  | Failure                                                             | Cause known?                                                                                                     | Fix exists?                                         | Status after this review                                                  |

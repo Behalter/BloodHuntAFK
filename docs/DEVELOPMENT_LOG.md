@@ -224,3 +224,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Pre-Chrono core defect review (BUG-003, BUG-005, BUG-004)
 - Applying the BUG-003 patch to the current branch showed it had drifted: one import hunk failed, and two P0 golden scenarios turned out to pin the very stop the proposal replaces. A first draft of the owner-timeline test assumed one screen reconciled today and then that five stopped; the exhaustive loop showed two reconcile and four stop, which also corrected the plain-language cost of the proposal. Mutation checks on the new tests found two guards that no test can reach (documented as redundant) rather than adding tests that assert nothing.
+
+## 2026-12-01 -- Core defect diagnostics and evidence recovery
+- Taking the golden snapshot before touching the runtime caught nothing, but the first draft of the pause text reported `gate=phase_differs` for a resume that never reached the gate at all (the unknown frames were compared with a stale pending phase); it now says `not_evaluated`. The pause duration is the runtime's own measurement at a 0.1 s poll, so a 3 s test pause reads 3.10 s, and the tests allow for that instead of pretending to exact timing. Existing tests in four files compared a whole stop text; they now compare the legacy phrase, as the P0 change did.

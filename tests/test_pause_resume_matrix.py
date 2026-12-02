@@ -42,6 +42,11 @@ def run(frames, **kw):
     return RuntimeFixture(frames, trace=False, **kw).run()
 
 
+def legacy(text):
+    """The stop phrase without the bracketed diagnostic fields added after it (scripts/stop_diagnostics.py)."""
+    return text.split(" [")[0]
+
+
 class AcknowledgedBeforePauseTests(unittest.TestCase):
     """Nothing is pending, so resume only needs a fresh, stable HUD."""
 
@@ -72,7 +77,7 @@ class PendingActivationTests(unittest.TestCase):
 
     def test_unchanged_state_is_protective_stop_without_retry(self):
         f = run(ARM + [READY] * 10, pause_after=5)
-        self.assertEqual(f.termination(), UNRESOLVED)
+        self.assertEqual(legacy(f.termination()), UNRESOLVED)
         self.assertEqual(f.presses, [(ACTIVATE_TAP_AT, "f")])      # never re-sent
         self.assertEqual((f.count("acknowledged"), f.count("interrupted")), (0, 0))
         self.assertEqual(f.count("unacknowledged", "activate"), 1)
@@ -80,7 +85,7 @@ class PendingActivationTests(unittest.TestCase):
     def test_phase_changed_during_pause_is_protective_stop_today(self):
         """BUG-003 current behavior: a moved-on phase cannot reconcile the old tap."""
         f = run(ARM + [READY] + [PREP_READY] * 10, pause_after=5)
-        self.assertEqual(f.termination(), UNRESOLVED)
+        self.assertEqual(legacy(f.termination()), UNRESOLVED)
         self.assertEqual(f.presses, [(ACTIVATE_TAP_AT, "f")])
         self.assertEqual((f.count("acknowledged"), f.count("interrupted")), (0, 0))
 
@@ -100,14 +105,14 @@ class PendingCancelTests(unittest.TestCase):
 
     def test_cancel_not_effective_is_protective_stop_without_retry(self):
         f = run(self.base + [PREP_ACTIVE] * 8, pause_after=CANCEL_TAP_AT + 1)
-        self.assertEqual(f.termination(), UNRESOLVED)
+        self.assertEqual(legacy(f.termination()), UNRESOLVED)
         self.assertEqual(f.presses, [(ACTIVATE_TAP_AT, "f"), (CANCEL_TAP_AT, "f")])
         self.assertEqual(f.count("unacknowledged", "cancel"), 1)
 
     def test_phase_changed_during_pause_is_protective_stop_today(self):
         """The reported RC2 BUG-003 shape: cancel tap, pause, resume into a later phase."""
         f = run(self.base + [READY] * 8, pause_after=CANCEL_TAP_AT + 1)
-        self.assertEqual(f.termination(), UNRESOLVED)
+        self.assertEqual(legacy(f.termination()), UNRESOLVED)
         self.assertEqual(f.presses, [(ACTIVATE_TAP_AT, "f"), (CANCEL_TAP_AT, "f")])
         self.assertEqual(f.count("reconciled"), 0)
         self.assertEqual(f.count("interrupted"), 0)    # an unknown outcome is not relabelled
@@ -119,24 +124,24 @@ class UnreliableResumeObservationTests(unittest.TestCase):
 
     def test_unknown_hud_after_resume_times_out_without_input(self):
         f = run(ARM + [ACTIVE] * 3 + [UNK] * self.LONG, pause_after=8)
-        self.assertEqual(f.termination(), NOT_VERIFIED)
+        self.assertEqual(legacy(f.termination()), NOT_VERIFIED)
         self.assertEqual(f.presses, [(ACTIVATE_TAP_AT, "f")])
 
     def test_unknown_hud_with_pending_tap_times_out_without_input(self):
         f = run(ARM + [UNK] * self.LONG, pause_after=5)
-        self.assertEqual(f.termination(), NOT_VERIFIED)
+        self.assertEqual(legacy(f.termination()), NOT_VERIFIED)
         self.assertEqual(f.presses, [(ACTIVATE_TAP_AT, "f")])
         self.assertEqual((f.count("reconciled"), f.count("acknowledged")), (0, 0))
 
     def test_flickering_observations_never_satisfy_the_gate(self):
         flicker = list(itertools.islice(itertools.cycle([ACTIVE, COOLDOWN, READY]), self.LONG))
         f = run(ARM + [ACTIVE] * 3 + flicker, pause_after=8)
-        self.assertEqual(f.termination(), NOT_VERIFIED)
+        self.assertEqual(legacy(f.termination()), NOT_VERIFIED)
         self.assertEqual(f.presses, [(ACTIVATE_TAP_AT, "f")])
 
     def test_two_good_observations_are_not_enough(self):
         f = run(ARM + [READY] + [ACTIVE] * 2 + [UNK] * self.LONG, pause_after=5)
-        self.assertEqual(f.termination(), NOT_VERIFIED)
+        self.assertEqual(legacy(f.termination()), NOT_VERIFIED)
         self.assertEqual(f.count("reconciled"), 0)
 
 

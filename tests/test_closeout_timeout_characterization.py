@@ -48,9 +48,14 @@ def seconds(row):
     return float(row["seconds"])
 
 
+def legacy(text):
+    """The stop phrase without the bracketed diagnostic fields added after it (scripts/stop_diagnostics.py)."""
+    return text.split(" [")[0]
+
+
 class CloseoutTimeoutCharacterization(unittest.TestCase):
     def assertTimedOutAfterNinetySeconds(self, f):
-        self.assertEqual(f.termination(), TIMEOUT)
+        self.assertEqual(legacy(f.termination()), TIMEOUT)
         start, stop = seconds(rows(f, "input_disabled")[0]), seconds(rows(f, "terminated")[0])
         self.assertGreaterEqual(stop - start, 90.0)
         self.assertLess(stop - start, 91.0)                  # one sample past the limit at the 0.5 s cadence
@@ -65,14 +70,19 @@ class CloseoutTimeoutCharacterization(unittest.TestCase):
         self.assertTimedOutAfterNinetySeconds(f)
         self.assertNoInputAfterCloseout(f)                   # SPACE needs a verified victory, so nothing is pressed
 
-    def test_the_stop_logs_the_victory_flag_and_the_scores_but_not_a_cause(self):
+    def test_the_stop_logs_the_victory_flag_and_the_scores_and_now_describes_what_was_observed(self):
+        """Before the diagnostics change the stop text carried no cause; it now carries the observations (not a verdict)."""
         f = run(BASE + [with_skip(frame(Phase.UNKNOWN)) for _ in range(185)])
         evidence = rows(f, "nav_evidence")
         self.assertGreaterEqual(len(evidence), 15)           # one row about every 5 s while waiting
         self.assertTrue(all(r["details"].startswith("victory=False; ") for r in evidence))
         self.assertIn("click_skip=", evidence[0]["details"])
         self.assertIn("click_one_more_round=", evidence[0]["details"])
-        self.assertEqual(rows(f, "terminated")[0]["details"], TIMEOUT)    # no cause in the stop text itself
+        stop = rows(f, "terminated")[0]["details"]
+        self.assertTrue(stop.startswith(TIMEOUT + " ["))      # the legacy phrase first, then the fields
+        self.assertIn("victory=not_verified/0", stop)
+        self.assertIn("skip_button=seen/ever", stop)
+        self.assertIn("replay_button=not_seen/never", stop)
         self.assertEqual(rows(f, "victory_seen"), [])
 
     def test_a_victory_without_a_verified_summary_reaches_the_same_stop(self):
@@ -98,7 +108,7 @@ class CloseoutTimeoutCharacterization(unittest.TestCase):
         f = run(BASE + [VICTORY, VICTORY] + [SUMMARY for _ in range(5)], replay=True)
         self.assertEqual(len(rows(f, "match_complete")), 1)
         self.assertEqual(len(f.clicks), 1)
-        self.assertNotEqual(f.termination(), TIMEOUT)
+        self.assertNotEqual(legacy(f.termination()), TIMEOUT)
 
     def test_a_victory_with_the_skip_control_advances_by_space_up_to_the_bound_instead(self):
         f = run(BASE + [VICTORY, VICTORY] + [with_skip(frame(Phase.UNKNOWN)) for _ in range(185)])

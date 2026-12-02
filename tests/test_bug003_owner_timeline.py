@@ -37,6 +37,11 @@ def statuses(f):
     return [r["status"] for r in f.events]
 
 
+def legacy(text):
+    """The stop phrase without the bracketed diagnostic fields added after it (scripts/stop_diagnostics.py)."""
+    return text.split(" [")[0]
+
+
 class OwnerLogArithmetic(unittest.TestCase):
     def test_the_pause_in_the_log_is_18_5_seconds(self):
         self.assertEqual(PAUSE_SECONDS, 18.5)
@@ -61,14 +66,14 @@ class TodaysRuntimeReproducesTheLog(unittest.TestCase):
 
     def test_resumed_in_the_next_phase_the_pending_cancel_stops_the_run(self):
         f = run([combat(Rune.READY)] * 8)
-        self.assertEqual(f.termination(), STOP)
+        self.assertEqual(legacy(f.termination()), STOP)
         self.assertOwnerCounts(f)
         self.assertEqual([s for s in statuses(f) if s in ("paused", "resume", "unacknowledged", "terminated")],
                          ["paused", "resume", "unacknowledged", "terminated"])
 
     def test_resumed_in_the_same_phase_with_the_rune_still_active_also_stops_the_run(self):
         f = run([PA] * 8)
-        self.assertEqual(f.termination(), STOP)
+        self.assertEqual(legacy(f.termination()), STOP)
         self.assertOwnerCounts(f)
 
     def test_resumed_in_the_same_phase_in_the_expected_state_reconciles_whatever_the_pause_length(self):
@@ -77,12 +82,12 @@ class TodaysRuntimeReproducesTheLog(unittest.TestCase):
                 f = run([PC] * 8, seconds)
                 self.assertEqual(f.count("reconciled"), 1)
                 self.assertEqual(f.count("unacknowledged"), 0)
-                self.assertNotEqual(f.termination(), STOP)
+                self.assertNotEqual(legacy(f.termination()), STOP)
 
     def test_the_stop_is_not_caused_by_the_pause_length_alone(self):
         for seconds in (1.0, PAUSE_SECONDS):
             with self.subTest(seconds=seconds):
-                self.assertEqual(run([combat(Rune.READY)] * 8, seconds).termination(), STOP)
+                self.assertEqual(legacy(run([combat(Rune.READY)] * 8, seconds).termination()), STOP)
 
 
 class WhatTheProposalWouldDoWithTheSameResumedScreens(unittest.TestCase):
