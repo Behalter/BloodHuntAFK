@@ -44,7 +44,7 @@ The original author's notes (`CLAUDE.md`, the storage-full routine section) reco
 | "Its CONFIRM spot is empty background when the popup doesn't show. Not yet seen without the popup."                                          | The no-popup case has now been seen (owner-confirmed). The "empty background" part is **not supported**: with no popup the ACQUIRED overlay covers the screen (section 6). |
 | The popup reads "Smelt Gear: currently contains Legendary quality gear" with a CONFIRM button                                                | Not seen in these screenshots; it remains documented only by the author.                                                                                                   |
 
-Whether this smelt contained Legendary gear is **not stated and not directly shown**. Inference only: the Gear Filter dialog colours Legendary gold and Rare blue; the selected tiles in screenshot 1 have light-blue frames, and the 106 items left in screenshot 3 are gold-tinted and locked. That points to a selection without Legendary gear, which would fit the author's account, but it is a colour reading of one frame and is **not verified**.
+**Update (2026-12-02, later): the owner confirms that no Legendary gear was included in this smelt.** So the no-popup result is owner-verified for a selection without Legendary gear. The colour reading of the screenshots that this section used to rest on is no longer needed. The Legendary popup itself remains **historically documented** by the original developer; the owner does not independently recall it and accepts it as the working requirement. See `docs/research/bug004_smelt_mechanics_baseline.md`.
 
 ## 5. What was not shown to be the same as the routine
 
@@ -77,7 +77,7 @@ By eye on the screenshots (1919 x 1079, scale 0.9995), these routine click spots
 
 ## 9. Remaining uncertainties
 
-1. Whether the selection contained Legendary gear (so whether this smelt would have raised the popup).
+1. ~~Whether the selection contained Legendary gear.~~ Answered: it did not (owner-confirmed). Whether the popup appears for Legendary gear is historically documented only.
 2. How often the popup appears in the routine's own runs, and what it looks like (only the author's description exists).
 3. What the routine's timing produces in the no-popup case: how long the ACQUIRED overlay persists, and what the routine's CONFIRM-spot click and later SPACE do.
 4. Whether a rating filter was used for this smelt.

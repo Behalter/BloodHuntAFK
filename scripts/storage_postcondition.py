@@ -11,8 +11,11 @@ intended (see docs/research/bug004_completion_characterization.py). Completion o
 input commands is therefore given NO weight here (`input_completed` never changes
 a verdict). Success requires observed outcomes:
 
-  1. the smelt rewards ("Acquired") screen was seen after the smelt confirmation,
-     which proves a smelt executed;
+  1. the smelt rewards ("Acquired") screen was seen after the smelt click. CORRECTED 2026-12-02: the ACQUIRED overlay is a
+     GENERIC screen and, by itself, proves nothing; it is only a necessary signal here. Whether a smelt really executed is
+     judged by scripts/smelt_outcome.py (reward item and quantity cross-checked against the projection, the currency balance
+     and the item counts). Also corrected: there is NO confirmation popup in general (the original author tied it to Legendary
+     gear in the selection; the owner's manual smelt without Legendary gear had none), so the popup is an OPTIONAL stage;
   2. after the routine launched the next match, the storage-full warning did NOT
      reappear, which proves enough space was freed;
   3. a next-match screen (match found / map loading / hero selection) was seen,
@@ -33,6 +36,9 @@ from dataclasses import dataclass, field
 # something else, None/missing = not assessable (no template, occluded, not looked).
 STAGES = ("forge_open", "filter_applied", "smelt_confirm_popup",
           "rewards_acquired", "forge_list_cleared", "play_screen")
+# Stages whose positive ABSENCE is not a failure. The confirmation popup appears only when the selection includes Legendary
+# gear (historically documented by the original author; the owner's manual smelt of non-Legendary gear showed none).
+OPTIONAL_STAGES = ("smelt_confirm_popup",)
 
 
 @dataclass(frozen=True)
@@ -60,7 +66,7 @@ def _ordered(e):
 
 def evaluate(e):
     seen = lambda stage: e.stages.get(stage)
-    absent = [s for s in STAGES if seen(s) is False]
+    absent = [s for s in STAGES if seen(s) is False and s not in OPTIONAL_STAGES]
 
     if e.storage_warning_after_launch is True:
         if seen("rewards_acquired") is True:

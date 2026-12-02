@@ -239,3 +239,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-02 -- BUG-004 manual smelting evidence assessment
 - The first reading of the screenshots treated the ACQUIRED overlay as the smelt proof; checking it against the project's own post-match "acquired" marker showed the title is generic and the classifier does not react to it at all, so the proof is the combination (item, quantity, balance change, selection count). The popup question my own guide listed as an open variant (A, B or C) turned out to depend on what the selection contains, which the original author had already written down.
+
+## 2026-12-02 -- BUG-004 offline outcome model reconciliation
+- Running the manual evidence against the existing model exposed a defect nobody had tested for: a smelt with no popup would have been reported as a failure if a caller marked the popup positively absent. The first draft of the new model's exhaustive test also had a wrong oracle (it expected balance and projection to be judged even when no reward had been read); the model was right and the oracle was fixed. Two mutations survived at first, an empty list alone and a zero reward that agrees with a zero projection, and each got a test.

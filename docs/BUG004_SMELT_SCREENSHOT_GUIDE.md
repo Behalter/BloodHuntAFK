@@ -35,7 +35,9 @@ The order above is the order to take them in: R4, then R1, R2, R3 (one smelt), t
 
 The renamed PNG files, the time of each, and for R1 which variant it was (and the popup text if B). Do not crop, edit or post them anywhere public. The console text of the run where the gear stayed is welcome if you still have it, but not required.
 
-## Still missing (reduced again, 2026-12-02)
+## Still missing (reduced again, 2026-12-02) -- WITHDRAWN
+
+> **No further smelting or screenshot collection is requested (PM, 2026-12-02).** The three optional items below are withdrawn and kept only as a record of what remains unknown; the owner does not need to do any of them.
 
 All optional and for later; none blocks the current assessment. Each is one manual observation with snap (F8), taken only if you are willing.
 

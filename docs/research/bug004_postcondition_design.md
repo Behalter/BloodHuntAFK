@@ -89,3 +89,7 @@ Source: four owner screenshots of one successful manual smelt and the owner's st
 | Why the RC2 run left the gear in place                                      | **Not explained.**                                                                                                                                      |
 
 Consequence for the verdict model: a postcondition must not assume a confirmation step, and must not treat the word ACQUIRED alone as proof. The model stays unwired and unchanged.
+
+## 10. Outcome models after the manual evidence (2026-12-02)
+
+The mechanics baseline and the assessment of both unwired models are in `docs/research/bug004_smelt_mechanics_baseline.md`. In short: the screen-ordering model here had a defect (it required the confirmation popup) and an overstatement (the rewards screen "proves a smelt"); both are corrected, and a separate pure model, `scripts/smelt_outcome.py`, represents reconciliation of the reward, the projection, the currency balance and the item counts. Neither is wired into the runtime. The owner confirms the manual smelt contained no Legendary gear; the popup's Legendary condition is historically documented, accepted by the owner as the working requirement, and not owner-verified.

@@ -146,3 +146,7 @@ BUG-004 stays open. No smelt reference screenshot exists or is recoverable (`doc
 ## 14. Update after the manual smelt assessment (2026-12-02)
 
 BUG-004 stays open. One owner-confirmed manual smelt completed without a confirmation popup and reconciles exactly in currency and item count (`docs/research/bug004_manual_smelt_evidence.md`); the historical RC2 failure is not explained. Nothing was changed in the runtime, the smelting routine or any candidate.
+
+## 15. Update after the outcome model reconciliation (2026-12-02)
+
+BUG-004 stays open. Two pure, unwired outcome models now represent the manual evidence (`docs/research/bug004_smelt_mechanics_baseline.md`); the owner-verified behavior (no popup without Legendary gear, exact reconciliation) is kept apart from the historically documented Legendary popup. The historical RC2 failure is not explained and nothing in production behavior changed.
