@@ -37,7 +37,7 @@ Artifact availability was last read through the GitHub API on 2026-12-02 (all un
 | Gate | Requirement | Resolvable before 2026-12-04 | Owner |
 |---|---|---|---|
 | G1 | RC3 checklist items with no record (section 3 of the register: A2) and the `wave-check` PASS lines (A6): one supervised owner session on installed RC3 with Chrono off covers first launch, settings preserved, the setting-off control, and `storage_trace.csv` behavior | Yes | Owner |
-| G2 | BUG-002 (decision 4: **remains an outstanding core acceptance concern; not waived**). Exit A: a supervised Kingpin fight with a stun and `WAVE_BOSS_PHASE` on recovers. Exit B: the PM records, in writing, acceptance of the disclosed limitation | Exit B only | PM; Exit A needs the event to occur |
+| G2 | BUG-002 (decision 4: **remains an outstanding core acceptance concern; not waived**). Exit A: a supervised Kingpin fight with a stun and `WAVE_BOSS_PHASE` on recovers. Exit B: the PM records, in writing, acceptance of the disclosed limitation | Exit B: **approved 2026-12-02** (limitation accepted for release consideration; the defect is not fixed) | PM (done); Exit A not sought |
 | G3 | PM approves the release-note disclosures in section 6 | Yes | PM |
 | G4 | RC3 artifacts remain available at the time of any publication, or a rebuild is separately approved | Time-bound (see section 1) | PM |
 

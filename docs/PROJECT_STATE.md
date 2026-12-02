@@ -15,6 +15,8 @@ Checkpoint date: 2026-11-30. RC2 passed full Windows CI (171 tests) but FAILED g
 
 - Final core decisions (2026-12-02): see `docs/ACCEPTANCE_STATUS.md` section 0.10 and `docs/V1_3_RELEASE_DECISION_SHEET.md`.
 
+- Release preparation (2026-12-02): BUG-002 G2 Exit B approved (limitation accepted, defect not fixed); see `docs/ACCEPTANCE_STATUS.md` section 0.11, `docs/V1_3_RELEASE_REVIEW.md` and draft `docs/V1_3_RELEASE_NOTES.md`. Publication needs explicit owner approval.
+
 ## Environment correction and GitHub synchronization (2026-12-02)
 - Claude Code may run on **either** Windows computer. The previous development computer (offline work; no `gh`, no GitHub write credentials) and the MSI gaming PC are both valid. On the MSI PC (observed 2026-12-02: hostname `MSI`, IPv4 192.168.1.2, candidate installs under `C:\!Games`, private evidence under `C:\!Transfer`, no mapped `T:\`), the permanent workspace is `%USERPROFILE%\Documentsepo_projects\BloodHuntAFK` with a repository-local `.venv` (Python 3.13, pinned `requirements.txt`; git-ignored). Running on the gaming PC does not change the rules: never launch the game, never modify installs under `C:\!Games`, never commit or alter private evidence under `C:\!Transfer`.
 - The seven issue status comments (#1 to #7) were posted by the PM; IDs are in `docs/ISSUE_UPDATES_2026-12-02.md`. Synchronization is complete; do not repost. BUG-005 is Issue #5; BUG-006 is tracked under Issue #6.

@@ -260,3 +260,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-02 -- Final core v1.3 release gates
 - Writing the go/no-go criteria showed that BUG-002 has no exit that fits before the Chrono window: live acceptance needs a Kingpin stun, which cannot be scheduled. The sheet gives it two explicit exits (live recovery, or a written PM acceptance of the disclosed limitation) and does not let silence count as either. Full digests appear only where the repository already records them. Documentation only.
+
+## 2026-12-02 -- Final v1.3 release preparation
+- The review turned up two release-preparation points that no earlier document had put side by side: in RC3 the wave-aware switch also needs a setting labelled for authorized test environments, and the shipped README never mentions wave-aware mode or Chrono. Both are user-facing wording in the frozen artifact, so they go into the release notes and the PM's decision list instead of a README or settings edit that would silently create a new candidate. Artifact integrity is stated as what it is: the API digests match the recorded ones, but nobody has compared downloaded or installed bytes, so checks N1 to N5 stay open. Documentation only.

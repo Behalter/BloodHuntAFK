@@ -157,6 +157,18 @@ Nothing below is accepted. "Candidate gate" means an item the existing RC3 check
 
 Gates, disclosures, identities and go/no-go criteria: `docs/V1_3_RELEASE_DECISION_SHEET.md`. This refines the classification in 0.9: BUG-003 and BUG-005 are documented limitations, BUG-004 an unresolved limitation, BUG-002 an open core acceptance concern; none is accepted.
 
+### 0.11 Release-preparation dispositions (owner and PM, 2026-12-02)
+
+Historical defect reproduction is no longer a prerequisite for release consideration; open defects may remain documented limitations, and investigation is driven by new evidence.
+
+- BUG-001: separate Chrono Rush acceptance milestone.
+- **BUG-002: the documented operational limitation is accepted for release consideration; G2 Exit B is approved.** This does **not** establish that the defect is fixed. It remains open, and stun recovery has still never run live with recognition working.
+- BUG-003: protective stop retained. BUG-004: automatic smelting outcome remains unverified. BUG-005: 90-second timeout retained.
+- BUG-006: deferred to Feature #6. Anomaly A-1: investigate only on new evidence.
+- Features #6 and #7 outside core v1.3; S1c development history only.
+
+Review package: `docs/V1_3_RELEASE_REVIEW.md` (identities, integrity status, remaining checks N1 to N5, blockers versus incomplete evidence) and draft `docs/V1_3_RELEASE_NOTES.md`. Final publication needs explicit owner approval.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
