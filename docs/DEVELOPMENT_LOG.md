@@ -230,3 +230,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Original core-defect evidence analysis
 - The documented expectation was that the overnight match 22 had "no verified victory despite skip scores 1.000", which reads like a missed marker. The original files changed the picture: the match lasted 35 minutes, the closeout started at the MVP screen with no banner before it, and the held screen carried the progression marker without its victory header. The files still cannot separate a defeat from a missed marker, and the findings say so instead of choosing. For BUG-003 the surprise was the other way: the Rune condition was met and only the phase differed, which the earlier mocked tests could not tell us.
+
+## 2026-12-02 -- Core defect engineering disposition
+- The first BUG-003 disposition plan assumed the second rebased patch still applied. Checking it against the head showed it did not, because the stop diagnostics changed the same sites; resolving it exposed 25 tests that pinned either today's stop or the diagnostic text on stops the proposal now retires, so the third patch reclassifies them explicitly instead of hiding them. The earlier findings text had also let the 28-minute combat count as support for one BUG-005 hypothesis; it is now a separate anomaly and the match outcome is stated as unknown.

@@ -134,3 +134,7 @@ The BUG-003 (option B) and BUG-005 diagnostics exist on the development branch o
 ## 11. Update after the original evidence analysis (2026-12-01)
 
 BUG-003, BUG-004 and BUG-005 stay open. The original RC2 session files were analysed (`docs/research/core_defect_original_evidence_findings.md`): the BUG-003 stop is explained (phase condition after an 18.5 s pause), the BUG-005 mechanism is established but the cause of the missing victory is not, and the BUG-004 cause is not established. Nothing was changed in the runtime, the protective stops, or any candidate.
+
+## 12. Update after the engineering disposition (2026-12-02)
+
+BUG-001 to BUG-006 stay open. BUG-003: final disposition in `docs/research/bug003_final_disposition.md`; the proposal is applicable (third rebase) and unintegrated. BUG-005: the match 22 outcome is unknown and unrecoverable; the prolonged combat is unresolved anomaly A-1 (no BUG designation); the 90 s timeout is retained. BUG-004: screenshot guide `docs/BUG004_SMELT_SCREENSHOT_GUIDE.md`. Nothing was installed, packaged or accepted.
