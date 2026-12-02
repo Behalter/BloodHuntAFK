@@ -1,6 +1,120 @@
-# Acceptance status: RC3, S1, S1b, S1c and the open issue register
+# Acceptance status: the authoritative register for RC3, S1, S1b, S1c and every open issue
 
 Synchronized 2026-12-01 on the development machine from the repository records, GitHub API metadata and the PM's confirmation of owner work. Documentation only: no source, runtime, candidate or artifact was changed. Starting HEAD `a153fc3bbaeb046cf55b61a46b3eaea9fd1558ec`. This page consolidates; the build records (`RC3_ACCEPTANCE_PLAN.md`, `S1_CANDIDATE_RECORD.md`, `S1B_CANDIDATE_RECORD.md`, `S1C_REWARD_VISIBILITY_AUDIT.md`) and `PROJECT_STATE.md` keep the detail and the history.
+
+## 0. Authoritative register (2026-12-02)
+
+**This section is the single authoritative acceptance register.** Sections 1 to 17 below are the history it was built from and are kept unchanged except where a note says a statement is superseded. Written on the development machine from existing repository records, GitHub API metadata and PM-confirmed owner evidence; documentation and project administration only. Starting HEAD `b6eb73050df2f6f7f3510af439819e396aba5671`.
+
+**An offline test, a CI run or a mocked-runtime replay is never frozen-artifact acceptance or gaming-PC acceptance.** Nothing below is accepted unless a row says "accepted" and names its evidence.
+
+### 0.1 Formal PM decision on S1c (2026-12-02)
+
+- S1c's existing implementation (commits `ad9db26` to `67b8ae7`, on the development branch only) is **retained as development history**.
+- S1c is **not promoted to an accepted candidate**, and its behavior is **not to be expanded further**.
+- **S1b (`b6f5954`) is retained as the established comparison baseline.**
+- An **unobserved reward window must not be represented as verified absence of rewards.** (Today S1c logs it as `chrono_window_unobserved`; a test asserts no "forfeit", "lost", "missed" or "accepted" wording. Any future text must keep that distinction.)
+- **No S1c packaging or production approval has been granted.** No S1c candidate artifact exists.
+- This resolves the scope decision left open by `docs/S1C_REWARD_VISIBILITY_AUDIT.md` section 6.
+
+### 0.2 State of every defect and feature
+
+Legend: **Yes**, **No**, **Partial**, **n/a**. Revisions are named in 0.3.
+
+| Item                             | Investigation complete                                                | Correction in a frozen candidate                                            | Isolated model only                                     | Proposal retained, unintegrated                                    | Diagnostic instrumentation                                                 | Acceptance outstanding                                                                      | Event-dependent evidence outstanding     |
+|----------------------------------|-----------------------------------------------------------------------|-----------------------------------------------------------------------------|---------------------------------------------------------|--------------------------------------------------------------------|----------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|------------------------------------------|
+| BUG-001 Chrono (issue #1)        | Partial: source analysis done, no defect demonstrated, cause unproven | Yes: card-local detector correction in RC2 and frozen RC3                   | Chrono event-state model (unwired)                      | None                                                               | Per-match summary and SPACE context: S1, S1b, branch (**not RC3**)         | **Yes**: varied card positions, empty claims, continuation; partial live acceptance only    | **Yes** (Chrono Rush window)             |
+| BUG-002 Kingpin (issue #2)       | **Yes** (final offline assessment)                                    | Yes: boss-phase recognition cue in RC3, **default off**; recovery unchanged | No                                                      | None                                                               | `detector_trace.csv` in RC3 and later builds                               | **Yes**: supervised Kingpin fight with a stun, cue on; stun recovery never run live         | No (needs a Kingpin stun, not the event) |
+| BUG-003 Pause/resume (#3)        | **Yes** (stop cause established from the original files)              | **No** (RC3 behaves as RC2)                                                 | No                                                      | **Yes**: obsolete-pending retirement (rebased patch)               | Stop text with pause duration, pending tap, resumed state: **branch only** | **Yes**: PM decision on integrating the proposal; live verification of whichever is chosen  | No                                       |
+| BUG-004 Smelt outcome (#4)       | Partial: RC2 cause **not established**; manual smelt reconciled       | **No** (RC3 adds observation only)                                          | **Yes**: screen-ordering model and reconciliation model | **Yes**: gating on a verified outcome (design phase 3, unapproved) | `storage_trace.csv`: RC3, S1, S1b, branch                                  | **Yes**: production behavior unresolved; no live trace of a storage-full routine exists     | No                                       |
+| BUG-005 Closeout timeout (#5)    | Partial: mechanism established; cause and match outcome **unknown**   | **No** (timeout retained unchanged)                                         | No                                                      | None                                                               | Closeout stop text with screen, victory status, markers: **branch only**   | Outcome-based only: a recurrence under a build that carries the diagnostics                 | No                                       |
+| BUG-006 Arcana limits (no issue) | **Yes** (D1 to D9 dispositions)                                       | **No**                                                                      | **Yes**: isolated accounting and ownership model        | **Yes**: connecting the model to the controller (unapproved)       | None                                                                       | Open while the legacy controller defect remains                                             | No                                       |
+| Feature #6 Arcana (issue #6)     | Offline phases complete; **paused**                                   | **No** (Arcana modules ship but nothing imports them)                       | **Yes** (catalog, ranking, accounting, readers)         | **Yes**: any live purchase behavior (unapproved)                   | None                                                                       | Everything live: no recognition thresholds, no controller integration, no purchase          | No                                       |
+| Feature #7 S1 (issue #7)         | n/a                                                                   | S1 `cb3c624`: has the stability defect; **superseded**                      | n/a                                                     | n/a                                                                | Startup shadow rows                                                        | None (superseded)                                                                           | n/a                                      |
+| Feature #7 S1b                   | **Yes** (readiness matrix)                                            | S1b `b6f5954`: exact final-summary guard; installed, integrity-checked      | n/a                                                     | n/a                                                                | Startup shadow rows                                                        | **Yes**: no behavior test has been run live (Test 2, Test 1, no-click set, pause and focus) | Only the live reward-card case           |
+| Feature #7 S1c                   | Offline complete                                                      | **No** (no artifact; development history, **not accepted**)                 | n/a                                                     | **Retained as history, not to be expanded or packaged** (PM)       | `card_frames_evaluated` and unobserved-window wording                      | **None sought**: no promotion approved                                                      | Yes, but no live S1c work is approved    |
+
+Not repeated here: which test counts and CI runs back each row (they are in the research documents named in the issue updates).
+
+### 0.3 Revisions and candidates
+
+| Name                          | Source or artifact                                                                                                                           | Status                                                                                                  |
+|-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
+| RC3 (frozen)                  | `51965f6210669ac6542154217924364586991533`; CI run 46493125131 (14 of 14); elevated artifact 15413531109, non-elevated 15412374619           | Frozen candidate **under acceptance**; no acceptance decision; installed and used in two owner sessions |
+| S1                            | `cb3c624ea90be65322cf82ef963803f99f0b6f89`; run 46569393584; artifact 15448514149                                                            | Installed and run once; superseded by S1b                                                               |
+| S1b                           | `b6f5954bc47b661c549818c0be67f4a72fdbf4be`; run 46667793867; artifacts 15499800058, 15498720686                                              | Installed and integrity-checked (PM-confirmed); behavior tests outstanding; **the comparison baseline** |
+| S1c                           | `ad9db26` to `67b8ae7` on the branch; run 46675000989                                                                                        | Development history; **no artifact; not accepted**                                                      |
+| Development branch            | `feature/wave-aware-rune`; HEAD at the start of this change `b6eb730`; CI run 46906692331 (14 of 14), 1,271 tests                            | Not a candidate; branch builds are not RC3                                                              |
+| Isolated models and proposals | Arcana accounting `a153fc3`; BUG-004 models `7fa4a58`; BUG-003 rebased patch `6fc2d36`; BUG-002 replay `4b91507`; stop diagnostics `ce95919` | Offline only; none is in a frozen candidate                                                             |
+
+### 0.4 Remaining backlog
+
+**A. Chrono-independent requirements** (priority order)
+
+| #  | Requirement                                                                                                                                                                      | Owner of the next step             |
+|----|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------|
+| A1 | S1b live behavior tests: Test 2 (the S1 defect case), Test 1, the no-click set, pause and focus, and the Chrono-ON hold (the setting only)                                       | Owner, gaming PC                   |
+| A2 | RC3 checklist items with no record: first-launch and `wave-check` output, the setting-off control session, `storage_trace.csv` behavior, the itemized boss-phase negative checks | Owner, in sessions already planned |
+| A3 | BUG-002: a supervised Kingpin fight with a stun and `WAVE_BOSS_PHASE` on (it needs the fight, not the event)                                                                     | Owner, when a Kingpin stun occurs  |
+| A4 | BUG-003: the PM decision to keep the stop, or integrate the retained proposal                                                                                                    | PM                                 |
+| A5 | BUG-004: the PM decision on production behavior (popup-conditional routine; gating on a verified outcome); no readers exist                                                      | PM                                 |
+| A6 | Capture the individual `wave-check` PASS lines on the next run                                                                                                                   | Owner                              |
+| A7 | Post the issue updates drafted in `docs/ISSUE_UPDATES_2026-12-02.md` (no GitHub credentials exist on the development machine)                                                    | Owner or PM                        |
+
+**B. Chrono-dependent requirements**
+
+| #  | Requirement                                                                                                                                                                                      |
+|----|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| B1 | BUG-001 live acceptance on frozen RC3 in a Chrono window (next 2026-12-04 to 2026-12-06): varied card positions, empty claims, continuation                                                      |
+| B2 | The live reward-card stop condition of the S1b checklist (a reward card on screen), and any live evidence about S1c's unobserved-window behavior, which is **not sought** under the S1c decision |
+| B3 | The Chrono per-match summary rows (S1 and S1b only, not RC3) cannot be validated in an RC3 session                                                                                               |
+
+**C. Naturally occurring evidence opportunities** (nothing is requested; keep the files if they occur)
+
+| #  | Opportunity                                                                          | Helps                         |
+|----|--------------------------------------------------------------------------------------|-------------------------------|
+| C1 | A Kingpin stun with the boss-phase cue on                                            | BUG-002                       |
+| C2 | A pause with a tap pending, on a build that carries the stop diagnostics             | BUG-003                       |
+| C3 | A storage-full event with `storage_trace.csv` (RC3, S1 or S1b)                       | BUG-004                       |
+| C4 | A closeout timeout or a very long final combat, on a build with the stop diagnostics | BUG-005 and anomaly A-1       |
+| C5 | A defeat or draw summary screen                                                      | S1b requirement B-12; BUG-005 |
+| C6 | A Chrono reward window while a Chrono-enabled build runs                             | BUG-001                       |
+
+**D. Unapproved or unintegrated engineering proposals** (none is approved; none may be treated as accepted)
+
+| #  | Proposal                                                                                           | Where it lives                                                           |
+|----|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| D1 | BUG-003 obsolete-pending retirement                                                                | `docs/proposals/bug003/` (rebased patch, unapplied)                      |
+| D2 | BUG-004 gating on a verified outcome; wiring either outcome model; readers for the inputs          | `scripts/storage_postcondition.py`, `scripts/smelt_outcome.py` (unwired) |
+| D3 | BUG-006: connecting the isolated accounting model to a controller; replacing the legacy controller | `scripts/arcana_transactions.py` (unwired)                               |
+| D4 | Feature #6 live behavior (recognition thresholds, controller, purchases)                           | Arcana modules (offline only)                                            |
+| D5 | Boss-phase cue on by default                                                                       | Setting `WAVE_BOSS_PHASE`, default off                                   |
+| D6 | S1c promotion, expansion or packaging                                                              | **Declined by the PM decision above**                                    |
+| D7 | Feature #7 beyond S1b (hero or lobby adoption, mid-match adoption, difficulty selection)           | Design documents only                                                    |
+| D8 | The Chrono event-state model                                                                       | `scripts/chrono_event_state.py` (unwired)                                |
+
+### 0.5 Frozen candidate preservation (re-read through the GitHub API on 2026-12-02 14:58 UTC)
+
+| Artifact                    | Id          | Source    | Digest prefix         | Expires (UTC)        | Days left | Status      | Local installation (known)                                         |
+|-----------------------------|-------------|-----------|-----------------------|----------------------|-----------|-------------|--------------------------------------------------------------------|
+| RC3 elevated                | 15413531109 | `51965f6` | `sha256:7ad0eaad50a6` | 2026-12-14 19:16     | 12.2      | Not expired | Installed by the owner (sessions run on it); location not recorded |
+| RC3 non-elevated validation | 15412374619 | `51965f6` | `sha256:47c351e6f0c7` | **2026-12-07 19:15** | **5.2**   | Not expired | Not installed (validation build)                                   |
+| S1 elevated                 | 15448514149 | `cb3c624` | `sha256:10bf6af8e0bb` | 2026-12-31 03:34     | 28.5      | Not expired | Installed and run once; location not recorded                      |
+| S1b elevated                | 15499800058 | `b6f5954` | `sha256:63077797e90e` | 2026-12-31 14:30     | 29.0      | Not expired | Installed at its own folder (PM-confirmed)                         |
+| S1b non-elevated validation | 15498720686 | `b6f5954` | `sha256:f3d694851f79` | 2026-12-15 14:29     | 13.0      | Not expired | Not installed                                                      |
+
+All digests, sources and expiry times match the build records. **Approaching expiration:** the RC3 non-elevated validation artifact (about 5 days; the PM decided not to rebuild it for expiry) and, later, the RC3 elevated artifact (12 days, after the Chrono window) and the S1b validation artifact (13 days). **Nothing is rebuilt solely because of an approaching expiry.** The installed RC3, S1 and S1b folders on the gaming PC are unaffected by artifact expiry.
+
+### 0.6 Genuine blockers needing owner or PM attention
+
+1. **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
+2. **S1b behavior tests** have not been run; they gate any S1b acceptance decision.
+3. **BUG-003 and BUG-004 production behavior** each await a PM decision (A4, A5).
+4. **BUG-006 has no GitHub issue** (a designation only); the draft folds it into the Feature #6 update rather than opening a duplicate issue. The PM may choose to open one.
+
+## Register history (sections 1 to 17)
+
+The sections below were written as updates between 2026-12-01 and 2026-12-02 and are kept as the record. **Where one disagrees with section 0, section 0 governs** (for example, section 4.2 and section 7 describe S1c as awaiting a scope decision, and section 6 lists issue statuses that section 0.2 supersedes).
 
 ## 1. How to read the labels
 

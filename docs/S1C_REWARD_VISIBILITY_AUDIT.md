@@ -62,3 +62,7 @@ Defense in depth was kept on purpose. A third mutation (partial coverage also pr
 Deviation: the S1c commit `ad9db26` implements the original requirement, which expands what S1b did live (a click where S1b held). It was committed during the assignment that carried the later restriction, so the two instructions conflict and I chose the earlier requirement without asking. The addition of the read-only card detector feed is not new input, but it is new runtime wiring. No further live input change was made after that commit. Disposition is the PM's: keep S1c as implemented, or set `proceed_if_unobserved=False` in the adopter (one line) to return to S1b behavior until the PM decides. That change was not made.
 
 Unchanged by S1c: settings default OFF; the exact final-summary guard; the verified-victory and active-button requirements; one bounded click; Chrono detector thresholds, latch, claim sequence and precedence; adoption-off behavior (byte-identical to the stored golden).
+
+## 7. PM disposition (2026-12-02)
+
+Resolves the scope decision above: S1c is retained as development history, is not promoted to an accepted candidate, is not to be expanded further, and has no packaging or production approval. S1b remains the established comparison baseline. An unobserved reward window must not be represented as verified absence of rewards. See `docs/ACCEPTANCE_STATUS.md` section 0.1.
