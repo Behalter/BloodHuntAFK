@@ -2,6 +2,8 @@
 
 Written 2026-12-01 on the development machine, starting HEAD `990436256a5b1595a712d654d78f7c8dd2a98dee`. Diagnostic text and offline evidence analysis only. The diagnostics are on the development branch; they are **not** in frozen RC3, S1 or S1b and ship only in a future, separately approved candidate. No automated input, stop, timeout or navigation decision changed, and no candidate was packaged.
 
+> **Update (2026-12-01, later).** The owner supplied the original session folders. The overnight session, the stage-4B session and the third RC2 session were identified and analysed in `docs/research/core_defect_original_evidence_findings.md`; the requests in section 4 for their `actions.csv` and `samples.csv` are therefore met. What remains required from the owner is listed in section 2.4, 3.3 and 4.4 of that document.
+
 ## 1. Diagnostic reporting changes
 
 New pure module `scripts/stop_diagnostics.py` (no imports) and read-only hooks in `bloodhunt/wave_runtime.py` (49 lines added; the only 5 lines removed are the five stop-text assignments that now call the module). Each stop keeps its exact legacy phrase and appends one space and a bracketed `key=value` list, the same convention as the accepted P0 change. No field text contains a comma, so the `actions.csv` schema and quoting are unchanged. If the text cannot be built for any reason, the exact legacy phrase is used (`safe_text`).

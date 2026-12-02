@@ -130,3 +130,7 @@ BUG-003, BUG-004 and BUG-005 stay open. New offline evidence, decisions needed a
 ## 10. Update after the diagnostics change (2026-12-01)
 
 The BUG-003 (option B) and BUG-005 diagnostics exist on the development branch only. They are not in RC3, S1 or S1b and have not been packaged, installed or accepted. BUG-001 to BUG-006 stay open. Owner files still required, and the dispositions: `docs/research/core_defect_diagnostics_and_evidence.md`.
+
+## 11. Update after the original evidence analysis (2026-12-01)
+
+BUG-003, BUG-004 and BUG-005 stay open. The original RC2 session files were analysed (`docs/research/core_defect_original_evidence_findings.md`): the BUG-003 stop is explained (phase condition after an 18.5 s pause), the BUG-005 mechanism is established but the cause of the missing victory is not, and the BUG-004 cause is not established. Nothing was changed in the runtime, the protective stops, or any candidate.
