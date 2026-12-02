@@ -30,7 +30,8 @@ class DuplicateEvents(unittest.TestCase):
 
     @unittest.expectedFailure
     def test_a_repeated_timestamp_must_not_count_as_a_new_sample(self):
-        # DEFECT (low severity; unreachable in the runtime loop, which takes one monotonic time per tick): the sample at
+        # DEFECT (provisionally low severity; the runtime loop as written takes one time per tick, but uniqueness of monotonic
+        # timestamps is not guaranteed and is not claimed): the sample at
         # 10.0 is delivered twice, so two DISTINCT samples (10.0 and 11.0) are enough for "three consecutive samples".
         # The guards compare `t < last` for a clock reset but treat `t == last` as a fresh sample.
         _, acts = decisions([10.0, 10.0, 11.0])
