@@ -142,6 +142,21 @@ Nothing below is accepted. "Candidate gate" means an item the existing RC3 check
 | Unapproved branch integrations | Stop-text and Chrono-summary diagnostics (unconditionally active on a branch build, not in RC3); D1 to D8 (BUG-003 patch, BUG-004 gating, BUG-006 wiring, Feature #6 live behavior, boss cue default-on, S1c, Feature #7 beyond S1b, Chrono event-state model) |
 | Non-blocking documentation discrepancies | The lobby-detector row (corrected above); the Arcana packaging phrase (corrected above); stale "drafts" and BUG-005 wording (corrected 2026-12-02 earlier); older sections 1 to 17 still use "development machine" for work now done on either computer |
 
+### 0.10 Final core release decisions (PM, 2026-12-02)
+
+1. Core v1.3 includes the **opt-in wave-aware functionality**, not only the original timer baseline.
+2. Chrono reward-collection acceptance is a **separate milestone** and does not automatically block core release.
+3. Chrono-disabled isolation is supported by source inspection and existing synthetic tests; **live event-period isolation is unverified**.
+4. **BUG-002 remains an outstanding core acceptance concern** (not waived).
+5. **BUG-003** may be treated as a documented operational limitation; the protective stop is unchanged.
+6. **BUG-004** remains an unresolved automatic-smelting limitation; manual smelting success does not establish routine success.
+7. **BUG-005** may be treated as a documented operational limitation; the 90-second timeout is unchanged.
+8. Features #6 and #7 remain outside core v1.3.
+9. Later branch diagnostics remain deferred.
+10. Frozen RC3 remains the core comparison baseline, **not an approved public release**.
+
+Gates, disclosures, identities and go/no-go criteria: `docs/V1_3_RELEASE_DECISION_SHEET.md`. This refines the classification in 0.9: BUG-003 and BUG-005 are documented limitations, BUG-004 an unresolved limitation, BUG-002 an open core acceptance concern; none is accepted.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.

@@ -257,3 +257,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-02 -- Core v1.3 release scope baseline
 - The register had said Arcana modules "ship" and that the lobby detector was "always on"; the import analysis showed neither is imported by production, and the packaging claim had no artifact evidence behind it (the spec only implies exclusion; no CI step checks it). The register now keeps four claims apart (in source, packaged, imported, active) and says plainly that packaging inclusion is unverified instead of swapping one unsupported claim for its opposite. Release scope and the defect/feature classification are recorded as PM decisions in section 0.7 to 0.9. Documentation only.
+
+## 2026-12-02 -- Final core v1.3 release gates
+- Writing the go/no-go criteria showed that BUG-002 has no exit that fits before the Chrono window: live acceptance needs a Kingpin stun, which cannot be scheduled. The sheet gives it two explicit exits (live recovery, or a written PM acceptance of the disclosed limitation) and does not let silence count as either. Full digests appear only where the repository already records them. Documentation only.
