@@ -99,3 +99,40 @@ Feature #7: **no candidate is accepted.** S1b is installed and integrity-checked
 Item 6 of the backlog is now closed: the S1 session folder `wave_session_20261201_085519_078` is on the gaming PC (private; numbers only are recorded here, nothing is committed). In `samples.csv` the screens ran: progression (0.03 to 1.53 s), results (2.03 to 3.03 s), **final_summary at 3.532, 3.993 and 4.493 s**, then results at 4.994 s, unknown, and match_found at 6.496 s. The S1 click (`replay attempt`) is logged at 3.990 s, on the second final-summary sample, 0.46 s after the first.
 
 Applying the S1b rule (three consecutive final-summary samples over at least 1.0 s) to this exact sequence: the final-summary run has three samples spanning 0.961 s, then returns to results, so **S1b's guard would not have fired on this sequence**. This is rule application to recorded data, not an S1b live run; the reconstructed cadence used earlier is replaced by this record, and B-07 stays "S1b live: not run".
+
+## 10. Recorded-screen playback of a defeat and a victory (2026-12-02)
+
+Offline and non-actuating: no input of any kind, no game, no change to a recognition threshold, the runtime or any candidate. Recording `clip_1,796,241,800,162.mp4` (owner, 1920x1080, about 59 fps variable, 254.26 s; SHA-256 `ca5b2e62...b33c`, original left untouched in the owner's Videos folder; the footage is private and is not committed). A private 18 s stream copy of the defeat part is preserved with its hash in the transfer folder (`S1b_Recorded_Screen_Validation`). Method: the production classifiers read the recording at 2 Hz (the runtime tick); the stored readings were then replayed through the **S1b** startup adopter module from the exact S1b source (`b6f5954`, not the frozen executable), decision only, with the Chrono setting off. Frames were also inspected by eye to confirm what each segment shows.
+
+**Observed screens (container time, 2 Hz samples):**
+
+| Seconds | What the screen is | Production reading |
+|---|---|---|
+| 0.0 to 6.0 | Defeat progression (title DEFEAT) | screen `unknown`, marker `acquired`; startup state `conflict`, protective hold |
+| 6.5 to 7.5 | Character view before the summary buttons | `unknown`, no marker |
+| 8.0 to 11.0 | **Defeat final summary** with One More Round | `unknown` with marker `summary`; startup state `conflict`; button reads 0.998 (active); **no victory header** |
+| 11.5 to 12.0 | After the owner's click | `unknown` |
+| 12.5 to 13.5 | Match Found | `match_found` |
+| 14.5 to 15.5 | Lobby behind a Match Found banner, button visible | `unknown`, marker `summary` |
+| 18.0 to 20.0 | Map title (loading) | `map_loading` |
+| 24.0 to 42.5 | Hero selection | `hero_selection` |
+| 48.0 to 50.0, 89.0 to 90.5, 113.5 to 115.0, 146.5 to 147.5, 181.5 to 182.5 | Five Arcana shop openings | `blessing_shop` at each |
+| 206.0 to 207.5 | Victory banner | `victory_banner` |
+| 209.5 to 217.5 | MVP | `mvp` (one `unknown` sample at 214.5) |
+| 218.0 to 223.0 | Victory progression | `progression`, markers `acquired`, `victory_header` |
+| 223.5 to 224.5 | Victory results | `results`, `victory_header` |
+| 225.0 to 254.0 | **Victory final summary**, stable for 29 s (59 samples); button active from 225.5 | `final_summary`, `summary`, `victory_header` |
+
+The defeat screens are not recognized as named screens: the classifier has no defeat label, so they read `unknown` or `conflict`. The protection is the absence of the positive victory header.
+
+**S1b playback results (decision only):**
+- 509 simulated start times (the bot started on every sample). 128 end in a guarded-replay decision, all started between 189.0 and 252.5 s, i.e. late in the match or later; **0 of the 128 violate the S1b rule** (three consecutive final-summary samples spanning at least 1.0 s, victory header present, button active). The earliest decision is at 226.017 s, **1.001 s after the first final-summary sample** (225.02 s). Starting on progression (218.0 s), results (223.5 s) or the first final-summary sample all give 226.017 s.
+- **Defeat:** 25 of 25 start times during the defeat screens (before 12.5 s) produce no decision; the victory-frame count stays 0 and the adopter holds.
+- With the Chrono setting on: 0 decisions (the S1b hold).
+- **Comparison, the original S1 source (`cb3c624`) on the same readings:** 72 decisions at 225.517 s, 0.501 s after the first final-summary sample after only two samples, which violates the S1b rule. So this recording reproduces the S1 defect case on recorded screens and shows S1b's correction on it.
+
+**What this is not:** it is offline evidence (recorded screens, the S1b adopter module, decision only). It is **not live behavioral acceptance**: the click, its landing position, the runtime's own checks, focus, pause, the hand-off to hero confirmation and a real session are not exercised. The earlier live session (14:41 to 14:49) is invalid for Feature #7 because the experimental settings were off; that was not reopened.
+
+**Limitations:** the final summary here is steady for 29 s, so the S1 flicker pattern (a short summary run that returns to results) is not in this recording; sampling is 2 Hz from a variable-frame-rate recording; no draw screen is recorded; focus loss and pause are not modeled.
+
+**Requirement effects:** B-12 (no click on a defeat) now has real defeat screens played back offline with no decision (live defeat still not run, and no draw yet); B-06 and B-07 gain recorded-screen evidence; B-11 is supported offline for the screens above. Outstanding live acceptance is unchanged: the consolidated checklist in `docs/STARTUP_ADOPT_SUPERVISED_TEST.md` (Test 2, Test 1, the no-click set, pause and focus, the Chrono-ON hold, a live defeat or draw).

@@ -76,7 +76,7 @@ One page for the owner, built from the requirement matrix in `docs/research/feat
 | 3 | No-click set: results, MVP, lobby, loading, hero selection, preparation, and the summary with a mouse button held | B-11, B-13, B-15, B-16 | no click; held button gives `ABORTED: startup replay preflight failed.`; with no arming the bot stops after 120 s as before; never a key press | No |
 | 4 | Pause and focus on the summary: pause, resume; click another window first | B-14 | about one second of settling after resume or refocus before any click; no click while unfocused | No |
 | 5 | Chrono-ON hold: `WAVE_CHRONO = True` on the summary (the setting only) | B-17 | `mode=hold_for_operator`, no click | No (setting only) |
-| 6 | Opportunistic: a defeat or draw summary, only if one occurs; note what it looks like | B-12 | no click | No |
+| 6 | Opportunistic: a defeat or draw summary, only if one occurs; note what it looks like (a real defeat was played back offline on 2026-12-02 with no decision; this is the live check) | B-12 | no click | No |
 
 **Send back (private):** `actions.csv` and `samples.csv` per test, and one line on whether the click landed on the right button. **Stop immediately** if it clicks anywhere else, clicks twice, presses a key, or clicks less than 1.0 s after the first summary sample.
 
