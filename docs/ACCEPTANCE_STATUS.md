@@ -8,6 +8,10 @@ Synchronized 2026-12-01 on the development machine from the repository records, 
 
 **An offline test, a CI run or a mocked-runtime replay is never frozen-artifact acceptance or gaming-PC acceptance.** Nothing below is accepted unless a row says "accepted" and names its evidence.
 
+### 0.0 Environment note (2026-12-02)
+
+Claude Code may run on **either** Windows computer. The previous development computer (offline work; no `gh`, no GitHub write credentials) and the MSI gaming PC are both valid. On the MSI PC (observed 2026-12-02: hostname `MSI`, IPv4 192.168.1.2, candidate installs under `C:\!Games`, private evidence under `C:\!Transfer`, no mapped `T:\`), the permanent workspace is `%USERPROFILE%\Documentsepo_projects\BloodHuntAFK` with a repository-local `.venv` (Python 3.13, pinned `requirements.txt`; git-ignored). Running on the gaming PC does not change the rules: never launch the game, never modify installs under `C:\!Games`, never commit or alter private evidence under `C:\!Transfer`.
+
 ### 0.1 Formal PM decision on S1c (2026-12-02)
 
 - S1c's existing implementation (commits `ad9db26` to `67b8ae7`, on the development branch only) is **retained as development history**.
@@ -59,7 +63,7 @@ Not repeated here: which test counts and CI runs back each row (they are in the 
 | A4 | BUG-003: the PM decision to keep the stop, or integrate the retained proposal                                                                                                    | PM                                 |
 | A5 | BUG-004: the PM decision on production behavior (popup-conditional routine; gating on a verified outcome); no readers exist                                                      | PM                                 |
 | A6 | Capture the individual `wave-check` PASS lines on the next run                                                                                                                   | Owner                              |
-| A7 | Post the issue updates drafted in `docs/ISSUE_UPDATES_2026-12-02.md` (no GitHub credentials exist on the development machine)                                                    | Owner or PM                        |
+| A7 | ~~Post the issue updates drafted in `docs/ISSUE_UPDATES_2026-12-02.md`~~ **DONE 2026-12-02**: all seven comments posted by the PM; IDs recorded in that file                    | PM (complete)                      |
 
 **B. Chrono-dependent requirements**
 
@@ -107,10 +111,10 @@ All digests, sources and expiry times match the build records. **Approaching exp
 
 ### 0.6 Genuine blockers needing owner or PM attention
 
-1. **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
+1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
 2. **S1b behavior tests** have not been run; they gate any S1b acceptance decision.
 3. **BUG-003 and BUG-004 production behavior** each await a PM decision (A4, A5).
-4. **BUG-006 has no GitHub issue** (a designation only); the draft folds it into the Feature #6 update rather than opening a duplicate issue. The PM may choose to open one.
+4. **BUG-006 has no dedicated GitHub issue** (a designation only); it is tracked under Issue #6 and no dedicated issue is currently required (PM, 2026-12-02).
 
 ## Register history (sections 1 to 17)
 
@@ -222,7 +226,7 @@ Full digests are in the build records. All five were re-read through the API on 
 | BUG-002 | Kingpin stun recovery (issue #2)                       | Open. Failed twice on RC2. RC3's boss-phase path (off by default) bridged one fight with no stun; stun recovery has not been observed.                                         |
 | BUG-003 | Pause and resume (issue #3)                            | Open. The obsolete-pending patch stays unintegrated in `docs/proposals/bug003/`.                                                                                               |
 | BUG-004 | Smelt outcome not verified (issue #4)                  | Open. RC3 adds observation-only storage diagnostics; no gaming-PC result is recorded.                                                                                          |
-| BUG-005 | Closeout timeout                                       | Open. Existing evidence retained; no GitHub issue number is recorded in the repository.                                                                                        |
+| BUG-005 | Closeout timeout                                       | Open. Existing evidence retained; tracked as GitHub Issue #5 (mapping corrected 2026-12-02; the earlier statement that no number was recorded was stale).                                                                                        |
 | BUG-006 | Unresolved Arcana transaction bypasses purchase limits | Open. A defect designation, not a GitHub issue number. The legacy controller still has the defect; the isolated accounting model is validated offline and not connected to it. |
 
 ## 7. Feature status

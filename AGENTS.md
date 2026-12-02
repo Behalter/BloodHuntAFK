@@ -1,6 +1,6 @@
 # BloodHuntAFK — development continuity instructions
 
-Read this file, [current project state](docs/PROJECT_STATE.md), and [development log](docs/DEVELOPMENT_LOG.md) before starting or resuming development. These are the current handoff; CLAUDE.md, BOT_NOTES.md, docs/WAVE_AWARE_PLAN.md and docs/VIDEO_ANALYSIS.md are supporting historical/architecture references, not authoritative current status. Check live source if documents disagree.
+Onboarding order: this file, then PROJECT_STATE.md, DEVELOPMENT_LOG.md and section 0 of docs/ACCEPTANCE_STATUS.md (the authoritative acceptance register). Read this file, [current project state](docs/PROJECT_STATE.md), and [development log](docs/DEVELOPMENT_LOG.md) before starting or resuming development. These are the current handoff; CLAUDE.md, BOT_NOTES.md, docs/WAVE_AWARE_PLAN.md and docs/VIDEO_ANALYSIS.md are supporting historical/architecture references, not authoritative current status. Check live source if documents disagree.
 
 ## Workflow
 - Repository: Behalter/BloodHuntAFK. Active branch: feature/wave-aware-rune. Verify HEAD and inspect changes since the last tested commit before editing. Do not assume documentation commit HEAD was itself tested.
@@ -18,7 +18,7 @@ Read this file, [current project state](docs/PROJECT_STATE.md), and [development
 5. Before returning control to the owner, persist the latest recoverable milestone. If tools prevent a commit, explicitly report the gap and provide a recoverable local artifact if available. Resume from the last durable checkpoint after any interruption.
 
 ## Environments and evidence labels
-- Three separate environments exist. The assistant works only on the development machine and has no direct access to the gaming PC, its install directories, local settings, screenshots, recordings or diagnostic logs.
+- Three separate environments exist. The assistant normally works on the development machine and then has no direct access to the gaming PC, its install directories, local settings, screenshots, recordings or diagnostic logs. **Since 2026-12-02 the assistant may also run on the MSI gaming PC** (permanent workspace `%USERPROFILE%\Documentsepo_projects\BloodHuntAFK`, local `.venv`); there it still must not launch the game, modify installs under `C:\!Games`, or commit or alter private evidence under `C:\!Transfer`, and results from it are still development-machine-class evidence (source tests), not gaming-PC acceptance.
   - **Development machine (assistant):** source inspection, offline recognition tests, mocked integration tests, local unit tests. Never runs Marvel Rivals or BloodHuntAFK against the game.
   - **GitHub Actions:** Windows CI validation (tests, template checks, frozen/elevated packaging, archive integrity) and build artifacts. GitHub is the shared source of truth and the build distribution channel.
   - **Gaming PC (owner):** the only place Windows acceptance testing happens. The owner installs candidate builds from GitHub artifacts and returns sanitized results; private diagnostic artifacts are transferred by the owner on request.

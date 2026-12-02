@@ -1,5 +1,21 @@
 # GitHub issue status updates (drafted 2026-12-02, to be posted by the owner or PM)
 
+## Synchronization status: COMPLETE (recorded 2026-12-02)
+
+All seven drafts below were posted by the PM through ChatGPT's GitHub connection after the consolidation commit `ba16b10`. The drafts are kept unchanged as the historical record. Do **not** repost them. All seven issues remain open; BUG-006 stays tracked under Issue #6. Verified through the public GitHub API on 2026-12-02: each comment exists on its issue and carries the `status-sync 2026-12-02` marker.
+
+| Issue | Posted comment |
+|---|---|
+| #1 | https://github.com/Behalter/BloodHuntAFK/issues/1#issuecomment-7349809274 |
+| #2 | https://github.com/Behalter/BloodHuntAFK/issues/2#issuecomment-7350071327 |
+| #3 | https://github.com/Behalter/BloodHuntAFK/issues/3#issuecomment-7352081846 |
+| #4 | https://github.com/Behalter/BloodHuntAFK/issues/4#issuecomment-7352089567 |
+| #5 | https://github.com/Behalter/BloodHuntAFK/issues/5#issuecomment-7352136919 |
+| #6 | https://github.com/Behalter/BloodHuntAFK/issues/6#issuecomment-7352174894 |
+| #7 | https://github.com/Behalter/BloodHuntAFK/issues/7#issuecomment-7352179917 |
+
+The text below this point is the historical drafting record (written when no posting credentials were available on the development computer).
+
 **Why drafts.** The development machine has no GitHub credentials and no `gh` (the repository rule since 2026-11-30 is that comments are drafted for the owner). Nothing was posted. Issue numbers were read from the repository through the public API on 2026-12-02 before drafting.
 
 | Issue | Title                                                                              | State | Existing comments                                   | Draft below                     |
