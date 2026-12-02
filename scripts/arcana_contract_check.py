@@ -116,6 +116,9 @@ def check_book(book, catalog=None):
             out.append(Finding("BK_PRICE_UNREAD", UNKNOWN, rid, "the price was not read; the cost is only assumed"))
         elif r["price"] != tx.CARD_COST:
             out.append(Finding("BK_PRICE_UNEXPECTED", ANOMALY, rid, f"price {r['price']} differs from the one-point cost"))
+        if r["currency_before"] is not None and r["currency_before"] > tx.POINTS_PER_STANDARD_MATCH:
+            out.append(Finding("BK_BALANCE_ABOVE_STANDARD", ANOMALY, rid,
+                               f"balance read {r['currency_before']}, above the five points of a standard match (M2); other match types are unobserved"))
         if r["price"] is not None and r["currency_before"] is not None and r["currency_before"] < r["price"]:
             out.append(Finding("BK_CLICK_UNAFFORDABLE", CONTRADICTION, rid,
                                f"currency read {r['currency_before']} is below the price {r['price']}"))
@@ -170,6 +173,19 @@ def check_points(book, points_earned=None):
     if any(r["state"] not in tx.STATES for r in book.records):
         # points are not evaluated over a record the book cannot classify (BK_STATE_UNKNOWN already reports it)
         return [Finding("PT_NOT_EVALUABLE", UNKNOWN, "points_earned", "a record has an unrecognized state; no point count is given")]
+    if points_earned is not None and book.match is not None:
+        # Earned points are never displayed. A balance read in the shop plus the points already confirmed spent in the same
+        # match is a LOWER bound on what was earned, so a declared total below it contradicts the reading (for example a
+        # balance left over from before a match boundary). Only CONFIRMED spends count: an unresolved click is uncertain.
+        spent = 0
+        for r in book.records:
+            if r["match"] != book.match:
+                continue
+            if r["currency_before"] is not None and r["currency_before"] + spent > points_earned:
+                out.append(Finding("PT_BALANCE_ABOVE_DECLARED", CONTRADICTION, r["id"],
+                                   f"balance read {r['currency_before']} plus {spent} confirmed spent exceeds the {points_earned} points declared for {book.match}"))
+            if r["state"] == tx.CONFIRMED:
+                spent += tx.CARD_COST if r["price"] is None else r["price"]
     summary = book.points_summary(points_earned)
     total = sum(summary["counts"].values())
     if total != len(book._scoped()):

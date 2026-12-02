@@ -230,3 +230,19 @@ All five openings showed three offers at price 1. The first four showed the same
 - **The runtime match counter** is still not checked against independent boundaries over a session (two single boundaries now observed).
 
 **Gaps that can now be closed:** balances above two (4 and 5, with 3 unobserved); the unspent-point reset at a boundary; the recorded One More Round route (defeat and victory). Everything else above remains.
+
+### 10.3 Offline accounting milestone closed (2026-12-02)
+
+PM decisions: balances 4 and 5 and the unspent-point reset are directly evidenced; balance 3 is no longer a research requirement; purchased-bonus reset stays unverified; purchase confirmation stays corroborating only.
+
+**Probed against the isolated models (book, ledger, ranking, contract check), synthetic fixtures only.** Already accommodated, no change: balances 4 and 5 as readings and as the five-point match total; unspent points and an unresolved click from one match not entering the next match's points or ownership, while staying visible as history; a history that starts mid-match (a first reading of 4) not being called inconsistent; unresolved and corroborated clicks never counted as confirmed or owned; an unknown match staying unknown. **Two real gaps, closed in the contract check** (it only reports; 7 new tests, 55 in the file): a balance read in a match that exceeds the declared points (earned is at least the balance read plus the points already confirmed spent), which is exactly what a balance left over from before a boundary looks like, now reported as `PT_BALANCE_ABOVE_DECLARED`; and a balance above the standard five, reported as the anomaly `BK_BALANCE_ABOVE_STANDARD`. Only confirmed spends enter the lower bound, so an unresolved click never forces a contradiction. 55 mutations of the checker in all (30 + 16 + 9) were killed; two earlier test fixtures were corrected because they reused a balance that contradicted the points they declared.
+
+**Dependencies that cannot be resolved within the offline model:**
+1. A decisive purchase-confirmation indicator: none is registered (PM: corroborating only); validating one needs a refused or failed selection, which no recording holds, and a reader that sees persistent state.
+2. Purchased-bonus reset (M11): no purchase and no acquired-Arcana display (M14) in any recording.
+3. A refused or unsuccessful selection: not attempted in any recording.
+4. Match boundaries: the model trusts the boundary its caller declares; the runtime counter has not been verified against independent boundaries over a session (two single boundaries are observed).
+5. Earned points: never displayed; the model only bounds them from below, and the balance reader that would supply the readings is not built.
+6. Recognition: balance, shop-closed and set-replaced readers (and ignoring the first moments after an opening) do not exist.
+7. The real acknowledgement delay (the caller decides when to time out) and the round identity (unknown, a PM trade-off already recorded).
+8. Anything that connects the models to the legacy controller or to a purchase (BUG-006's controller defect), which needs production approval.

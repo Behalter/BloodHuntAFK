@@ -185,8 +185,8 @@ class PointsContracts(unittest.TestCase):
 
     def test_possible_spend_above_the_points_is_only_an_anomaly(self):
         b = book()
-        confirmed(b)
-        t = click(b, slot=1, before=4)                 # the balance after the first spend, so the sequence is consistent
+        confirmed(b, before=1)                         # one point declared and read
+        t = click(b, slot=1, before=None)              # the balance was not read, so this click may or may not have been affordable
         b.timeout(t["id"])
         report = cc.check_all(b, points_earned=1)
         self.assertIn("PT_POSSIBLY_OVER_COMMITTED", codes(report, cc.ANOMALY))
@@ -197,7 +197,7 @@ class PointsContracts(unittest.TestCase):
         b = book()
         t = click(b)
         b.operator_resolve(t["id"], "not_purchased", "balance unchanged")
-        self.assertEqual(codes(cc.check_all(b, points_earned=0), cc.CONTRADICTION), [])
+        self.assertEqual(codes(cc.check_all(b, points_earned=5), cc.CONTRADICTION), [])
 
 
 class LedgerContracts(unittest.TestCase):
@@ -385,6 +385,78 @@ class PartialAndContradictoryRecords(unittest.TestCase):
         self.assertEqual((p["confirmations_operator_declared"], p["confirmations_indicator_observed"]), (0, 0))
         self.assertEqual(b.rebuild_ledger().snapshot(), {})
         self.assertEqual(b.owned_summary()["confirmed"], {})
+
+
+class AccumulatedBalancesAndBoundary(unittest.TestCase):
+    """Facts established from the recordings: unspent points accumulate (balances 4 and 5 are displayed), the unspent
+    balance does not carry across a match boundary, and earned points are never displayed."""
+
+    def one(self, before, earned, matches=("m1",), spend_first=False):
+        b = tx.TransactionBook(**WIDE)
+        for m in matches:
+            b.new_match(m, "declared in the test")
+        if spend_first:
+            confirmed(b, before=before)
+            before -= 1
+        t = b.begin(1, CARD, 1, before, "A")
+        b.timeout(t["id"])
+        return b, cc.check_all(b, points_earned=earned)
+
+    def test_accumulated_balances_of_four_and_five_are_accepted(self):
+        for before in (4, 5):
+            with self.subTest(before):
+                report = self.one(before, 5)[1]
+                self.assertTrue(report.consistent, report.findings)
+                self.assertNotIn("BK_BALANCE_ABOVE_STANDARD", codes(report))
+
+    def test_a_balance_left_over_from_before_a_boundary_contradicts_the_new_matchs_points(self):
+        report = self.one(5, 1, matches=("m1", "m2"))[1]                  # 5 unspent last match, one point granted now
+        self.assertIn("PT_BALANCE_ABOVE_DECLARED", codes(report, cc.CONTRADICTION))
+        self.assertNotIn("PT_BALANCE_ABOVE_DECLARED", codes(self.one(1, 1, matches=("m1", "m2"))[1]))
+
+    def test_confirmed_spends_count_toward_the_lower_bound_but_unresolved_clicks_do_not(self):
+        report = self.one(5, 5, spend_first=True)[1]                       # confirmed spend, then a read of 4: 4 + 1 <= 5
+        self.assertNotIn("PT_BALANCE_ABOVE_DECLARED", codes(report))
+        b = tx.TransactionBook(**WIDE)
+        b.new_match("m1", "declared in the test")
+        first = click(b, before=5)
+        b.timeout(first["id"])
+        b.operator_review(first["id"])
+        click(b, slot=1, before=5)                                         # the first click is unresolved: not counted as spent
+        self.assertNotIn("PT_BALANCE_ABOVE_DECLARED", codes(cc.check_all(b, points_earned=5)))
+        confirmed_then_5 = tx.TransactionBook(**WIDE)
+        confirmed_then_5.new_match("m1", "declared in the test")
+        confirmed(confirmed_then_5, before=5)
+        confirmed_then_5.new_visit()
+        click(confirmed_then_5, slot=1, before=5)                          # a spend was confirmed, yet the balance reads 5 again
+        self.assertIn("PT_BALANCE_ABOVE_DECLARED", codes(cc.check_all(confirmed_then_5, points_earned=5), cc.CONTRADICTION))
+
+    def test_a_history_that_starts_mid_match_is_not_called_inconsistent(self):
+        report = self.one(4, 5)[1]                                         # the first record read 4: earlier spends unseen
+        self.assertTrue(report.consistent, report.findings)
+
+    def test_a_balance_above_the_standard_five_is_an_anomaly_not_a_contradiction(self):
+        report = self.one(7, 7)[1]
+        self.assertIn("BK_BALANCE_ABOVE_STANDARD", codes(report, cc.ANOMALY))
+        self.assertTrue(report.consistent)
+        self.assertIn("PT_BALANCE_ABOVE_DECLARED", codes(self.one(7, 5)[1], cc.CONTRADICTION))
+
+    def test_declared_points_are_not_compared_when_the_match_is_unknown(self):
+        b = tx.TransactionBook(**WIDE)
+        click(b, before=5)
+        self.assertNotIn("PT_BALANCE_ABOVE_DECLARED", codes(cc.check_all(b, points_earned=1)))   # PT_SCOPE_UNKNOWN covers it
+
+    def test_unspent_points_and_unresolved_clicks_do_not_cross_a_boundary(self):
+        b = tx.TransactionBook(**WIDE)
+        b.new_match("m1", "declared in the test")
+        t = click(b, before=5)
+        b.timeout(t["id"])
+        b.operator_review(t["id"])
+        b.new_match("m2", "declared in the test")
+        summary = b.points_summary(1)
+        self.assertEqual((summary["remaining_low"], summary["remaining_high"]), (1, 1))     # the old click and balance are not here
+        self.assertEqual(b.historical_unresolved(), [t["id"]])             # preserved as history, never lost
+        self.assertTrue(cc.check_all(b, b.rebuild_ledger(), points_earned=1).consistent)
 
 
 class NoSideEffects(unittest.TestCase):

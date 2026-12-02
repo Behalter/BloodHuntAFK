@@ -216,6 +216,10 @@ The third recording was inspected offline for missing Arcana evidence (`docs/res
 
 The fourth recording was verified against the original (`docs/research/arcana_transaction_safety.md` section 10.2; mechanics rows M2, M4, M6, M11 and M12 updated). **Closed:** balances 4 and 5 are displayed (3 unobserved); the unspent point balance resets at a match boundary (5 at the end of one match, 1 at the start of the next, with a new offer set); the One More Round route is recorded for a defeat and a victory. **Still open:** purchased-bonus reset (no purchase, no display), a refused selection, balance 3, and the runtime match counter against independent boundaries. A first reading that the shop closed at about 44 s was corrected to about 42.9 s. No model, reader or test changed; the footage stays private.
 
+### 0.20 Feature #6 offline accounting milestone closed (2026-12-02)
+
+The isolated accounting, ledger and contract-check modules were probed against the newly established facts (balances 4 and 5, the unspent-point reset, victory and defeat transitions). Everything already held except two missing consistency checks, now added to the isolated contract check with 7 tests (a balance read above the declared points plus confirmed spends; a balance above the standard five). Incomplete histories and unresolved purchases remain represented as uncertain. **The offline accounting milestone is closed.** The eight dependencies that cannot be resolved offline are listed in `docs/research/arcana_transaction_safety.md` section 10.3. Feature #6 stays paused for live behavior; nothing is wired.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
