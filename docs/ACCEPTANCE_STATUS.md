@@ -150,3 +150,7 @@ BUG-004 stays open. One owner-confirmed manual smelt completed without a confirm
 ## 15. Update after the outcome model reconciliation (2026-12-02)
 
 BUG-004 stays open. Two pure, unwired outcome models now represent the manual evidence (`docs/research/bug004_smelt_mechanics_baseline.md`); the owner-verified behavior (no popup without Legendary gear, exact reconciliation) is kept apart from the historically documented Legendary popup. The historical RC2 failure is not explained and nothing in production behavior changed.
+
+## 16. Update after the BUG-002 assessment (2026-12-02)
+
+BUG-002 stays open. Both original RC2 failures are explained offline as a boss-phase recognition blind spot, not as a stun-recovery defect; stun recovery has never been exercised on a real stun with recognition working, and RC3's live boss-phase observation had no stun (`docs/research/bug002_final_engineering_assessment.md`). No candidate, input, recovery or protective-stop change was made.
