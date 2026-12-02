@@ -185,3 +185,19 @@ Offline, non-actuating. Sources: the committed labels-only truth (`tests/fixture
 - **Missing:** no balance reader exists (the labels cover balances 0 to 2 only), and other match types are unobserved.
 
 **Remaining engineering blockers (none implemented):** a persistent-state confirmation reader (shop closed or set replaced) and a balance reader, neither built; a PM decision on registering an indicator; negative-case evidence that needs the owner to attempt a refused selection, not requested.
+
+### 10.1 Third recording, `clip_1,796,241,800,162.mp4` (2026-12-02): what is new
+
+Offline, non-actuating: frames of the five shop openings were read at 10 Hz by eye (full resolution, one labeler); no reader, indicator or model was changed, and the footage stays private (the `recording_truth.json` labels and their tests are unchanged). The recording is one full match (a defeat summary, One More Round, then a victory), played by hand.
+
+**Not present, so these dependencies stay open:**
+- **Refused or unsuccessful selection: none.** Five selections, five successes (highlight on the chosen slot, balance 1 to 0 with the ghosted digit about 0.2 s later, shop closed 0.5 to 0.6 s after the highlight starts). With the ten earlier labeled selections that is fifteen successes and still no negative case.
+- **Balance above two: none.** Every opening shows REMAINING 1 (the owner spent each point as it arrived); the badge before each opening also reads 1.
+
+**Present and new (a partial closure):**
+- **A complete match boundary was seen directly**, independent of the runtime's counter: defeat final summary with One More Round (8.0 to 11.0 s), Match Found (12.5 s), the map title (18.0 to 20.0 s), hero selection (about 24.0 to 43.0 s), then preparation with its countdown (00:14 at 44.0 s) and the Arcana store badge already showing 1. The production classifier reads the same stretch as `match_found`, `map_loading` and `hero_selection` with unclassified samples in the gaps. This fills the gap that M12 listed (the transition from a final summary through One More Round "is not recorded"), and shows the first point (M2) is available from the start of preparation. It is **one** boundary, from a defeat, observed by one labeler: it does not verify the runtime's match counter over a session, and M11 (bonuses reset) is still not observable.
+- **Five openings in one match at phases 1/5 to 5/5, each with three offers at price 1**, closing automatically at zero (M2, M3, M5, M8): consistent, no contradiction.
+
+**One unexplained observation, not a contradiction of a stated mechanic:** the offers at phase 2/5 and phase 3/5 were the identical ordered set (Final Prey, Chain Lightning, Swift Evasion) although a selection (Chain Lightning) was made between them. Every earlier consecutive pair in the labeled recordings differed after a selection. A coincidence cannot be excluded and no model assumes that a set changes, so nothing here needs a change; it is recorded so it is not assumed to be impossible.
+
+**Dependencies that can now be closed:** none of the three evidence dependencies (negative case, balances above two, an independently verified boundary over a session). The M12 recorded-transition gap is closed for one boundary.

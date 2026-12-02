@@ -208,6 +208,10 @@ Validation with synthetic fixtures only. **Already satisfied by the existing mod
 
 A new owner recording (a defeat followed by a full victory sequence) was played back offline through the exact S1b adopter source, decision only: 128 of 509 simulated start times end in a replay decision, all at least 1.001 s after the first final-summary sample, 0 violations of the S1b rule; no decision on any defeat screen; none with the Chrono setting on; the original S1 source on the same readings gives 72 decisions 0.501 s after the first summary sample. This is **offline evidence only, not live behavioral acceptance**; the S1b live tests in `docs/STARTUP_ADOPT_SUPERVISED_TEST.md` remain outstanding. Details: `docs/research/feature7_acceptance_readiness.md` section 10. The earlier live session with the experimental settings off is invalid for Feature #7 and is not reopened.
 
+### 0.18 Feature #6 supplementary recording review (2026-12-02)
+
+The third recording was inspected offline for missing Arcana evidence (`docs/research/arcana_transaction_safety.md` section 10.1). **No refused or unsuccessful selection and no balance above two** are in it (five of five selections succeeded; every balance was 1). It adds one independently observed match boundary (defeat summary through One More Round, Match Found, map title, hero selection, preparation with the first point), which fills the M12 recording gap for one boundary but does not verify the runtime's match counter over a session. No contradiction of M2, M3, M5 or M8; one unexplained repeat of an identical offer set across a selection. No evidence dependency is closed; the recording stays private.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
