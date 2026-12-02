@@ -212,6 +212,10 @@ A new owner recording (a defeat followed by a full victory sequence) was played 
 
 The third recording was inspected offline for missing Arcana evidence (`docs/research/arcana_transaction_safety.md` section 10.1). **No refused or unsuccessful selection and no balance above two** are in it (five of five selections succeeded; every balance was 1). It adds one independently observed match boundary (defeat summary through One More Round, Match Found, map title, hero selection, preparation with the first point), which fills the M12 recording gap for one boundary but does not verify the runtime's match counter over a session. No contradiction of M2, M3, M5 or M8; one unexplained repeat of an identical offer set across a selection. No evidence dependency is closed; the recording stays private.
 
+### 0.19 Feature #6 higher-balance evidence (2026-12-02)
+
+The fourth recording was verified against the original (`docs/research/arcana_transaction_safety.md` section 10.2; mechanics rows M2, M4, M6, M11 and M12 updated). **Closed:** balances 4 and 5 are displayed (3 unobserved); the unspent point balance resets at a match boundary (5 at the end of one match, 1 at the start of the next, with a new offer set); the One More Round route is recorded for a defeat and a victory. **Still open:** purchased-bonus reset (no purchase, no display), a refused selection, balance 3, and the runtime match counter against independent boundaries. A first reading that the shop closed at about 44 s was corrected to about 42.9 s. No model, reader or test changed; the footage stays private.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.

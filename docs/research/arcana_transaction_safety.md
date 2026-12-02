@@ -201,3 +201,32 @@ Offline, non-actuating: frames of the five shop openings were read at 10 Hz by e
 **One unexplained observation, not a contradiction of a stated mechanic:** the offers at phase 2/5 and phase 3/5 were the identical ordered set (Final Prey, Chain Lightning, Swift Evasion) although a selection (Chain Lightning) was made between them. Every earlier consecutive pair in the labeled recordings differed after a selection. A coincidence cannot be excluded and no model assumes that a set changes, so nothing here needs a change; it is recorded so it is not assumed to be impossible.
 
 **Dependencies that can now be closed:** none of the three evidence dependencies (negative case, balances above two, an independently verified boundary over a session). The M12 recorded-transition gap is closed for one boundary.
+
+### 10.2 Fourth recording, `clip_1,796,243,692,344.mp4` (2026-12-02): balances above two and the match boundary
+
+Offline, non-actuating: every shop opening and a series of HUD frames were read at full resolution by one labeler (the production classifier gave the screen segments); the footage is private (137.71 s, 1920x1080, SHA-256 `2c5ed52c...8d44`) and no reader, model or test was changed. The recording starts in phase 4/5 of one match and holds a victory and the start of the next match.
+
+| Seconds | Phase | REMAINING in the shop | HUD badge outside the shop | Selection |
+|---|---|---|---|---|
+| 4.8 to 6.5 | 4/5 | 4 | 4 (0.5, 3.0 and 6.6 s) | none |
+| 29.5 to 31.5 | 4/5 | 4 | not read | none |
+| 39.6 to 42.8 | 5/5 | 5 | 5 (45 to 64 s) | none; closed without a highlight at about 42.9 s |
+| 53.8 to 55.0 | 5/5 | 5 | 5 (53.6 and 56.0 s) | none |
+| 128.7 to about 131.5 | next match, 1/5 | 1 | 1 (127.0 s, and 132.5 to 137.0 s) | none |
+
+All five openings showed three offers at price 1. The first four showed the same three cards (Iron Body, First Blood, Indomitable); the next match's opening showed a different set (Chain Lightning, Swift Evasion, Ironclad). Correction to a first reading: the shop at phase 5/5 closed at about 42.9 s, not 44 s.
+
+**Verified facts:**
+- **Balances 4 and 5 are displayed**, in the shop and by the HUD badge, and agree with each other. Balance 3 was not seen (the recording begins at phase 4/5). The count equals the phase number while nothing is spent (4 at phase 4/5, 5 at phase 5/5), as the five-point rule predicts.
+- **Closing the shop without a selection leaves the balance and the pending offers unchanged** (5 before and after; the same set returns at the next opening).
+- **The unspent point balance resets at a match boundary:** 5 was displayed at 64 s (the HUD is absent from 68 s to the victory), and the first reading in the next match, at 127.0 s in phase 1/5, was 1, with a different offer set. Unspent points did not carry over, and the new match granted exactly one at its start.
+- **The full boundary was observed by eye** (victory banner 70.5 s, MVP 74.5 to 84 s, progression, results, final summary 91.5 to 93.5 s, Match Found 94.5 s, map title 101 to 102.5 s, hero selection 107.5 to 125.5 s, phase 1/5 HUD by 127.0 s), a second independently observed boundary after the defeat one in section 10.1.
+- **The digit shown in the first frame after an opening was the previous visit's last value** (a faint 4 under the 5 at 39.6 s), consistent with the earlier "stale zero" after a zero-balance close. A future balance reader would need to ignore the first moments after an opening; none is built.
+
+**Not established, so these stay open:**
+- **Purchased-bonus reset (M11) is not observed:** no card was selected in either match and the game shows no acquired-Arcana display (M14), so there was nothing to reset. The point-balance reset above is a different thing and does not support it.
+- **Refused or unsuccessful selection:** none; no selection was attempted.
+- **Balance 3,** and any balance above 5 (not expected under M2).
+- **The runtime match counter** is still not checked against independent boundaries over a session (two single boundaries now observed).
+
+**Gaps that can now be closed:** balances above two (4 and 5, with 3 unobserved); the unspent-point reset at a boundary; the recorded One More Round route (defeat and victory). Everything else above remains.
