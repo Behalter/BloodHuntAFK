@@ -1,5 +1,11 @@
 # Supervised Windows test: guarded startup adoption (Feature #7, first transition; S1b)
 
+> **Scope and status (2026-12-02).** This checklist describes the **S1b artifact** (source `b6f5954`, installed by the owner and integrity-checked: manifest, 7 of 7 SHA-256 checks, frozen `wave-check` exit 0; PM-confirmed). **None of the tests below has been run on S1b.** The only live run so far was the owner's S1 session (`wave_session_20261201_085519_078`): positive path fine (one startup replay and acknowledgement, Thor confirmation and arming, one fully managed match, 18 of 18 Rune actions acknowledged), which found the defect Test 2 targets. The sentence below that "nothing here has been run on the gaming PC yet" was true when written and is superseded by this note.
+>
+> **S1b versus the development branch (S1c).** Everything below about the Chrono setting being ON is S1b behavior (it holds for you). On the branch head (S1c, no candidate artifact exists) a summary with the Chrono setting on and **no reward card seen** replays once, logged as `chrono_window_unobserved`; a card seen still holds. There is no S1c checklist. Both behaviors are pinned offline in `tests/test_startup_runtime_chrono_matrix.py`.
+>
+> **The "acts while a Chrono reward is on screen" stop condition.** With `WAVE_CHRONO` off the design is to replay regardless of a visible reward (the setting declares that nothing is collected); with it on, S1b holds. So on S1b the condition can only mean a defect. Do not treat a replay with the setting OFF while a reward card is visible as a failure of this checklist.
+
 **Experimental, default OFF.** This is a checklist for the owner. It is NOT part of the frozen RC3 build and nothing here has been run on the gaming PC yet; every claim below is what the offline tests say should happen. It ships inside the S1 candidate as `S1_SUPERVISED_TEST.md` and inside S1b as `S1b_SUPERVISED_TEST.md`. **S1b replaces S1 for this test:** S1 clicked on the first final-summary sample after progression and results (first summary sample 3.532 s, click 3.990 s in the 2026-12-01 session); S1b needs three consecutive final-summary samples over at least one second.
 
 ## What it does

@@ -16,10 +16,12 @@ module only says whether, and records that the one bounded click happened. All g
   * the runtime's own victory rule has fired: two consecutive frames with the victory header (kept separate from
     the guard above). A summary without it (a defeat or a draw has none) never adopts;
   * the One More Round button is active (the runtime's template check, evaluated only on such frames);
-  * no Chrono reward can be bypassed. This module runs while the bot is UNARMED, when the runtime's reward-latch feed
-    is not running, so no screen coverage counts (`latch_feed_active=False`): with the Chrono setting on it never
-    clicks unless the event is known to be inactive, and unknown is not inactive. With the setting off it is not
-    collecting and may click;
+  * no Chrono reward can be bypassed that was SEEN. This module runs while the bot is UNARMED, when the runtime's
+    reward-latch feed is not running, so no screen coverage counts (`latch_feed_active=False`). With the Chrono setting
+    ON: a claimable card seen on the card screens, a latched reward, an active flow or partial coverage hold for the
+    operator; an UNOBSERVED window with no card seen replays once (S1c: logged `chrono_window_unobserved`, which says only
+    that the window was not seen). The S1b candidate held in that case; its rule is `proceed_if_unobserved=False`, set
+    below to True for S1c. With the setting OFF it is not collecting and may click;
   * one click per session (`clicked_at`); after it the runtime's own rules for an unacknowledged replay apply;
   * focus, pause, stop, timeout and conflict protections are the runtime's, plus the machine's: a stop, a pause or a
     focus loss ends the offer; the runtime still aborts on its own limits.

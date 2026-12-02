@@ -92,7 +92,7 @@ A terminal stop is sticky: later good inputs change nothing.
 
 - Before the summary, with Chrono on, an **adopted** match feeds the latch first and **blocks SPACE and replay** until the reward latches or the summary arrives (the recordings show the flow still ends without SPACE).
 - Summary with the reward **latched**: the normal Chrono claim flow; replay blocked.
-- Summary with Chrono on, no latch and coverage **partial or unobserved**: **`hold_for_operator`** (`chrono_window_partial` or `chrono_window_unobserved`).
+- Summary with Chrono on, no latch and coverage **partial or unobserved**: **`hold_for_operator`** (`chrono_window_partial` or `chrono_window_unobserved`). *(Superseded for S1c on the branch: an UNOBSERVED window with no card seen now proceeds; a partial window and a seen card still hold. The machine default is unchanged. See section 15.7.)*
 - Summary with Chrono on, no latch and coverage **full**: the normal closeout, then a guarded replay.
 - Chrono off: a guarded replay needs a verified victory **and** an active One More Round button; SPACE needs a verified victory.
 
@@ -254,7 +254,7 @@ Design changes:
 | The final summary is stable **as its own state** (S1b) | at least three fresh, consecutive `final_summary` samples spanning at least 1.0 s; results, progression, MVP, unknown, conflict, a gap over 2.5 s, a pause or a focus loss restart the count. The classifier's family-wide stability is NOT used: it let progression and results samples satisfy the guard (S1 clicked on the first summary sample) |
 | A verified victory                 | the runtime's own rule, two consecutive frames with the victory header; a defeat or a draw has none |
 | The button is active               | the runtime's template check, evaluated only on a stable verified summary |
-| No Chrono reward could be bypassed | the Chrono setting off (nothing is collected); with it on the bot **never** adopts from a summary, because while unarmed it does not run the latch feed, so no coverage counts |
+| No Chrono reward could be bypassed | the Chrono setting off (nothing is collected); with it on the bot **never** adopts from a summary, because while unarmed it does not run the latch feed, so no coverage counts *(S1b behavior; superseded for S1c, section 15.7)* |
 | One bounded click                  | one per session (`clicked_at`); afterwards the runtime's own rules for an unacknowledged replay apply |
 | Safe input                         | the click goes through the runtime's `click_local` and `safe_input` (focus, geometry, mouse button, 0.75 s tick age); a refusal aborts like the runtime's own replay preflight |
 | Pause, focus, stop, timeouts       | the runtime's own; a pause also clears the adopter's victory streak and settling window (contained) |
@@ -276,3 +276,5 @@ After the click the runtime sets the same state as after its own replay (`waitin
 **15.5 Interaction with other input.** The input arbiter (`scripts/input_arbiter.py`, section 3 of `arcana_store_audit.md`) is designed but not yet wired. The first transition cannot conflict with a pending Rune action, the closeout or a Chrono flow: it only acts while the bot is unarmed and not waiting for a next match, when none of them exists. Wiring the arbiter becomes necessary with the second input-capable controller.
 
 **15.6 Open decisions for the PM.** (1) The defeat/draw judgement above. (2) Whether `inactive` should also be derivable (an optional setting `auto`/`inactive`, or evidence from lobby frames outside an event period); a calendar can only be a hint. (3) A supervised Windows test of this transition (`docs/STARTUP_ADOPT_SUPERVISED_TEST.md`): the CI artifacts of the branch are development builds only; none has been delivered.
+
+**15.7 Status note (2026-12-02): S1c supersedes the Chrono-on hold; history above kept.** S1b (`b6f5954`, installed) holds for the operator on a summary when the Chrono setting is on and no reward could have been watched. S1c (branch only, no artifact) sets the machine's `proceed_if_unobserved` flag in the adopter: an unobserved window with no card seen replays once (logged `chrono_window_unobserved`), while a seen card, a latched reward, an active flow and partial coverage still hold. The machine default (`False`) is unchanged. Nothing in this document's other statements about live behavior has been run on the gaming PC for S1b. Both behaviors are pinned at runtime level in `tests/test_startup_runtime_chrono_matrix.py`.

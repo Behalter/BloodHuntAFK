@@ -154,3 +154,7 @@ BUG-004 stays open. Two pure, unwired outcome models now represent the manual ev
 ## 16. Update after the BUG-002 assessment (2026-12-02)
 
 BUG-002 stays open. Both original RC2 failures are explained offline as a boss-phase recognition blind spot, not as a stun-recovery defect; stun recovery has never been exercised on a real stun with recognition working, and RC3's live boss-phase observation had no stun (`docs/research/bug002_final_engineering_assessment.md`). No candidate, input, recovery or protective-stop change was made.
+
+## 17. Update after the Feature #7 readiness review (2026-12-02)
+
+No Feature #7 candidate is accepted. S1b: installed and integrity-checked (PM-confirmed); none of its behavior tests has been run; the requirement-level matrix is in `docs/research/feature7_acceptance_readiness.md`. S1c: branch only; its live-input scope deviation still awaits a PM disposition. Everything outstanding for S1b is independent of Chrono Rush except the live reward-card case.
