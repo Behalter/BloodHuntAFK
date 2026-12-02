@@ -13,6 +13,10 @@ from pathlib import Path
 from scripts import collect_diagnostics as cd
 
 
+# a marker that cannot occur in the archive's own text (the README says "private"), so the check means something
+LINK_TARGET = "LINK-TARGET-CONTENT-9c41"
+
+
 def make(root, files):
     for rel, data in files.items():
         path = Path(root) / rel
@@ -41,6 +45,10 @@ class Base(unittest.TestCase):
 
     def names(self, result):
         return sorted(zipfile.ZipFile(result["zip"]).namelist())
+
+    def archive_bytes(self, result):
+        archive = zipfile.ZipFile(result["zip"])
+        return b"".join(archive.read(n) for n in archive.namelist())
 
 
 class WhatIsCollected(Base):
@@ -81,24 +89,25 @@ class WhatIsCollected(Base):
     @unittest.skipUnless(hasattr(os, "symlink"), "no symlink support")
     def test_links_are_never_followed(self):
         outside = self.root / "outside.csv"
-        outside.write_text("private")
+        outside.write_text(LINK_TARGET)
         try:
             os.symlink(outside, self.session / "link.csv")
         except OSError:
             self.skipTest("symlinks need privileges here")
         result = self.collect()
         self.assertNotIn("session/link.csv", self.names(result))
-        self.assertNotIn(b"private", b"".join(zipfile.ZipFile(result["zip"]).read(n) for n in self.names(result)))
+        self.assertNotIn(LINK_TARGET.encode(), self.archive_bytes(result))
 
 
     def test_a_link_is_excluded_even_where_the_platform_cannot_create_one_here(self):
-        make(self.session, {"fakelink.csv": "private"})
+        make(self.session, {"fakelink.csv": LINK_TARGET})
         original = cd.os.path.islink
         cd.os.path.islink = lambda p: str(p).endswith("fakelink.csv")
         self.addCleanup(setattr, cd.os.path, "islink", original)
         result = self.collect()
         self.assertNotIn("session/fakelink.csv", self.names(result))
         self.assertIn("link", [e["reason"] for e in result["manifest"]["excluded"]])
+        self.assertNotIn(LINK_TARGET.encode(), self.archive_bytes(result))
 
 
 class MissingFiles(Base):
