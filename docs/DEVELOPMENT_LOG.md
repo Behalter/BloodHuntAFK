@@ -236,3 +236,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-02 -- BUG-004 reference asset recovery
 - The postcondition design and my own screenshot guide both said the rewards screenshot probably existed privately because the profile names it. Reading the recorder showed it saves a screenshot only for steps that click, and the rewards step is a key press, so that file could never have been written; the other names are real but were never committed (gitignored from the first commit) or shipped. The owner's two empty searches were the correct result, and the "look first" step and the `routine check` request in the guide were both pointless and are removed.
+
+## 2026-12-02 -- BUG-004 manual smelting evidence assessment
+- The first reading of the screenshots treated the ACQUIRED overlay as the smelt proof; checking it against the project's own post-match "acquired" marker showed the title is generic and the classifier does not react to it at all, so the proof is the combination (item, quantity, balance change, selection count). The popup question my own guide listed as an open variant (A, B or C) turned out to depend on what the selection contains, which the original author had already written down.

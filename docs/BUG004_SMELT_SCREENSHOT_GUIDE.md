@@ -4,6 +4,8 @@ For the owner, on the gaming PC. **Revised 2026-12-02** after the existing refer
 
 **Take every screenshot by hand. Do not run the bot and do not use `routine run` or `routine check`.** Nothing here sends input. Send the files privately; they are never committed, and a full-screen shot can show your account name or ID.
 
+> **Update 2026-12-02 (later).** The owner supplied a manual smelt (forge with items selected, the ACQUIRED overlay, the forge after, the Gear Filter) and confirmed that SMELT produced no popup. R4, R2, R3 and the no-popup variant of R1 are therefore **done; do not repeat them**. Assessment: `docs/research/bug004_manual_smelt_evidence.md`. What is still genuinely missing is in the section "Still missing" at the end of this guide.
+
 ## How to take them
 
 1. Open the window's Setup tools and choose Snap screenshots (or run `BloodHuntAFK.py snap`). Press **F8** to save one screenshot and **F10** to quit. Files go to `profiles\16x9\shots\` as `shot_<time>.png`. Snap only saves; it sends no input. Keep the game borderless at 1920x1080 and the mouse off any button when you press F8.
@@ -32,3 +34,15 @@ The order above is the order to take them in: R4, then R1, R2, R3 (one smelt), t
 ## What to send
 
 The renamed PNG files, the time of each, and for R1 which variant it was (and the popup text if B). Do not crop, edit or post them anywhere public. The console text of the run where the gear stayed is welcome if you still have it, but not required.
+
+## Still missing (reduced again, 2026-12-02)
+
+All optional and for later; none blocks the current assessment. Each is one manual observation with snap (F8), taken only if you are willing.
+
+| File name              | What to capture                                                                                                                                                         | Why it matters                                                                                              |
+|------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------|
+| M1_popup_legendary     | The popup that appears after SMELT **if the selection includes Legendary gear** (the "currently contains Legendary quality gear" popup), before clicking CONFIRM        | Only the original author's description exists; shows what the routine's step 9 is meant to meet              |
+| M2_acquired_persists   | A smelt where, after the ACQUIRED overlay appears, you take one screenshot at about 1 s, 3 s and 7 s **without pressing anything**                                      | Whether the overlay stays until SPACE, which the routine's timing (3 s, then a click, 4 s, then SPACE) depends on |
+| M3_filtered_selection  | The forge after you set the same rating the bot uses in the Gear Filter and press SELECT ALL, with the selected count visible, before SMELT                             | The state the routine actually produces (this manual smelt used no known rating filter)                      |
+
+Do not capture the account identifier on purpose; it appears at the bottom left of full-screen shots, so send them privately.

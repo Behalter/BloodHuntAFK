@@ -20,7 +20,7 @@ Evidence labels used below: **source** (read the code), **dev-test** (executed o
 | Storage-full warning absent after START             | Yes (`routine_storage_full` template, checked on launch)| Enough space was freed (necessary for success)                  |
 | Next-match screen seen (match found/loading/hero)   | Yes (post-match detector screen labels)                | The absence of the warning is positive, not a missed frame      |
 | Smelt rewards ("Acquired") screen seen after confirm| **No: needs a new small crop** (CORRECTED 2026-12-02: no step-10 screenshot exists, see `bug004_reference_asset_recovery.md`) | A smelt actually executed                          |
-| Forge open / filter applied / confirm popup / list cleared | **No: new crops**                                 | Where in the sequence a failure happened (diagnostic)           |
+| Forge open / filter applied / confirm popup (conditional, see section 9) / list cleared | **No: new crops**                                 | Where in the sequence a failure happened (diagnostic)           |
 
 The two signals that already exist prove only the end state. The rewards screen is the one new signal that separates the competing explanations (section 4), so it is the highest-value addition.
 
@@ -66,10 +66,26 @@ These are hypotheses until real screens are scored. The model only says what to 
 - The third-session console log lines for the 13 steps (clicked coordinates, any warnings).
 - Fresh `snap` screenshots, on the gaming PC at 1920x1080, of: the forge after SELECT ALL; the smelt confirmation popup (with and without the "contains Legendary gear" variant); the rewards screen; the forge after a successful smelt; the filter with a rating that matches nothing.
 - ~~The result of `routine check` on the gaming PC~~ (withdrawn 2026-12-02: the routine's step screenshots are not shipped, so it draws on blank images). The reduced list is `docs/BUG004_SMELT_SCREENSHOT_GUIDE.md`.
-- Whether the smelt confirmation popup always appears. The profile's step 9 click lands on empty background when it does not, so its postcondition must tolerate both variants.
+- ~~Whether the smelt confirmation popup always appears. The profile's step 9 click lands on empty background when it does not, so its postcondition must tolerate both variants.~~ **Answered 2026-12-02: it does not always appear** (owner-confirmed no-popup manual smelt, section 9). The "empty background" premise is also not supported: without a popup the ACQUIRED overlay is on screen.
 
 ## 7. Risks and non-goals
 
 - A false "failed" stops a run that was fine. That is the conservative direction and matches today's stop behavior.
 - A false "success" would be worse, so success requires the rewards screen and the next-match evidence both.
 - No retry, no re-run of the routine, and no change to the click sequence is proposed here.
+
+## 9. Manual smelt observation (2026-12-02): observed outcomes versus assumptions
+
+Source: four owner screenshots of one successful manual smelt and the owner's statement that SMELT produced **no confirmation popup**. Full assessment: `docs/research/bug004_manual_smelt_evidence.md`. Private screenshots are not committed.
+
+| Item                                                                        | Status                                                                                                                                                  |
+|-----------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| A confirmation popup appears after SMELT                                    | **Corrected.** It is not unconditional: no popup in this manual smelt (owner-confirmed). The original author tied it to Legendary gear in the selection. |
+| An ACQUIRED rewards overlay follows the smelt                               | **Observed**, one item (URU SHARD) with its quantity, SPACE CONTINUE, the forge blurred behind.                                                         |
+| The overlay proves a smelt                                                  | **Not by itself.** It is generic. Smelt-specific evidence is the combination: URU SHARD quantity equal to the projected proceeds, the balance change, the selection count.   |
+| Currency and item counts                                                    | **Reconcile exactly**: 168,169,280 + 325,920 = 168,495,200; 871 - 765 = 106.                                                                            |
+| Production recognition                                                      | Labels all four frames `unknown`; no marker above 0.277 (threshold 0.85). Nothing recognizes smelt screens, and the overlay is not mistaken for a post-match screen (one frame each). |
+| The CONFIRM spot in the no-popup case                                       | **Unknown**: the click would land while the ACQUIRED overlay is up.                                                                                      |
+| Why the RC2 run left the gear in place                                      | **Not explained.**                                                                                                                                      |
+
+Consequence for the verdict model: a postcondition must not assume a confirmation step, and must not treat the word ACQUIRED alone as proof. The model stays unwired and unchanged.

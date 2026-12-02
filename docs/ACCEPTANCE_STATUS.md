@@ -142,3 +142,7 @@ BUG-001 to BUG-006 stay open. BUG-003: final disposition in `docs/research/bug00
 ## 13. Update after the BUG-004 asset recovery (2026-12-02)
 
 BUG-004 stays open. No smelt reference screenshot exists or is recoverable (`docs/research/bug004_reference_asset_recovery.md`); the owner checklist is reduced to the screens that can show whether a smelt happened (`docs/BUG004_SMELT_SCREENSHOT_GUIDE.md`). Nothing was changed in the runtime or the smelting routine.
+
+## 14. Update after the manual smelt assessment (2026-12-02)
+
+BUG-004 stays open. One owner-confirmed manual smelt completed without a confirmation popup and reconciles exactly in currency and item count (`docs/research/bug004_manual_smelt_evidence.md`); the historical RC2 failure is not explained. Nothing was changed in the runtime, the smelting routine or any candidate.
