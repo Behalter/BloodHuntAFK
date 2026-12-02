@@ -186,7 +186,7 @@ class PointsContracts(unittest.TestCase):
     def test_possible_spend_above_the_points_is_only_an_anomaly(self):
         b = book()
         confirmed(b)
-        t = click(b, slot=1)
+        t = click(b, slot=1, before=4)                 # the balance after the first spend, so the sequence is consistent
         b.timeout(t["id"])
         report = cc.check_all(b, points_earned=1)
         self.assertIn("PT_POSSIBLY_OVER_COMMITTED", codes(report, cc.ANOMALY))
@@ -269,6 +269,122 @@ class RankingContracts(unittest.TestCase):
     def test_an_unknown_record_id_is_an_error_not_a_pass(self):
         with self.assertRaises(tx.TransactionError):
             cc.check_all(book(), choices=[(self.choice(), "t99", 5)])
+
+
+class PartialAndContradictoryRecords(unittest.TestCase):
+    """Incomplete or contradictory records must not look like independently confirmed facts (PM decisions 2026-12-02:
+    corroboration is not confirmation, partial records keep their uncertainty, a declared boundary is not verified)."""
+
+    def sequence(self, first_before, second_before, resolve_first=None, new_visit=False):
+        b = book()
+        t1 = b.begin(0, CARD, 1, first_before, "A")
+        if resolve_first == "purchased":
+            b.operator_resolve(t1["id"], "purchased", "seen in the owned list")
+        elif resolve_first == "not_purchased":
+            b.operator_resolve(t1["id"], "not_purchased", "balance unchanged")
+        else:
+            b.timeout(t1["id"])
+            b.operator_review(t1["id"])                  # the book blocks the next click until an unresolved one is reviewed
+        if new_visit:
+            b.new_visit()
+        t2 = b.begin(1, CARD, 1, second_before, "B")
+        return cc.check_all(b, points_earned=5), b
+
+    def test_a_balance_that_rose_within_one_visit_is_reported(self):
+        report, _ = self.sequence(2, 5, "purchased")
+        self.assertIn("BK_CURRENCY_SEQUENCE", codes(report, cc.CONTRADICTION))
+
+    def test_a_balance_that_fell_by_more_than_the_price_after_a_confirmed_click_is_reported(self):
+        report, _ = self.sequence(4, 1, "purchased")
+        self.assertIn("BK_CURRENCY_SEQUENCE", codes(report, cc.CONTRADICTION))
+        report, _ = self.sequence(4, 3, "purchased")
+        self.assertNotIn("BK_CURRENCY_SEQUENCE", codes(report))
+
+    def test_an_unresolved_click_allows_either_balance_but_not_a_third(self):
+        for reading, expected in ((5, False), (4, False), (3, True)):
+            with self.subTest(reading):
+                report, _ = self.sequence(5, reading)
+                self.assertEqual("BK_CURRENCY_SEQUENCE" in codes(report), expected)
+
+    def test_a_rejected_click_allows_only_the_unchanged_balance(self):
+        self.assertNotIn("BK_CURRENCY_SEQUENCE", codes(self.sequence(5, 5, "not_purchased")[0]))
+        self.assertIn("BK_CURRENCY_SEQUENCE", codes(self.sequence(5, 4, "not_purchased")[0]))
+
+    def test_a_new_visit_may_open_with_a_higher_balance(self):
+        report, _ = self.sequence(1, 3, "purchased", new_visit=True)       # points earned between two openings
+        self.assertNotIn("BK_CURRENCY_SEQUENCE", codes(report))
+
+    def test_a_complete_history_cannot_hide_an_unresolved_click(self):
+        b = book()
+        t = click(b)
+        b.timeout(t["id"])
+        ledger = b.rebuild_ledger(history_complete=True)
+        self.assertEqual(ledger.exact(CARD), 0)                           # the ledger alone would state an exact zero
+        self.assertIn("LG_EXACT_NOT_SUPPORTED", codes(cc.check_all(b, ledger), cc.CONTRADICTION))
+
+    def test_a_complete_history_cannot_hide_a_confirmed_record_of_an_unknown_match(self):
+        b = tx.TransactionBook(**WIDE)
+        t = b.begin(0, CARD, 1, 5, "A")
+        b.operator_resolve(t["id"], "purchased", "seen in the owned list")
+        b.new_match("m1", "declared after the click")
+        ledger = b.rebuild_ledger(history_complete=True)
+        self.assertEqual(ledger.exact(CARD), 0)
+        self.assertIn("LG_EXACT_NOT_SUPPORTED", codes(cc.check_all(b, ledger), cc.CONTRADICTION))
+
+    def test_a_complete_history_with_only_confirmed_records_is_not_contradicted(self):
+        b = book()
+        confirmed(b)
+        ledger = b.rebuild_ledger(history_complete=True)
+        self.assertEqual(ledger.exact(CARD), 1)
+        report = cc.check_all(b, ledger)
+        self.assertNotIn("LG_EXACT_NOT_SUPPORTED", codes(report))
+        self.assertIn("LG_HISTORY_DECLARED_COMPLETE", codes(report, cc.UNKNOWN))      # still a declaration
+
+    def test_points_declared_for_an_unknown_match_keep_that_uncertainty(self):
+        b = tx.TransactionBook(**WIDE)
+        t = b.begin(0, CARD, 1, 5, "A")
+        b.operator_resolve(t["id"], "purchased", "seen in the owned list")
+        self.assertEqual(b.points_summary(5)["status"], "evaluated")      # the summary alone says evaluated
+        self.assertIn("PT_SCOPE_UNKNOWN", codes(cc.check_all(b, points_earned=5), cc.UNKNOWN))
+        self.assertNotIn("PT_SCOPE_UNKNOWN", codes(cc.check_all(book(), points_earned=5)))
+
+    def test_one_record_cannot_carry_both_operator_statements_unreported(self):
+        b = book()
+        t = confirmed(b)
+        t["evidence"].append({"kind": "operator_not_purchased", "detail": "forced contradicting statement"})
+        self.assertIn("BK_CONTRADICTORY_STATEMENTS", codes(cc.check_all(b), cc.CONTRADICTION))
+
+    def test_an_operator_confirmation_against_the_balance_is_reported_not_resolved(self):
+        for reading, kind in ((5, "currency_unchanged"), (2, "currency_changed_unexpectedly")):
+            with self.subTest(kind):
+                b = book()
+                t = click(b)
+                b.observe_currency(t["id"], reading)
+                b.operator_resolve(t["id"], "purchased", "seen in the owned list")
+                report = cc.check_all(b, b.rebuild_ledger(), points_earned=5)
+                self.assertIn("BK_CONFIRMED_AGAINST_CURRENCY", codes(report, cc.CONTRADICTION))
+                self.assertFalse(report.consistent)
+                self.assertEqual(report.provenance["confirmations_contradicted_by_currency"], 1)
+                self.assertEqual(b.get(t["id"])["state"], tx.CONFIRMED)    # reported, never repaired or downgraded
+
+    def test_a_confirmation_that_agrees_with_the_balance_is_not_flagged(self):
+        b = book()
+        t = click(b)
+        b.observe_currency(t["id"], 4)                                    # fell by exactly the price: corroborating
+        b.operator_resolve(t["id"], "purchased", "seen in the owned list")
+        report = cc.check_all(b, b.rebuild_ledger(), points_earned=5)
+        self.assertNotIn("BK_CONFIRMED_AGAINST_CURRENCY", codes(report))
+        self.assertEqual(report.provenance["confirmations_contradicted_by_currency"], 0)
+
+    def test_corroboration_alone_is_neither_confirmed_nor_observed_nor_owned(self):
+        b = book()
+        t = click(b)
+        b.observe_currency(t["id"], 4)
+        self.assertEqual(b.get(t["id"])["state"], tx.CORROBORATED)
+        p = cc.provenance(b, 5)
+        self.assertEqual((p["confirmations_operator_declared"], p["confirmations_indicator_observed"]), (0, 0))
+        self.assertEqual(b.rebuild_ledger().snapshot(), {})
+        self.assertEqual(b.owned_summary()["confirmed"], {})
 
 
 class NoSideEffects(unittest.TestCase):

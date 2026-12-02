@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from scripts import arcana_transactions as tx
 
 CONTRADICTION, ANOMALY, UNKNOWN = "contradiction", "anomaly", "unknown"
+_CURRENCY_AGAINST = {"currency_unchanged", "currency_changed_unexpectedly"}
 
 
 @dataclass(frozen=True)
@@ -62,7 +63,10 @@ def provenance(book, points_earned=None):
             indicator += 1
         elif kinds:
             operator += 1
+    contradicted = sum(1 for r in book.records if r["state"] == tx.CONFIRMED
+                       and {e["kind"] for e in r["evidence"]} & _CURRENCY_AGAINST)
     return {
+        "confirmations_contradicted_by_currency": contradicted,
         "confirmations_operator_declared": operator,
         "confirmations_indicator_observed": indicator,
         "decisive_indicators_registered": list(book.decisive_indicators),
@@ -89,6 +93,13 @@ def check_book(book, catalog=None):
             out.append(Finding("BK_STATE_UNKNOWN", CONTRADICTION, rid, f"state {r['state']!r} is not one of {tx.STATES}"))
         if r["state"] == tx.CONFIRMED and not _proof(r):
             out.append(Finding("BK_CONFIRMED_WITHOUT_PROOF", CONTRADICTION, rid, "confirmed with no operator or indicator evidence"))
+        kinds = {e["kind"] for e in r["evidence"]}
+        if {"operator_purchased", "operator_not_purchased"} <= kinds:
+            out.append(Finding("BK_CONTRADICTORY_STATEMENTS", CONTRADICTION, rid, "the operator both confirmed and denied this purchase"))
+        if r["state"] == tx.CONFIRMED and kinds & _CURRENCY_AGAINST:
+            out.append(Finding("BK_CONFIRMED_AGAINST_CURRENCY", CONTRADICTION, rid,
+                               "confirmed, yet a balance reading disagrees (" + ", ".join(sorted(kinds & _CURRENCY_AGAINST))
+                               + "); a reading may be late, so neither record is called wrong"))
         if r["state"] == tx.REJECTED and not any(e["kind"] == "operator_not_purchased" for e in r["evidence"]):
             out.append(Finding("BK_REJECTED_WITHOUT_STATEMENT", CONTRADICTION, rid, "only an operator statement may reject"))
         for e in r["evidence"]:
@@ -108,6 +119,7 @@ def check_book(book, catalog=None):
         if r["price"] is not None and r["currency_before"] is not None and r["currency_before"] < r["price"]:
             out.append(Finding("BK_CLICK_UNAFFORDABLE", CONTRADICTION, rid,
                                f"currency read {r['currency_before']} is below the price {r['price']}"))
+    out += _currency_sequence(book)
     if book.records and book.next_id <= highest:
         out.append(Finding("BK_NEXT_ID_LOW", CONTRADICTION, "next_id", f"next id {book.next_id} would reuse t{highest}"))
     if book.matches and book.match != book.matches[-1]["id"]:
@@ -127,8 +139,34 @@ def check_book(book, catalog=None):
     return out
 
 
+def _currency_sequence(book):
+    """Within one visit the balance can only fall. For consecutive clicks of the same match and visit, the later reading
+    must lie in the range the earlier click allows: exactly (reading - price) after a confirmed click, the reading itself
+    after a rejected one, anything from (reading - price) to the reading while its outcome is unknown. A reading outside
+    that range is two records of the same balance disagreeing; the check does not say which one is wrong."""
+    out = []
+    last = {}
+    for r in book.records:
+        key = (r["match"], r["visit"])
+        prev = last.get(key)
+        if prev is not None and None not in (prev["currency_before"], prev["price"], r["currency_before"]):
+            high = prev["currency_before"]
+            low = high - prev["price"]
+            if prev["state"] == tx.CONFIRMED:
+                high = low
+            elif prev["state"] == tx.REJECTED:
+                low = high
+            if not low <= r["currency_before"] <= high:
+                out.append(Finding("BK_CURRENCY_SEQUENCE", CONTRADICTION, r["id"],
+                                   f"read {r['currency_before']} after {prev['id']} ({prev['state']}), which allows {low} to {high}"))
+        last[key] = r
+    return out
+
+
 def check_points(book, points_earned=None):
     out = []
+    if book.match is None and points_earned is not None:
+        out.append(Finding("PT_SCOPE_UNKNOWN", UNKNOWN, "match", "points were declared for an unknown match: the remaining range has no match to belong to"))
     if any(r["state"] not in tx.STATES for r in book.records):
         # points are not evaluated over a record the book cannot classify (BK_STATE_UNKNOWN already reports it)
         return [Finding("PT_NOT_EVALUABLE", UNKNOWN, "points_earned", "a record has an unrecognized state; no point count is given")]
@@ -157,6 +195,12 @@ def check_ledger(book, ledger):
     if len(ledger.evidence) != ledger.total():
         out.append(Finding("LG_EVIDENCE_COUNT", CONTRADICTION, "evidence", f"{len(ledger.evidence)} evidence entries, total {ledger.total()}"))
     if ledger.history_complete:
+        owned = book.owned_summary()
+        unsure = owned["upper_total"] - owned["confirmed_total"]
+        if unsure or owned["confirmed_unknown_match_excluded"]:
+            out.append(Finding("LG_EXACT_NOT_SUPPORTED", CONTRADICTION, "history_complete",
+                               f"declared complete, but the book holds {unsure} clicks that may have bought a card and "
+                               f"{owned['confirmed_unknown_match_excluded']} confirmed records of an unknown match left out: an exact count is not supported"))
         out.append(Finding("LG_HISTORY_DECLARED_COMPLETE", UNKNOWN, "history_complete",
                            "declared by the caller, not observed: exact counts rest on that declaration"))
     return out
