@@ -59,3 +59,25 @@ Press the pause key while sitting on the summary, wait, resume: the bot must set
 ## Stop immediately if
 
 the bot clicks anywhere other than One More Round, clicks twice, presses a key, or acts while a Chrono reward is on screen. Report it before any further test.
+
+## Consolidated checklist for an explicitly authorized test environment (2026-12-02)
+
+One page for the owner, built from the requirement matrix in `docs/research/feature7_acceptance_readiness.md` (B-01 to B-18). It adds no behavior and does not replace the tests above; the S1b package in the owner's install carries its own frozen copy of this document. S1b is the comparison baseline and S1c is out of scope.
+
+**Already satisfied (nothing to repeat):** B-01 to B-05 (identity, integrity, side-by-side install, frozen `wave-check` exit 0, shipped settings all default off). Re-checked 2026-12-02 from the preserved archive: it matches the recorded digest, all installed files are identical to it, the installed `settings.py` equals the shipped one, and a scratch copy of the frozen console printed five PASS lines.
+
+**Authorization.** "Authorized test environment" means the owner's own confirmation: set `WAVE_AUTHORIZED_TEST = True` in the S1b `settings.py` (never in RC3), together with `WAVE_AWARE = True`, `WAVE_CHRONO = False` and `WAVE_STARTUP_ADOPT = True` (`WAVE_STARTUP_SHADOW = True` is optional and logs only). Game at 1920x1080. Keep RC3 and S1 untouched.
+
+| Order | Test | Requirements | Pass means | Needs the Chrono event? |
+|---|---|---|---|---|
+| 0 | Optional: elevated `wave-check` on the S1b folder, saved outside the install (same two lines as RC3, `docs/V1_3_RELEASE_REVIEW.md` section 9, with the S1b path) | B-04 PASS lines | exit 0, five PASS lines | No |
+| 1 | **Test 2**: start the bot on progression or results, before the summary appears | B-07, B-06, B-11 | no click while progression or results show; the click comes only after three consecutive final-summary samples at least 1.0 s after the first (S1 clicked 0.46 s after it) | No |
+| 2 | **Test 1**: start the bot on a final summary that has been showing | B-06, B-08, B-09, B-10 | one click, on One More Round, at least 1.0 s after the first summary sample; `adopted replays = 1`; no victory or match counted for it; hand-off to hero confirmation, preparation and arming | No |
+| 3 | No-click set: results, MVP, lobby, loading, hero selection, preparation, and the summary with a mouse button held | B-11, B-13, B-15, B-16 | no click; held button gives `ABORTED: startup replay preflight failed.`; with no arming the bot stops after 120 s as before; never a key press | No |
+| 4 | Pause and focus on the summary: pause, resume; click another window first | B-14 | about one second of settling after resume or refocus before any click; no click while unfocused | No |
+| 5 | Chrono-ON hold: `WAVE_CHRONO = True` on the summary (the setting only) | B-17 | `mode=hold_for_operator`, no click | No (setting only) |
+| 6 | Opportunistic: a defeat or draw summary, only if one occurs; note what it looks like | B-12 | no click | No |
+
+**Send back (private):** `actions.csv` and `samples.csv` per test, and one line on whether the click landed on the right button. **Stop immediately** if it clicks anywhere else, clicks twice, presses a key, or clicks less than 1.0 s after the first summary sample.
+
+**Outside this checklist:** B-18 and any S1c behavior need a live reward card and are event-dependent; no S1c test is requested.

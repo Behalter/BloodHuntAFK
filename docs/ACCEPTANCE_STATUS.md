@@ -193,6 +193,11 @@ Review package: `docs/V1_3_RELEASE_REVIEW.md` (identities, integrity status, rem
 - **Not claimed:** the RC3 checklist items with no record (A2, apart from what 0.12 and 0.13 verified), the setting-off control session, and the upgrade message remain unverified. No supervised owner session on RC3 is recorded as run for this decision.
 - **Milestone:** the core v1.3 release-preparation milestone is **complete**. RC3 is the accepted comparison baseline. Feature #6, Feature #7 (S1b baseline; S1c history only) and Chrono Rush stay separate workstreams outside core v1.3. The draft release notes (`docs/V1_3_RELEASE_NOTES.md`) are not approved for publication.
 
+### 0.15 Feature #6 and #7 next milestones (2026-12-02)
+
+- **Feature #7:** the outstanding S1b acceptance items are consolidated into one checklist for an explicitly authorized test environment at the end of `docs/STARTUP_ADOPT_SUPERVISED_TEST.md`. B-01 to B-05 are satisfied; B-06 to B-17 need the owner's live tests and none is Chrono-dependent (B-17 needs only the setting); B-12 needs a real defeat or draw; B-18 stays event-dependent. S1b remains the baseline; S1c unchanged; nothing was run.
+- **Feature #6:** evidence findings are in `docs/research/arcana_transaction_safety.md` section 10, pinned by `tests/test_arcana_recording_truth_dependencies.py`. Purchase confirmation: persistent consequences observed in 10 of 10 labeled selections, no negative case, **no indicator registered, PM decision pending**. Match boundary: specifiable from the runtime's boundary screens (300 of 300 counter increments), not independently verified. Points earned: never displayed; derivable only from balance plus confirmed spend; exact only from a complete history. Nothing implemented; Feature #6 stays paused for live behavior.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.

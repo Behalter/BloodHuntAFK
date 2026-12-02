@@ -163,3 +163,25 @@ A record whose `match` key is missing in a schema 2 file or names an undeclared 
 - Points earned are declared, not observed; the remaining-points range is only as good as that declaration.
 - The ledger is in memory and rebuilt from the book; the book remains subject to the persistence limits in section 5 (a click lost before the first save, tampering that fixes the checksum, no file lock, no backup).
 - Schema 1 records stay of unknown match for good.
+
+## 10. Evidence for the three remaining dependencies (2026-12-02)
+
+Offline, non-actuating. Sources: the committed labels-only truth (`tests/fixtures/arcana_owner_labels/recording_truth.json`, two private manual recordings, one labeler), the runtime's own session `samples.csv` files on the gaming PC (numbers only, nothing committed), and the Arcana documents. Findings are pinned by `tests/test_arcana_recording_truth_dependencies.py`. Nothing here registers an indicator or changes a model.
+
+**Purchase confirmation (D6): partly resolvable, not decidable from this evidence.**
+- Observed in all ten labeled selections (eight final, two intermediate): a highlight on the chosen slot, then a closed shop (final selections) or a replaced set with the balance lowered by exactly the price. For the eight final selections the shop closes 0.50 to 0.52 s after the highlight starts.
+- The highlight lasts about half a second and the runtime samples about every half second, so a sampler can miss it; the consequences (shop closed, set replaced, balance lowered) persist and are the candidates.
+- A set change does not name the bought card: the two intermediate selections differ (one card replaced in place, one set shifted a slot with the chosen card carried over), so only the slot the bot clicked identifies the card.
+- **Missing evidence:** no failed or refused selection exists in the labels, so no candidate can be shown to separate success from failure; the labels come from one labeler and a full-rate review, not a detector. **Decision needed from the PM:** whether to register "shop closed or set replaced, with the balance lowered by the price, after a click on slot k" as a decisive indicator on the positive evidence alone. It is not registered, and every confirmation remains an operator statement.
+
+**Match boundary: sufficient to specify, not independently verified.**
+- The labeled Arcana recordings contain no boundary. The runtime's session files do: in 29 sessions on this machine, all 300 increments of the runtime's match counter coincide with a cluster of `match_found`, `map_loading` and `hero_selection` samples; there are 327 clusters, and the 27 without a nearby increment are 22 first-match launches (a first match has no earlier increment), 3 at the very end of a session (stopped while loading) and 2 splits of one boundary by a gap longer than 20 s.
+- Limits: the counter and the screens come from the same runtime, so the agreement is not an independent ground truth; the real match outcomes (for example the unknown 22nd match of the overnight session) are not labeled.
+- So a boundary can be declared from those screens (the model's `new_match(id, basis)`), and a bot started mid-match has an unknown match, which the model already represents.
+
+**Points earned: observed versus declared is now clear.**
+- The game shows only the unspent balance (the in-shop REMAINING value and a badge beside the store label before each opening). Earned points are never displayed.
+- Earned can be derived as the opening balance plus the confirmed spend since the match start; in both recordings the balances total exactly five (recording A: 1+1+1+1+1; recording B: 1+0+2+2), matching the owner-confirmed five per standard match. The derivation is exact only if every spend since the start was seen; from a mid-match start it is a lower bound.
+- **Missing:** no balance reader exists (the labels cover balances 0 to 2 only), and other match types are unobserved.
+
+**Remaining engineering blockers (none implemented):** a persistent-state confirmation reader (shop closed or set replaced) and a balance reader, neither built; a PM decision on registering an indicator; negative-case evidence that needs the owner to attempt a refused selection, not requested.
