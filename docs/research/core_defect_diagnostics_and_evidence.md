@@ -6,6 +6,8 @@ Written 2026-12-01 on the development machine, starting HEAD `990436256a5b1595a7
 
 > **Update (2026-12-02).** The owner confirmed that the result of match 22 cannot be retrieved; the BUG-005 requests for the owner's recollection of the result are closed and not to be repeated. The BUG-004 evidence request is now an ordered guide: `docs/BUG004_SMELT_SCREENSHOT_GUIDE.md`.
 
+> **Update (2026-12-02, later).** The BUG-004 screen list in section 4 is superseded by the reduced checklist in `docs/BUG004_SMELT_SCREENSHOT_GUIDE.md`; the reference screenshots it assumed do not exist (`docs/research/bug004_reference_asset_recovery.md`).
+
 ## 1. Diagnostic reporting changes
 
 New pure module `scripts/stop_diagnostics.py` (no imports) and read-only hooks in `bloodhunt/wave_runtime.py` (49 lines added; the only 5 lines removed are the five stop-text assignments that now call the module). Each stop keeps its exact legacy phrase and appends one space and a bracketed `key=value` list, the same convention as the accepted P0 change. No field text contains a comma, so the `actions.csv` schema and quoting are unchanged. If the text cannot be built for any reason, the exact legacy phrase is used (`safe_text`).

@@ -144,7 +144,7 @@ Recorded as its own item, not as the cause of the unverified closeout and not as
 ### 4.4 Remaining owner evidence
 
 - The console log lines for the 13 steps of this run (the clicked coordinates and any warnings).
-- The screens listed in `docs/research/bug004_postcondition_design.md`, section 6 (forge after SELECT ALL; smelt confirmation popup with and without the "contains Legendary gear" variant; the rewards screen after a smelt; the forge after a successful smelt; the filter with a rating that matches nothing) and the `routine check` result for the current profile.
+- (Superseded 2026-12-02 by the reduced checklist in `docs/BUG004_SMELT_SCREENSHOT_GUIDE.md`; see `docs/research/bug004_reference_asset_recovery.md`.) The screens listed in `docs/research/bug004_postcondition_design.md`, section 6 (forge after SELECT ALL; smelt confirmation popup with and without the "contains Legendary gear" variant; the rewards screen after a smelt; the forge after a successful smelt; the filter with a rating that matches nothing) and the `routine check` result for the current profile.
 - A `storage_trace.csv` from an RC3, S1 or S1b session on a day a storage-full warning occurs.
 
 ## 5. Updated dispositions

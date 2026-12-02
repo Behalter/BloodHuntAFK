@@ -19,7 +19,7 @@ Evidence labels used below: **source** (read the code), **dev-test** (executed o
 |-----------------------------------------------------|--------------------------------------------------------|-----------------------------------------------------------------|
 | Storage-full warning absent after START             | Yes (`routine_storage_full` template, checked on launch)| Enough space was freed (necessary for success)                  |
 | Next-match screen seen (match found/loading/hero)   | Yes (post-match detector screen labels)                | The absence of the warning is positive, not a missed frame      |
-| Smelt rewards ("Acquired") screen seen after confirm| **No: needs a new small crop** (step 10's screenshot exists privately) | A smelt actually executed                          |
+| Smelt rewards ("Acquired") screen seen after confirm| **No: needs a new small crop** (CORRECTED 2026-12-02: no step-10 screenshot exists, see `bug004_reference_asset_recovery.md`) | A smelt actually executed                          |
 | Forge open / filter applied / confirm popup / list cleared | **No: new crops**                                 | Where in the sequence a failure happened (diagnostic)           |
 
 The two signals that already exist prove only the end state. The rewards screen is the one new signal that separates the competing explanations (section 4), so it is the highest-value addition.
@@ -65,7 +65,7 @@ These are hypotheses until real screens are scored. The model only says what to 
 
 - The third-session console log lines for the 13 steps (clicked coordinates, any warnings).
 - Fresh `snap` screenshots, on the gaming PC at 1920x1080, of: the forge after SELECT ALL; the smelt confirmation popup (with and without the "contains Legendary gear" variant); the rewards screen; the forge after a successful smelt; the filter with a rating that matches nothing.
-- The result of `routine check` on the gaming PC for the current profile, which compares click spots to the stored screenshots.
+- ~~The result of `routine check` on the gaming PC~~ (withdrawn 2026-12-02: the routine's step screenshots are not shipped, so it draws on blank images). The reduced list is `docs/BUG004_SMELT_SCREENSHOT_GUIDE.md`.
 - Whether the smelt confirmation popup always appears. The profile's step 9 click lands on empty background when it does not, so its postcondition must tolerate both variants.
 
 ## 7. Risks and non-goals

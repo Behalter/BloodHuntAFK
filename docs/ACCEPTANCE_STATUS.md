@@ -138,3 +138,7 @@ BUG-003, BUG-004 and BUG-005 stay open. The original RC2 session files were anal
 ## 12. Update after the engineering disposition (2026-12-02)
 
 BUG-001 to BUG-006 stay open. BUG-003: final disposition in `docs/research/bug003_final_disposition.md`; the proposal is applicable (third rebase) and unintegrated. BUG-005: the match 22 outcome is unknown and unrecoverable; the prolonged combat is unresolved anomaly A-1 (no BUG designation); the 90 s timeout is retained. BUG-004: screenshot guide `docs/BUG004_SMELT_SCREENSHOT_GUIDE.md`. Nothing was installed, packaged or accepted.
+
+## 13. Update after the BUG-004 asset recovery (2026-12-02)
+
+BUG-004 stays open. No smelt reference screenshot exists or is recoverable (`docs/research/bug004_reference_asset_recovery.md`); the owner checklist is reduced to the screens that can show whether a smelt happened (`docs/BUG004_SMELT_SCREENSHOT_GUIDE.md`). Nothing was changed in the runtime or the smelting routine.

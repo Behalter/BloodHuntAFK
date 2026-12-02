@@ -233,3 +233,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-02 -- Core defect engineering disposition
 - The first BUG-003 disposition plan assumed the second rebased patch still applied. Checking it against the head showed it did not, because the stop diagnostics changed the same sites; resolving it exposed 25 tests that pinned either today's stop or the diagnostic text on stops the proposal now retires, so the third patch reclassifies them explicitly instead of hiding them. The earlier findings text had also let the 28-minute combat count as support for one BUG-005 hypothesis; it is now a separate anomaly and the match outcome is stated as unknown.
+
+## 2026-12-02 -- BUG-004 reference asset recovery
+- The postcondition design and my own screenshot guide both said the rewards screenshot probably existed privately because the profile names it. Reading the recorder showed it saves a screenshot only for steps that click, and the rewards step is a key press, so that file could never have been written; the other names are real but were never committed (gitignored from the first commit) or shipped. The owner's two empty searches were the correct result, and the "look first" step and the `routine check` request in the guide were both pointless and are removed.
