@@ -92,3 +92,7 @@ Mutation checks: removing the retirement limit, ignoring pause length, and treat
 ## 8. Acceptance if approved (gaming PC, owner)
 
 Pause during a pending cancel or activation; resume after a short pause in the same phase (expect reconciled), after a phase change (expect retired), and after more than 15 s (expect retired). Confirm a `retired` event, no acknowledged or interrupted event for that tap, no repeat of the old tap, a next action that follows the fresh HUD, and that F8, F10 and focus-loss protections are unchanged. Confirm a stun at resume and a second retirement in one match still stop.
+
+## 9. Applicability update (2026-12-01, HEAD `1ac9e12`)
+
+The original `obsolete-pending.patch` no longer applies as written: one hunk (the import block of `bloodhunt/wave_runtime.py`) fails because later imports were added; the other runtime hunks apply with offsets. A rebased patch, `obsolete-pending-rebased-1ac9e12.patch`, applies cleanly to a clean `1ac9e12` tree and the full suite then passes (1,179 tests). It additionally excludes two P0 golden scenarios (`ack_pause_phase_changed`, `ack_pause_long_same_phase`) from the golden-equivalence comparison, because they pin the pre-change stop this proposal replaces on purpose. Neither patch is applied to the branch. The owner's RC2 stage-4B pause (18.5 s) is reproduced and analysed in `tests/test_bug003_owner_timeline.py`; see `docs/research/pre_chrono_core_defects_review.md` for the evidence limits and the decision options.

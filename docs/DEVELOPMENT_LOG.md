@@ -221,3 +221,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-01 -- Acceptance record synchronization (documentation only)
 - The S1 and S1b build records still said the candidates had not been installed anywhere, which stopped being true once the owner ran an S1 session and the PM confirmed the S1b installation and integrity checks. The records were corrected with dated update notes instead of deleting the original wording, so the history shows what was believed when. Missing records are written as "no record" and unexercised conditions as "not exercised"; neither is recorded as a pass or a failure. No source, workflow or artifact was touched.
+
+## 2026-12-01 -- Pre-Chrono core defect review (BUG-003, BUG-005, BUG-004)
+- Applying the BUG-003 patch to the current branch showed it had drifted: one import hunk failed, and two P0 golden scenarios turned out to pin the very stop the proposal replaces. A first draft of the owner-timeline test assumed one screen reconciled today and then that five stopped; the exhaustive loop showed two reconcile and four stop, which also corrected the plain-language cost of the proposal. Mutation checks on the new tests found two guards that no test can reach (documented as redundant) rather than adding tests that assert nothing.

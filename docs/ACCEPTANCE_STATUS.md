@@ -122,3 +122,7 @@ Full digests are in the build records. All five were re-read through the API on 
 - S1b live final-summary acceptance, and any S1c work, are separate from RC3 and must not be mixed into RC3 acceptance.
 - The gaming-PC `wave-check` PASS lines were not captured for S1b; capture them next time.
 - The RC3 non-elevated artifact expires 2026-12-07, one day after the window.
+
+## 9. Update after the pre-Chrono defect review (2026-12-01)
+
+BUG-003, BUG-004 and BUG-005 stay open. New offline evidence, decisions needed and blockers are in `docs/research/pre_chrono_core_defects_review.md`. In short: BUG-003 has a verified, rebased, unapplied proposal awaiting a PM decision; BUG-005 is blocked on private closeout rows and a diagnostics decision; BUG-004 is blocked on a rewards-screen reference and a live trace. Nothing was installed, packaged or accepted.
