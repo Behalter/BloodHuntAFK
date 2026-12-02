@@ -68,3 +68,17 @@ None starts the game. They need the owner or PM because the development session 
 | Verified | Unverified | Accepted limitation |
 |---|---|---|
 | Source and CI identity; artifact digests and expiry (API); RC3 source tests and wave-check; shipped defaults; cadence in two owner sessions | Artifact bytes and installed-file integrity; settings-preserved message; setting-off control session; `storage_trace.csv` behavior; live Chrono-off during an event; BUG-004 routine success | BUG-002 boss recognition (default off) and stun recovery not exercised live; BUG-003 and BUG-005 stops; Chrono collection not fully accepted |
+
+## 8. Verification results added 2026-12-02 (MSI gaming PC, non-actuating, read-only)
+
+Local files used: the owner's downloaded RC3 archive in the Downloads folder and the installed RC3 folder under `C:\!Games`. Nothing was modified; the archive was extracted into a scratch folder.
+
+| Check | Result |
+|---|---|
+| N1 archive SHA-256 | **Match.** `BloodHuntAFK-v1.3-rc3-admin.zip` (62,669,711 bytes) hashes to `7ad0eaad50a69ffef757d63d7061e27b685f19bb9c2f6e290bc002becfc1a737`, equal to the recorded and API digest |
+| N2 installed files versus archive | The artifact wraps one inner zip (`BloodHuntAFK-v1.3-rc3.zip`, 63,039,150 bytes). **1,075 of 1,076 files byte-identical** to the installed RC3 folder; the one difference is `settings.py` (owner-tuned). 16 install-only files are session output (`bot.log`, `debug/`) |
+| N3 frozen console `wave-check` | **Exit 0, five PASS lines, empty stderr**, run from a scratch extraction of the archive. Caveat: it was started un-elevated (the executable's administrator request was bypassed with `RunAsInvoker` for this scratch copy; the check only loads modules and templates), so it is not the elevated run the plan names |
+| N4 shipped defaults | The archive's `settings.py` has `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_HEAL`, `WAVE_CHRONO` and `WAVE_BOSS_PHASE` all `False` |
+| N5 settings preservation | The installed `settings.py` differs from the shipped file only in owner-tuned lines (the smelt rating, `MAX_HOURS`, and `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_CHRONO`, `WAVE_BOSS_PHASE` set to `True`). That fits preserved settings but does not show the upgrade message appeared. **Note:** the installed RC3 therefore runs with Chrono and the boss cue ON; a setting-off control session would need the owner to turn them off |
+
+Still needing the owner: an elevated run of `wave-check` if the PM wants the elevated result; the G1 session (the PM may keep or drop it).

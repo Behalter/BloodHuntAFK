@@ -93,3 +93,9 @@ Existing coverage is broad (the adopter, the machine, the classifier, the shadow
 ## 8. Dispositions
 
 Feature #7: **no candidate is accepted.** S1b is installed and integrity-checked with its behavior tests outstanding; S1c exists only on the branch.
+
+## 9. Exact S1 startup cadence (added 2026-12-02)
+
+Item 6 of the backlog is now closed: the S1 session folder `wave_session_20261201_085519_078` is on the gaming PC (private; numbers only are recorded here, nothing is committed). In `samples.csv` the screens ran: progression (0.03 to 1.53 s), results (2.03 to 3.03 s), **final_summary at 3.532, 3.993 and 4.493 s**, then results at 4.994 s, unknown, and match_found at 6.496 s. The S1 click (`replay attempt`) is logged at 3.990 s, on the second final-summary sample, 0.46 s after the first.
+
+Applying the S1b rule (three consecutive final-summary samples over at least 1.0 s) to this exact sequence: the final-summary run has three samples spanning 0.961 s, then returns to results, so **S1b's guard would not have fired on this sequence**. This is rule application to recorded data, not an S1b live run; the reconstructed cadence used earlier is replaced by this record, and B-07 stays "S1b live: not run".

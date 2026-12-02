@@ -169,6 +169,13 @@ Historical defect reproduction is no longer a prerequisite for release considera
 
 Review package: `docs/V1_3_RELEASE_REVIEW.md` (identities, integrity status, remaining checks N1 to N5, blockers versus incomplete evidence) and draft `docs/V1_3_RELEASE_NOTES.md`. Final publication needs explicit owner approval.
 
+### 0.12 Verification results and workstreams (2026-12-02, gaming PC, non-actuating)
+
+- **Workstream A (core v1.3):** RC3 archive and installed-file checks N1 to N5 completed except where noted; results are in `docs/V1_3_RELEASE_REVIEW.md` section 8. A6 (PASS lines) is satisfied by a scratch-copy un-elevated run of the frozen console.
+- **Workstream B (Feature #7):** the S1b archive hashes to the recorded digest (`63077797...dba7`); all 1,079 files of the installed S1b folder are byte-identical to it; its installed `settings.py` equals the shipped one, all seven experimental settings `False` (closes the "recorded only as inspected" gap in B-05); the frozen S1b console `wave-check` run from a scratch extraction gave exit 0 with the five PASS lines (B-04, un-elevated). The S1 session archive exists on this machine; its exact cadence is recorded in `docs/research/feature7_acceptance_readiness.md` section 9. No live behavior test has been run (unchanged).
+- **Workstream C (Feature #6):** 332 Arcana unit tests pass; no new verification gap identified; next deliverable and dependencies are in the development log entry of 2026-12-02. Feature #6 remains paused for live behavior.
+- **Workstream D (Chrono Rush):** frozen RC3 identities unchanged; no Chrono investigation.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
