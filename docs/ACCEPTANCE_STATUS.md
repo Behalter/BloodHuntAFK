@@ -176,6 +176,13 @@ Review package: `docs/V1_3_RELEASE_REVIEW.md` (identities, integrity status, rem
 - **Workstream C (Feature #6):** 332 Arcana unit tests pass; no new verification gap identified; next deliverable and dependencies are in the development log entry of 2026-12-02. Feature #6 remains paused for live behavior.
 - **Workstream D (Chrono Rush):** frozen RC3 identities unchanged; no Chrono investigation.
 
+### 0.13 PM acceptance and open verification (2026-12-02)
+
+- **Core v1.3:** the RC3 archive and installed-file integrity results are accepted. The preserved, integrity-verified archive satisfies artifact preservation. The configuration comparison is supporting evidence, not proof of the upgrade notification. **The elevated `wave-check` remains the final executable verification requirement**; owner instructions are in `docs/V1_3_RELEASE_REVIEW.md` section 9. Historical gameplay reproduction is not a release prerequisite.
+- **Feature #7:** S1b integrity, configuration and offline stability evidence accepted; S1b remains the comparison baseline; no further offline investigation.
+- **Feature #6:** an isolated offline data-contract check (`scripts/arcana_contract_check.py`, 35 tests in `tests/test_arcana_contract_check.py`) compares the ranking, transaction book and ledger data and reports contradictions without repairing them. It selects no action and nothing imports it. It does not establish that purchase confirmation, match boundaries or earned points are observed: with no decisive indicator registered, every confirmation is an operator statement (declared), the match boundary and points earned are declared, and the check reports each as declared or unknown.
+- **Chrono Rush:** baseline preserved; no investigation.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.

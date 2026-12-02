@@ -82,3 +82,21 @@ Local files used: the owner's downloaded RC3 archive in the Downloads folder and
 | N5 settings preservation | The installed `settings.py` differs from the shipped file only in owner-tuned lines (the smelt rating, `MAX_HOURS`, and `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_CHRONO`, `WAVE_BOSS_PHASE` set to `True`). That fits preserved settings but does not show the upgrade message appeared. **Note:** the installed RC3 therefore runs with Chrono and the boss cue ON; a setting-off control session would need the owner to turn them off |
 
 Still needing the owner: an elevated run of `wave-check` if the PM wants the elevated result; the G1 session (the PM may keep or drop it).
+
+## 9. Remaining RC3 requirement: the elevated `wave-check` (owner instructions)
+
+PM decisions 2026-12-02: the preserved, integrity-verified archive satisfies artifact preservation; the configuration comparison is supporting evidence, not proof of the upgrade message; the **elevated** `wave-check` remains the final executable verification; the administrator and authorized-environment requirements are preserved and the elevation prompt is not bypassed (the earlier un-elevated scratch run in section 8 is supporting evidence only).
+
+It needs the owner because Windows asks for approval to run an administrator program. It starts nothing in the game and sends no input. Run it from an elevated console so the executable's own administrator request is satisfied:
+
+1. Right-click Windows PowerShell and choose **Run as administrator**; approve the prompt.
+2. Paste these two lines (the output goes to the transfer folder, not into the installed folder):
+
+```
+& "C:\!Games\BloodHuntAFK-RC3\BloodHuntAFK-console.exe" wave-check *> "C:\!Transfer\RC3_wave-check_elevated.txt"
+"exit=$LASTEXITCODE" | Add-Content "C:\!Transfer\RC3_wave-check_elevated.txt"
+```
+
+3. Tell the PM or Claude it is done; the result is read from that file (this machine holds the folder).
+
+**Expected:** `exit=0` and five `PASS:` lines (ability references 3, wave runtime 19 templates, trace imports 34 + 27 columns, boss-phase imports 2 + 2, Chrono templates 12). A scratch un-elevated run of the same archive's executable wrote no files; the check reports "no file written" for its trace imports. Anything other than exit 0 with five PASS lines is a NO-GO input under section 7 of the decision sheet.
