@@ -67,3 +67,11 @@ Non-gates (documented limitations or separate milestones): BUG-003, BUG-005, BUG
 **NO-GO** on any of: a failed `wave-check`; settings not preserved on upgrade; a new stop reason or crash in the setting-off control; a regression versus the recorded RC2/RC3 behavior; an RC3 artifact expired with no approved rebuild; or the PM withholding Exit B while Exit A has not occurred.
 
 An optional, non-gating observation: a Chrono-off supervised session during the 2026-12-04 to 2026-12-06 window would turn decision 3's unverified item into evidence; nothing is requested.
+
+## 8. Outcome (2026-12-02)
+
+The PM recommended acceptance of frozen RC3 as the core v1.3 baseline and the owner explicitly approved. Recorded facts, not inferences:
+
+- **Elevated `wave-check`:** five PASS lines, `exit=0`, owner-executed on the installed RC3 (details in `docs/ACCEPTANCE_STATUS.md` 0.14).
+- **G1:** no supervised owner session is recorded as run; the acceptance decision was taken without it, and its items stay listed as unverified. **G2:** Exit B approved earlier (limitation accepted; defect not fixed). **G3:** the disclosures remain a draft; publishing them needs owner approval. **G4:** the integrity-verified archive is preserved locally; the GitHub artifacts expire 2026-12-07 (validation) and 2026-12-14 (elevated).
+- **Status:** core v1.3 release preparation is complete and RC3 is the accepted baseline. **Public publication requires separate owner approval.** No merge, tag or release has been made.

@@ -100,3 +100,9 @@ It needs the owner because Windows asks for approval to run an administrator pro
 3. Tell the PM or Claude it is done; the result is read from that file (this machine holds the folder).
 
 **Expected:** `exit=0` and five `PASS:` lines (ability references 3, wave runtime 19 templates, trace imports 34 + 27 columns, boss-phase imports 2 + 2, Chrono templates 12). A scratch un-elevated run of the same archive's executable wrote no files; the check reports "no file written" for its trace imports. Anything other than exit 0 with five PASS lines is a NO-GO input under section 7 of the decision sheet.
+
+## 10. Final verification and acceptance (2026-12-02)
+
+The owner-executed elevated console `wave-check` on the installed RC3 folder (output preserved at `C:\!Transfer\RC3_wave-check_elevated.txt`, written 2026-12-02 13:36 local; the file is UTF-16 and is not committed; its SHA-256 is `6a869063d24792fc6d7fd462a7c62e8d73937d717033e9944292863b7ce3b41b`) reads: five PASS lines (ability HUD runtime and 3 ability templates; frozen executable wave runtime and 19 templates; detector and storage trace diagnostics, 34 + 27 columns, observation only, no file written; experimental boss-phase recognition, 2 + 2 embedded template sets, off by default; Chrono Rush runtime and 12 templates) and `exit=0`. Read by Claude from the preserved file; the run itself was the owner's.
+
+Section 9's requirement is therefore satisfied, and the release review is closed. Frozen RC3 (`51965f6210669ac6542154217924364586991533`) was accepted as the core v1.3 baseline on the PM's recommendation with the owner's explicit approval (`docs/ACCEPTANCE_STATUS.md` 0.14). This is not a publication; the release notes remain a draft pending separate owner approval.

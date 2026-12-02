@@ -44,7 +44,7 @@ Not repeated here: which test counts and CI runs back each row (they are in the 
 
 | Name                          | Source or artifact                                                                                                                           | Status                                                                                                  |
 |-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
-| RC3 (frozen)                  | `51965f6210669ac6542154217924364586991533`; CI run 46493125131 (14 of 14); elevated artifact 15413531109, non-elevated 15412374619           | Frozen candidate **under acceptance**; no acceptance decision; installed and used in two owner sessions |
+| RC3 (frozen)                  | `51965f6210669ac6542154217924364586991533`; CI run 46493125131 (14 of 14); elevated artifact 15413531109, non-elevated 15412374619           | **ACCEPTED 2026-12-02 as the core v1.3 baseline** (PM recommendation, explicit owner approval; see 0.14); not published; installed and used in two owner sessions |
 | S1                            | `cb3c624ea90be65322cf82ef963803f99f0b6f89`; run 46569393584; artifact 15448514149                                                            | Installed and run once; superseded by S1b                                                               |
 | S1b                           | `b6f5954bc47b661c549818c0be67f4a72fdbf4be`; run 46667793867; artifacts 15499800058, 15498720686                                              | Installed and integrity-checked (PM-confirmed); behavior tests outstanding; **the comparison baseline** |
 | S1c                           | `ad9db26` to `67b8ae7` on the branch; run 46675000989                                                                                        | Development history; **no artifact; not accepted**                                                      |
@@ -62,7 +62,7 @@ Not repeated here: which test counts and CI runs back each row (they are in the 
 | A3 | BUG-002: a supervised Kingpin fight with a stun and `WAVE_BOSS_PHASE` on (it needs the fight, not the event)                                                                     | Owner, when a Kingpin stun occurs  |
 | A4 | BUG-003: the PM decision to keep the stop, or integrate the retained proposal                                                                                                    | PM                                 |
 | A5 | BUG-004: the PM decision on production behavior (popup-conditional routine; gating on a verified outcome); no readers exist                                                      | PM                                 |
-| A6 | Capture the individual `wave-check` PASS lines on the next run                                                                                                                   | Owner                              |
+| A6 | ~~Capture the individual `wave-check` PASS lines on the next run~~ **DONE 2026-12-02** (owner-executed, elevated; see 0.14)                                                                                                                   | Owner                              |
 | A7 | ~~Post the issue updates drafted in `docs/ISSUE_UPDATES_2026-12-02.md`~~ **DONE 2026-12-02**: all seven comments posted by the PM; IDs recorded in that file                    | PM (complete)                      |
 
 **B. Chrono-dependent requirements**
@@ -182,6 +182,16 @@ Review package: `docs/V1_3_RELEASE_REVIEW.md` (identities, integrity status, rem
 - **Feature #7:** S1b integrity, configuration and offline stability evidence accepted; S1b remains the comparison baseline; no further offline investigation.
 - **Feature #6:** an isolated offline data-contract check (`scripts/arcana_contract_check.py`, 35 tests in `tests/test_arcana_contract_check.py`) compares the ranking, transaction book and ledger data and reports contradictions without repairing them. It selects no action and nothing imports it. It does not establish that purchase confirmation, match boundaries or earned points are observed: with no decisive indicator registered, every confirmation is an operator statement (declared), the match boundary and points earned are declared, and the check reports each as declared or unknown.
 - **Chrono Rush:** baseline preserved; no investigation.
+
+### 0.14 Core v1.3 acceptance (PM recommendation and explicit owner approval, 2026-12-02)
+
+**Frozen RC3 is accepted as the core v1.3 baseline.** The PM recommended acceptance and the owner explicitly approved. This is an acceptance of the frozen candidate, **not public release**: nothing is merged, tagged or published, and public publication needs separate owner approval.
+
+- **Accepted identity:** source `51965f6210669ac6542154217924364586991533`; CI run 46493125131 (14 of 14); elevated artifact id 15413531109 (`sha256:7ad0eaad50a69ffef757d63d7061e27b685f19bb9c2f6e290bc002becfc1a737`). RC3 is not rebuilt or modified.
+- **Final executable verification:** The owner-executed elevated console `wave-check` on the installed RC3 folder (output preserved at `C:\!Transfer\RC3_wave-check_elevated.txt`, written 2026-12-02 13:36 local; the file is UTF-16 and is not committed; its SHA-256 is `6a869063d24792fc6d7fd462a7c62e8d73937d717033e9944292863b7ce3b41b`) reads: five PASS lines (ability HUD runtime and 3 ability templates; frozen executable wave runtime and 19 templates; detector and storage trace diagnostics, 34 + 27 columns, observation only, no file written; experimental boss-phase recognition, 2 + 2 embedded template sets, off by default; Chrono Rush runtime and 12 templates) and `exit=0`. Read by Claude from the preserved file; the run itself was the owner's.
+- **Accepted limitations are unchanged and not fixed:** BUG-002 (G2 Exit B), BUG-003 (stop retained), BUG-004 (smelting unverified), BUG-005 (90 s timeout retained), Chrono collection not fully accepted, and live Chrono-off isolation during an event unverified. Their GitHub issues stay open for evidence-driven triage.
+- **Not claimed:** the RC3 checklist items with no record (A2, apart from what 0.12 and 0.13 verified), the setting-off control session, and the upgrade message remain unverified. No supervised owner session on RC3 is recorded as run for this decision.
+- **Milestone:** the core v1.3 release-preparation milestone is **complete**. RC3 is the accepted comparison baseline. Feature #6, Feature #7 (S1b baseline; S1c history only) and Chrono Rush stay separate workstreams outside core v1.3. The draft release notes (`docs/V1_3_RELEASE_NOTES.md`) are not approved for publication.
 
 ### 0.6 Genuine blockers needing owner or PM attention
 
