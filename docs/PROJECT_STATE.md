@@ -18,6 +18,7 @@ Checkpoint date: 2026-11-30. RC2 passed full Windows CI (171 tests) but FAILED g
 - Release preparation (2026-12-02): BUG-002 G2 Exit B approved (limitation accepted, defect not fixed); see `docs/ACCEPTANCE_STATUS.md` section 0.11, `docs/V1_3_RELEASE_REVIEW.md` and draft `docs/V1_3_RELEASE_NOTES.md`. Publication needs explicit owner approval.
 
 - Parallel workstreams (2026-12-02): core v1.3, Feature #7, Feature #6 and Chrono Rush proceed separately. Verification results: `docs/ACCEPTANCE_STATUS.md` section 0.12.
+- Independent release scopes (2026-12-02, PM): v1.3 core RC3 (accepted), v1.4 Feature #7 (S1b baseline), v1.5 Feature #6; Chrono Rush is a separate event-specific workstream and gates none of them. Ordinary and event-specific gates, limitations and the Chrono-off replay disclosure: `docs/ACCEPTANCE_STATUS.md` section 0.24.
 
 - **Core v1.3 accepted (2026-12-02):** frozen RC3 `51965f6` is the accepted core v1.3 baseline (PM recommendation, explicit owner approval); elevated `wave-check` passed (exit 0, five PASS). Release preparation complete; not published, no merge or tag; publication needs separate owner approval. Register: `docs/ACCEPTANCE_STATUS.md` section 0.14.
 
