@@ -22,6 +22,8 @@ NAME_X_OFFSET, NAME_W = 10, 220
 CLICK_Y = 580                          # inside the card body (rows 520 to 640)
 BADGE_BOX = (185, 355, 226, 381)       # x0, y0, x1, y1
 BADGE_MIN_PIXELS = 60                  # absent reads 0, present reads 133 or more
+LABEL_BOX = (62, 362, 178, 380)        # the text of the ARCANA STORE label (white on a dark bar), left of the badge
+LABEL_MIN_WHITE = 150                  # the label reads about 490 to 540 white pixels; a HUD-less red boss arena reads 0
 NAME_MIN_SCORE = 0.60
 NAME_MIN_MARGIN = 0.18
 HIGHLIGHT_MIN = 225                    # a chosen card reaches 229 or more within a frame or two; the brightest hover seen was 217
@@ -44,6 +46,18 @@ def badge_pixels(frame):
 
 def badge_present(frame):
     return badge_pixels(frame) >= BADGE_MIN_PIXELS
+
+
+def hud_label_present(frame):
+    """The ARCANA STORE label is on screen: its text is white on a dark bar. Absent when the HUD is hidden (a cutscene) or the
+    layout differs (the boss arena), where a red scene can fill the badge box for seconds (found on the B2 recording, D-A3-1)."""
+    x0, y0, x1, y1 = LABEL_BOX
+    return int((frame[y0:y1, x0:x1].min(axis=2) > 190).sum()) >= LABEL_MIN_WHITE
+
+
+def badge_visible(frame):
+    """The badge, accepted only with the label it belongs to beside it. This is what the planner and the buyer use."""
+    return badge_present(frame) and hud_label_present(frame)
 
 
 def name_band(frame, slot):

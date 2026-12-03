@@ -49,7 +49,7 @@ def shop_view(names, balance=1, **kw):
 
 def one_purchase(d, names=SET_A, balance=1, highlight=None, after=None):
     """open -> shop shows the set -> click -> consequence. `after` are the kwargs of the samples after the click."""
-    d.run(3, **closed_hud())
+    d.run(12, **closed_hud())
     d.run(4, **shop_view(names, balance))
     d.run(8, **(after or dict(shop="closed", badge=False)))
     return d
@@ -86,7 +86,7 @@ class InsideTheShopTests(unittest.TestCase):
 
     def test_a_hidden_badge_inside_the_shop_is_not_zero_points(self):
         d = Driver(ab.Buyer(ORDER, ab.ACT))
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(8, shop="open", badge=False, balance=None, cards=cards(*SET_A))
         self.assertIn("click", d.actions())
 
@@ -98,7 +98,7 @@ class InsideTheShopTests(unittest.TestCase):
 
     def test_a_shop_left_open_after_a_click_has_points_even_if_the_balance_cannot_be_read(self):
         d = Driver(ab.Buyer(ORDER, ab.ACT))
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(4, shop="open", badge=False, balance=None, cards=cards(*SET_A))
         d.run(10, shop="open", badge=False, balance=None, cards=cards(*SET_B))      # balance 3 has no reference digit
         d.run(10, shop="open", badge=False, balance=None, cards=cards(*SET_A))
@@ -164,7 +164,7 @@ class ActModeTests(unittest.TestCase):
 
     def test_the_highlight_makes_it_confirmed(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(4, **shop_view(SET_A))
         d.run(2, **shop_view(SET_A, highlight=(False, True, False)))
         d.run(6, shop="closed", badge=False)
@@ -185,7 +185,7 @@ class ActModeTests(unittest.TestCase):
 
     def test_an_unread_slot_holds_and_then_closes_without_a_click(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         partial = dict(shop="open", badge=True, balance=1, cards=((SET_A[0], .9, .4), (None, .3, .0), (SET_A[2], .9, .4)))
         d.run(40, **partial)
         self.assertEqual(d.actions(), ["open", "close"])
@@ -193,7 +193,7 @@ class ActModeTests(unittest.TestCase):
 
     def test_a_single_good_sample_is_not_enough(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(2, **shop_view(SET_A))                  # the shop is seen after two samples; one more agreeing read is needed
         self.assertNotIn("click", d.actions())
         d.run(1, **shop_view(SET_A))
@@ -201,11 +201,11 @@ class ActModeTests(unittest.TestCase):
 
     def test_balance_unread_falls_back_to_the_badge_but_a_read_zero_blocks(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(6, shop="open", badge=True, balance=None, cards=cards(*SET_A))
         self.assertIn("click", d.actions())
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(6, shop="open", badge=True, balance=0, cards=cards(*SET_A))
         self.assertNotIn("click", d.actions())
 
@@ -213,7 +213,7 @@ class ActModeTests(unittest.TestCase):
         d = self.make()
         for _ in range(5):
             one_purchase(d)
-            d.run(15, **closed_hud())
+            d.run(15, shop="closed", badge=False)          # the points are spent: the badge is gone
         self.assertEqual(d.buyer.purchases, 5)
         before = len(d.actions())
         d.run(30, **closed_hud())
@@ -224,7 +224,7 @@ class ActModeTests(unittest.TestCase):
 
     def test_several_points_in_one_visit_buy_one_card_per_set(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(4, **shop_view(SET_A, balance=2))
         d.run(10, **shop_view(SET_B, balance=1))       # the next set, one point fewer
         d.run(6, shop="closed", badge=False)
@@ -233,7 +233,7 @@ class ActModeTests(unittest.TestCase):
 
     def test_g_is_not_repeated_blindly(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         out = d.run(60, **closed_hud())                # the shop never opens
         opens = [i for i, x in enumerate(d.log) if x.action == "open"]
         self.assertEqual(len(opens), 2)                # at most two attempts
@@ -243,14 +243,14 @@ class ActModeTests(unittest.TestCase):
 
     def test_a_visit_over_budget_is_closed(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(80, shop="open", badge=True, balance=1, cards=cards(*SET_A)[:2] + ((None, 0, 0),))
         self.assertIn("close", d.actions())
         self.assertNotIn("click", d.actions())
 
     def test_a_shop_that_cannot_be_closed_stops_the_session(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(60, shop="open", badge=True, balance=1, cards=((None, 0, 0),) * 3)
         self.assertTrue(d.buyer.session_stopped)
         n = len(d.actions())
@@ -259,14 +259,14 @@ class ActModeTests(unittest.TestCase):
 
     def test_a_card_that_is_not_in_the_order_closes_the_shop(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(8, **shop_view(("lethal_strike", "mystery", "first_blood")))
         self.assertEqual(d.actions(), ["open", "close"])
 
     def test_no_consequence_is_unknown_stops_the_match_and_three_in_a_row_stop_the_session(self):
         d = self.make()
         for match in (1, 2, 3):
-            d.run(3, **closed_hud(match=match))
+            d.run(12, **closed_hud(match=match))
             d.run(4, **shop_view(SET_A, match=match))
             d.run(30, **shop_view(SET_A, match=match))      # nothing changes after the click
             d.run(30, **closed_hud(match=match))
@@ -275,7 +275,7 @@ class ActModeTests(unittest.TestCase):
 
     def test_an_unknown_outcome_blocks_the_rest_of_that_match_only(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(4, **shop_view(SET_A))
         d.run(30, **shop_view(SET_A))
         d.run(30, **closed_hud())
@@ -294,7 +294,7 @@ class ActModeTests(unittest.TestCase):
 
     def test_a_pause_with_a_click_outstanding_is_unknown_and_never_assumed(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(4, **shop_view(SET_A))
         d.run(2, **shop_view(SET_A, paused=True))
         self.assertEqual(d.buyer.outcomes[-1][3:], (ab.UNKNOWN, ("interrupted",)))
@@ -302,7 +302,7 @@ class ActModeTests(unittest.TestCase):
 
     def test_focus_loss_before_the_click_ends_the_visit_without_an_outcome(self):
         d = self.make()
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(2, **shop_view(SET_A, focus_ok=False))
         self.assertEqual(d.buyer.outcomes, [])
         self.assertEqual(d.buyer.state, ab.IDLE)
@@ -327,7 +327,7 @@ class TimingAndGuardTests(unittest.TestCase):
     def test_the_ceiling_also_closes_a_visit_that_is_still_open(self):
         b = ab.Buyer(ORDER, ab.ACT)
         d = Driver(b)
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         b.purchases = 5                                  # five possible purchases already, yet the shop stands open
         d.run(6, **shop_view(SET_A))
         self.assertNotIn("click", d.actions())
@@ -339,11 +339,11 @@ class TimingAndGuardTests(unittest.TestCase):
         d.run(40, **closed_hud())
         opens = [i for i, x in enumerate(d.log) if x.action == "open"]
         self.assertEqual(len(opens), 2)
-        self.assertGreaterEqual((opens[1] - opens[0]) * 0.1, 1.0)
+        self.assertGreaterEqual((opens[1] - opens[0]) * 0.1, 1.0 - 1e-9)
 
     def test_names_that_never_agree_twice_are_never_clicked(self):
         d = Driver(ab.Buyer(ORDER, ab.ACT))
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         for i in range(40):
             d.run(1, **shop_view(SET_A if i % 2 else SET_B))
         self.assertNotIn("click", d.actions())
@@ -352,7 +352,7 @@ class TimingAndGuardTests(unittest.TestCase):
     def test_the_visit_budget_closes_a_visit_whatever_the_other_timeouts_are(self):
         cfg = ab.Config(read_timeout=1000.0, visit_budget=2.0)
         d = Driver(ab.Buyer(ORDER, ab.ACT, cfg))
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(40, shop="open", badge=True, balance=1, cards=((None, 0, 0),) * 3)
         close_at = [i for i, x in enumerate(d.log) if x.action == "close"]
         self.assertTrue(close_at)
@@ -361,16 +361,94 @@ class TimingAndGuardTests(unittest.TestCase):
 
     def test_plan_mode_says_would_open_again_for_each_new_window(self):
         d = Driver(ab.Buyer(ORDER, ab.PLAN))
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(3, shop="closed", badge=False)
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         self.assertEqual([x.action for x in d.log].count("would_open"), 2)
+
+
+class BadgePersistenceTests(unittest.TestCase):
+    """D-A3-1: on the recorded B2 run a red effect read as the badge for about 0.2 s and the bot opened an empty shop."""
+
+    def make(self, mode=ab.ACT, **cfg):
+        return Driver(ab.Buyer(ORDER, mode, ab.Config(**cfg) if cfg else None))
+
+    def test_a_short_flicker_never_opens_the_shop(self):
+        d = self.make()
+        d.run(10, shop="closed", badge=False)
+        d.run(2, shop="closed", badge=True)                 # about 0.2 s, as recorded
+        d.run(40, shop="closed", badge=False)
+        self.assertEqual(d.actions(), [])
+
+    def test_flickers_with_gaps_never_add_up(self):
+        d = self.make()
+        for _ in range(8):
+            d.run(4, shop="closed", badge=True)
+            d.run(1, shop="closed", badge=False)
+        self.assertEqual(d.actions(), [])
+
+    def test_an_unread_badge_breaks_the_run(self):
+        d = self.make()
+        d.run(6, shop="closed", badge=True)
+        d.run(1, shop="closed", badge=None)
+        d.run(6, shop="closed", badge=True)
+        self.assertEqual(d.actions(), [])
+        d.run(6, shop="closed", badge=True)
+        self.assertEqual(d.actions(), ["open"])
+
+    def test_a_persistent_badge_opens_only_after_the_hold(self):
+        d = self.make()
+        out = d.run(20, shop="closed", badge=True)
+        first = [i for i, x in enumerate(out) if x.action == "open"]
+        self.assertEqual(len(first), 1)
+        self.assertGreaterEqual((first[0]) * 0.1, ab.Config().badge_hold - 0.1 - 1e-9)       # t of the open minus the first present sample
+
+    def test_the_hold_is_the_configured_one(self):
+        d = self.make(badge_hold=3.0)
+        d.run(25, shop="closed", badge=True)
+        self.assertEqual(d.actions(), [])
+        d.run(10, shop="closed", badge=True)
+        self.assertEqual(d.actions(), ["open"])
+
+    def test_a_badge_not_yet_persistent_is_unknown_not_no_points_for_the_owners_shop(self):
+        d = self.make(ab.PLAN)
+        d.run(3, shop="closed", badge=True)                   # the owner opens the shop at once
+        d.run(6, shop="open", badge=False, balance=None, cards=cards(*SET_A))
+        self.assertNotIn("would_click", d.actions())          # unknown points: hold, never a guess
+        self.assertEqual(d.log[-1].reason, "points_unknown")
+        d.run(3, shop="open", badge=False, balance=1, cards=cards(*SET_A))
+        self.assertIn("would_click", d.actions())              # the read balance decides
+
+    def test_a_flicker_before_a_real_badge_does_not_start_the_hold_early(self):
+        d = self.make()
+        d.run(2, shop="closed", badge=True)
+        d.run(3, shop="closed", badge=False)
+        out = d.run(20, shop="closed", badge=True)
+        first = [i for i, x in enumerate(out) if x.action == "open"]
+        self.assertGreaterEqual(first[0] * 0.1, ab.Config().badge_hold - 0.1 - 1e-9)
+
+    def test_an_absent_badge_is_no_points_and_an_unread_one_is_unknown(self):
+        d = self.make()
+        d.run(5, shop="closed", badge=False)
+        self.assertEqual(d.log[-1].reason, "no_points")
+        d = self.make()
+        d.run(5, shop="closed", badge=None)
+        self.assertEqual(d.log[-1].reason, "points_unknown")
+        d = self.make()
+        d.run(5, shop="closed", badge=True)                    # present, not yet persistent
+        self.assertEqual(d.log[-1].reason, "points_unknown")
+
+    def test_a_zero_balance_read_in_the_shop_still_blocks_a_click(self):
+        d = self.make()
+        d.run(12, shop="closed", badge=True)
+        d.run(10, shop="open", badge=False, balance=0, cards=cards(*SET_A))
+        self.assertNotIn("click", d.actions())
 
 
 class PlanModeTests(unittest.TestCase):
     def test_plan_mode_never_opens_clicks_or_closes(self):
         d = Driver(ab.Buyer(ORDER, ab.PLAN))
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(30, **shop_view(SET_A))
         d.run(10, shop="closed", badge=False)
         self.assertFalse({x.action for x in d.log} & {"open", "click", "close"})
@@ -379,7 +457,7 @@ class PlanModeTests(unittest.TestCase):
 
     def test_plan_mode_says_what_it_would_do_next_to_the_owners_visit(self):
         d = Driver(ab.Buyer(ORDER, ab.PLAN))
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(30, **shop_view(SET_A))
         d.run(10, shop="closed", badge=False)
         would = [x for x in d.log if x.action == "would_click"]
@@ -389,13 +467,13 @@ class PlanModeTests(unittest.TestCase):
 
     def test_plan_mode_plans_once_per_set_however_long_the_owner_takes(self):
         d = Driver(ab.Buyer(ORDER, ab.PLAN))
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(50, **shop_view(SET_A))                  # five seconds with no purchase
         self.assertEqual([x.card for x in d.log if x.action == "would_click"], ["first_blood"])
 
     def test_plan_mode_follows_a_two_point_visit(self):
         d = Driver(ab.Buyer(ORDER, ab.PLAN))
-        d.run(3, **closed_hud())
+        d.run(12, **closed_hud())
         d.run(12, **shop_view(SET_A, balance=2))
         d.run(12, **shop_view(SET_B, balance=1))
         d.run(10, shop="closed", badge=False)
@@ -446,6 +524,27 @@ class ReaderTests(unittest.TestCase):
         g = self.frame()
         g[y0 + 5:y0 + 20, x0 + 5:x0 + 20] = (230, 230, 230)        # white: the G key cap or text, not the icon
         self.assertFalse(ac.badge_present(g))
+
+    def test_the_badge_counts_only_beside_the_hud_label(self):
+        f = self.frame()
+        x0, y0, x1, y1 = ac.BADGE_BOX
+        f[y0 + 5:y0 + 20, x0 + 5:x0 + 20] = (60, 60, 230)
+        self.assertTrue(ac.badge_present(f))
+        self.assertFalse(ac.hud_label_present(f))
+        self.assertFalse(ac.badge_visible(f))                  # a red scene or effect with no label beside it
+        lx0, ly0, lx1, ly1 = ac.LABEL_BOX
+        f[ly0 + 2:ly0 + 12, lx0 + 4:lx0 + 70] = (235, 235, 235)   # white label text
+        self.assertTrue(ac.hud_label_present(f))
+        self.assertTrue(ac.badge_visible(f))
+        g = self.frame()
+        g[ly0 + 2:ly0 + 12, lx0 + 4:lx0 + 70] = (235, 235, 235)
+        self.assertFalse(ac.badge_visible(g))                  # the label alone is not a badge
+
+    def test_a_red_hud_less_scene_fills_the_badge_box_but_is_not_a_badge(self):
+        f = self.frame()
+        f[:, :] = (40, 30, 200)                                # the red boss arena of the B2 recording, no HUD
+        self.assertTrue(ac.badge_present(f))
+        self.assertFalse(ac.badge_visible(f))
 
     def test_the_gates_reject_a_weak_score_and_an_ambiguous_margin(self):
         refs = ac.load_cards(self.BUNDLE)

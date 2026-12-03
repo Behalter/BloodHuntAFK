@@ -103,6 +103,16 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual([c[0] for c in cards_], [None, None, None])
         self.assertEqual(ap.read_frame_for_plan(frame, {}, "closed", False, None)[2:], (None, None))
 
+    def test_a_badge_box_filled_with_red_but_no_hud_label_is_not_a_badge(self):
+        import numpy as np
+        from scripts import arcana_cards as ac
+        red = np.zeros((1080, 1920, 3), np.uint8)
+        red[:, :] = (40, 30, 200)                                # a red scene: the box is full, the label is absent
+        self.assertFalse(ap.read_frame_for_plan(red, {}, "closed", False, None)[0])
+        lx0, ly0, _, _ = ac.LABEL_BOX
+        red[ly0 + 2:ly0 + 12, lx0 + 4:lx0 + 70] = (235, 235, 235)
+        self.assertTrue(ap.read_frame_for_plan(red, {}, "closed", False, None)[0])
+
 
 class ActModeTests(unittest.TestCase):
     def make_act(self, tmp, allow=True):
@@ -116,7 +126,7 @@ class ActModeTests(unittest.TestCase):
 
     def visit(self, planner, scripted):
         t = 0
-        for _ in range(3):
+        for _ in range(12):                                  # the badge must persist (D-A3-1) before the store key goes out
             step(planner, scripted, t * 0.1, "combat", (True, None, None, None))
             t += 1
         for _ in range(8):
@@ -169,7 +179,7 @@ class ActModeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             planner, scripted, _ = self.make_act(tmp)
             self.assertFalse(planner.fast)
-            for t in range(3):
+            for t in range(12):
                 step(planner, scripted, t * 0.1, "combat", (True, None, None, None))
             self.assertTrue(planner.fast)               # the store key was just requested
             planner.close()
@@ -178,11 +188,11 @@ class ActModeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             planner, scripted, sent = self.make_act(tmp)
             scripted.next = (True, None, None, None)
-            for t in range(3):
+            for t in range(12):
                 planner.feed(t * 0.1, NS(screen="combat"), object())
             scripted.next = (False, 1, cards("iron_body", "lethal_strike", "ironclad"), None)
-            planner.feed(0.3, NS(screen="blessing_shop"), object(), focus_ok=False)
-            planner.feed(0.4, NS(screen="blessing_shop"), object(), focus_ok=False)
+            planner.feed(1.2, NS(screen="blessing_shop"), object(), focus_ok=False)
+            planner.feed(1.3, NS(screen="blessing_shop"), object(), focus_ok=False)
             planner.close()
             self.assertEqual(sent, [("press", "g")])
             self.assertIn("visit_interrupted", [r["event"] for r in rows(tmp)])

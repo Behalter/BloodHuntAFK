@@ -24,7 +24,7 @@ MAX_ROWS = 4000
 
 def read_frame_for_plan(image, refs, shop, balance_wanted, digits):
     """(badge, balance, cards, highlight) of one 1920x1080 frame. Pure; patched by tests. Cards and the balance only with the shop open."""
-    badge = ac.badge_present(image)
+    badge = ac.badge_visible(image)
     if shop != "open":
         return badge, None, None, None
     balance = None

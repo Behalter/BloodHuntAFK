@@ -11,7 +11,8 @@ Policy (owner-approved 2026-12-03, `docs/research/arcana_requirements_baseline.m
 
 Safety rules, each tested:
   * a purchase needs a verified match, at most FIVE purchases per match (a possible purchase counts: see below), and points available
-    (the in-shop balance when it was read, else the HUD badge: the badge is shown only while a point is available);
+    (the in-shop balance when it was read, else the HUD badge once it has read present without a gap for `badge_hold` seconds: the
+    badge is shown only while a point is available, and a short red effect over the HUD box must not pass for it);
   * all three names must be read and accepted on two consecutive samples before a click; one unread slot HOLDS the visit, the best of
     a partial read is never taken (the unread card might be the best);
   * G is a toggle: one G per attempt, a second G only after the screen has read as no-shop for `retry_gap` seconds, at most
@@ -68,6 +69,7 @@ class Config:
     max_open_attempts: int = 2
     stable_samples: int = 2
     max_unknown_in_a_row: int = 3
+    badge_hold: float = 1.0          # the badge must read present this long, without a gap, before it counts as a point (D-A3-1)
     points_per_match: int = POINTS_PER_MATCH
 
 
@@ -139,7 +141,9 @@ class Buyer:
         self.closed_since = None
         self.read_run = 0
         self.read_key = None
-        self.badge_before = None         # the badge as last seen with the shop closed
+        self.badge_before = None         # the badge as last seen with the shop closed: True only once it has persisted `badge_hold`
+        self.last_open_at = None         # when the last G was requested (a second G waits `retry_gap` after it as well)
+        self.badge_since = None          # when the current unbroken run of 'badge present' (shop closed) began
         self.ignoring = False            # a visit we ended while the shop stayed open (the owner's): left alone until it closes
         self._reset_visit()
 
@@ -176,7 +180,7 @@ class Buyer:
         else:
             self.open_run = 0
             if o.shop == "closed":
-                self.badge_before = o.badge
+                self._track_badge(o)
                 self.ignoring = False
                 if self.closed_since is None:
                     self.closed_since = o.now
@@ -189,6 +193,19 @@ class Buyer:
             self.read_key = key
         else:
             self.read_run, self.read_key = 0, None
+
+    def _track_badge(self, o):
+        """A real badge stays for seconds; a red or orange combat effect crossing the HUD box can read present for a fraction of a second
+        (the false opening of stage B2). So a present badge counts as a point (True) only after an unbroken `badge_hold`; before that it is
+        unknown (None, never "no point" and never "a point"); absent is False. An unread badge (None) changes nothing but is unknown."""
+        if o.badge is True:
+            if self.badge_since is None:
+                self.badge_since = o.now
+            held = o.now - self.badge_since >= self.cfg.badge_hold
+            self.badge_before = True if held else None
+        else:
+            self.badge_since = None                  # absent, or unread: the run is broken
+            self.badge_before = None if o.badge is None else False
 
     @property
     def shop_open(self):
@@ -215,7 +232,7 @@ class Buyer:
         if o.balance is not None:
             return o.balance >= 1
         if o.shop != "open":
-            return o.badge
+            return self.badge_before                 # the persisted badge, never the raw sample (D-A3-1)
         return True if self.points_assumed else self.badge_before
 
     # ----------------------------------------------------------------------------- the step
@@ -293,9 +310,10 @@ class Buyer:
             return Decision("hold", "shop_state_unknown")
         if self.attempts >= cfg.max_open_attempts:
             return Decision("hold", "open_attempts_used")
-        if self.attempts and o.now - self.closed_since < cfg.retry_gap:
+        if self.attempts and (o.now - self.closed_since < cfg.retry_gap or o.now - self.last_open_at < cfg.retry_gap):
             return Decision("hold", "retry_gap")
         self.attempts += 1
+        self.last_open_at = o.now
         self.visit_start = o.now
         self.opened_by_us = True
         self._log(o.now, "open_requested", f"attempt={self.attempts}")

@@ -68,7 +68,7 @@ def replay(path, root=Path(".")):
             strip, scores = obs.read_frame(frame, digits)
             text, _, _ = obs.decide_balance(scores)
             balance = int(text) if text else None
-        badge = ac.badge_present(frame)
+        badge = ac.badge_visible(frame)
         badge_log.append((t, shop, badge))
         o = ab.Obs(now=t, shop=shop, badge=badge, balance=balance, cards=ac.read_cards(frame, refs) if shop == "open" else None,
                    highlight=ac.highlighted(frame) if shop == "open" else None, match=1, attribution="verified",

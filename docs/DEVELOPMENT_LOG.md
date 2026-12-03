@@ -360,3 +360,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-03 -- A3 first live test (plan only)
 - I checked the two plan-only sessions against your recording. Every card the bot planned was the one you took and the top one by your order, and it sent nothing. It named three of the five shops live: one shop closed too fast for its half-second check, and the last one ran into the known overlay stop when it opened right after a wave. The same recording replayed at ten checks a second names all five correctly. I don't think another plan-only session is needed. Section 0.44.
+
+## 2026-12-03 -- Fixing the false shop opening
+- The bot opened an empty shop because a red lightning effect passed over the small HUD icon that says a point is available. I measured that icon on all six recordings: false readings last under half a second, or happen in the red boss arena where the HUD label is missing; real ones last a second or more. The bot now needs the label next to the icon and needs the icon to stay for a full second before it treats it as a point. All false readings are rejected, the planner still names the right card on all ten labelled visits, and the tests pass. Nothing is rebuilt yet; that needs approval. Section 0.47.

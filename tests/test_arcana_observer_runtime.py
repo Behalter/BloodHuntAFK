@@ -180,6 +180,8 @@ def gap():
 BUY_FLOW = (ARM + [ACTIVE] * 2 + [closed_with_badge()] * 15 + [planned_shop(("iron_body", "first_blood", "ironclad"))] * 8
             + [gap()] * 6 + [END] * 2)
 NO_POINT_FLOW = ARM + [ACTIVE] * 2 + [gap()] * 30 + [END] * 2
+# a red effect over the badge box for one or two ticks (D-A3-1, recorded at stage B2), then nothing: no point is available
+FLICKER_FLOW = (ARM + [ACTIVE] * 2 + [gap()] * 14 + [closed_with_badge()] * 2 + [gap()] * 14 + [END] * 2)
 
 
 class ArcanaBuyRuntimeTests(unittest.TestCase):
@@ -211,6 +213,16 @@ class ArcanaBuyRuntimeTests(unittest.TestCase):
         self.assertEqual([p for p in on.presses if p[1] != "g"], off.presses)
         self.assertEqual(self.g_presses(on), [])
         self.assertEqual(on.clicks, off.clicks)
+
+    def test_a_flicker_of_the_badge_never_opens_the_store(self):
+        f = run(FLICKER_FLOW, arcana=True, arcana_buy=True)
+        self.assertEqual(self.g_presses(f), [])
+        self.assertEqual(f.clicks, [])
+
+    def test_a_badge_that_stays_does_open_the_store(self):
+        steady = ARM + [ACTIVE] * 2 + [gap()] * 12 + [closed_with_badge()] * 5 + [planned_shop(("iron_body", "first_blood", "ironclad"))] * 8 + [gap()] * 6 + [END] * 2
+        f = run(steady, arcana=True, arcana_buy=True)
+        self.assertEqual(len(self.g_presses(f)), 1)
 
     def test_no_visit_starts_within_five_seconds_of_a_rune_tap(self):
         flow = ARM + [ACTIVE] * 2 + [closed_with_badge()] * 6 + [END] * 2          # about 3 s after the tap

@@ -19,6 +19,10 @@ Plan only: with `WAVE_ARCANA_OBSERVE` and `WAVE_ARCANA_PLAN` both on, the bot wa
 
 Play as usual and open and use the shop by hand. Afterwards the plan can be compared with what was actually chosen. Nothing the planner writes reaches a decision of the bot. A failure inside it disables it once and the run carries on.
 
+## Badge gate (defect D-A3-1)
+
+The point badge starts a visit, so it is accepted only when it is the real one: `badge_visible` needs the white ARCANA STORE label beside the red card icon (a red scene with no HUD, such as the boss arena, fills the icon box for seconds), and the buyer counts the badge as a point only after it has read present without a gap for `badge_hold` (1.0 s; a red or orange combat effect crossed the box for about 0.2 s on the B2 recording and opened an empty shop). A present badge that has not yet persisted is unknown, not "no point" and not "a point"; a read in-shop balance still decides first, and a read zero still blocks a click. `python -m scripts.arcana_badge_scan RECORDING...` lists every run of the badge on a recording with its length and label share. The cost is that the bot opens the store about one second after the badge appears.
+
 ## Limits
 
 One resolution; one machine; card references come from two recordings (five cards have a single recording's worth of references); the runtime samples at about 2 Hz, so an owner-visit shorter than two samples may be missed; the confirmation of a purchase is a proposal, not a validated indicator, and in plan mode it is never evaluated against a click of the bot's own.
