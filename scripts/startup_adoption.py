@@ -113,6 +113,9 @@ class Inputs:
     chrono_event: str = "unknown"         # active | inactive | unknown; unknown is never treated as inactive
     latch_feed_active: bool = True        # the runtime's latch feed ran on the card screens (False while unarmed)
     victory_verified: bool = False        # the runtime's two-victory-frame rule has fired
+    # Feature #7 (defeat handling): the same two-frame rule has fired for the positive DEFEAT header. It unlocks the
+    # same navigation as a victory but is NEVER counted as a victory (`victory_verified` alone feeds the counters).
+    defeat_verified: bool = False
     replay_button_active: bool = False    # the runtime's One More Round check
     defeat_seen: bool = False             # placeholder: no detector exists yet (evidence needed)
     defeat_handling_available: bool = False   # a defeat/draw detector and its handling exist (none does yet)
@@ -376,7 +379,7 @@ class AdoptionMachine:
                     return emit(HOLD_OPERATOR,
                                 "results_not_advancing: SPACE is held to protect the Chrono reward; an operator "
                                 "may press SPACE, and the closeout timeout still applies", future, blocked)
-            elif inp.victory_verified:
+            elif inp.victory_verified or inp.defeat_verified:
                 future.append("space_advance")
             else:
                 blocked.append("space")                   # no navigation before a verified victory
@@ -396,7 +399,7 @@ class AdoptionMachine:
                 proceeded_unobserved = True               # S1c: logged below, never silent, never a hold
             else:
                 return emit(HOLD_OPERATOR, f"{label} (coverage={cov}): an operator decides", (), blocked + ["replay", "space"])
-        if not inp.victory_verified:
+        if not (inp.victory_verified or inp.defeat_verified):
             return emit(PROTECTIVE_HOLD, "victory_not_verified: no navigation before a verified victory", (),
                         blocked + ["replay", "space"])
         if not inp.replay_button_active:
@@ -404,4 +407,5 @@ class AdoptionMachine:
                         blocked + ["replay"])
         tag = (" [chrono_window_unobserved: the previous match's reward window was not observed, so its reward state "
                "is unknown; replay proceeds under the S1c policy]") if proceeded_unobserved else ""
-        return emit(ADOPT_CLOSEOUT, "final summary: verified victory and active button" + tag, ("guarded_replay",), blocked)
+        outcome = "defeat" if inp.defeat_verified and not inp.victory_verified else "victory"
+        return emit(ADOPT_CLOSEOUT, f"final summary: verified {outcome} and active button" + tag, ("guarded_replay",), blocked)

@@ -40,6 +40,14 @@ class MarkerTests(unittest.TestCase):
         self.assertLess(self.marker.score(frame_with(banner(2))), 0.3)
         self.assertFalse(self.marker.hit(frame_with(banner(2))))
 
+    def test_the_threshold_sits_between_a_partial_match_and_a_full_one(self):
+        a, b = banner(1).astype(float), banner(2).astype(float)
+        half = np.clip(0.5 * a + 0.5 * b, 0, 255).astype(np.uint8)       # correlation about 0.7
+        nearly = np.clip(0.95 * a + 0.05 * b, 0, 255).astype(np.uint8)   # correlation above 0.99
+        self.assertTrue(0.5 < self.marker.score(frame_with(half)) < 0.85)
+        self.assertFalse(self.marker.hit(frame_with(half)))
+        self.assertTrue(self.marker.hit(frame_with(nearly)))
+
     def test_a_blank_frame_is_not_a_hit_and_not_an_error(self):
         self.assertFalse(self.marker.hit(np.zeros((1080, 1920, 3), np.uint8)))
 

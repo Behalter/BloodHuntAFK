@@ -60,6 +60,16 @@ def run(profile, refit, keys, status, start_delay):
     except Exception as exc:
         fail(f"Invalid recognition bundle: {bundle}: {exc}")
     app_log(f"Loaded 19 recognition templates from {bundle}")
+    defeat_marker = defeat_adjust = None
+    if getattr(settings, "WAVE_DEFEAT", False):
+        from scripts.defeat_marker import adjust as defeat_adjust, load_optional as load_defeat
+        try:
+            defeat_marker = load_defeat(bundle)
+        except Exception as exc:
+            fail(f"Invalid defeat header in the recognition bundle: {bundle}: {exc}")
+        if defeat_marker is None:
+            fail(f"WAVE_DEFEAT is on but the recognition bundle has no defeat header: {bundle}")
+        app_log("EXPERIMENTAL defeat handling is ON (WAVE_DEFEAT); supervised testing only.")
     from scripts.chrono_detector import ChronoDetector
     from scripts.chrono_flow import ChronoFlow, RewardLatch
     chrono = None
@@ -194,6 +204,8 @@ def run(profile, refit, keys, status, start_delay):
     summary_streak = 0
     victory_streak = 0
     victory_observed = False
+    defeat_streak = 0
+    defeat_observed = False       # Feature #7: a positive DEFEAT header seen twice (WAVE_DEFEAT); never a victory
     attempts = acknowledged = interrupted = 0
     confirmed_cancels = 0
     terminal_interruption = False
@@ -254,8 +266,15 @@ def run(profile, refit, keys, status, start_delay):
             # that could be bypassed ever leads to one click; see scripts/startup_adopter.py.
             if getattr(settings, "WAVE_STARTUP_ADOPT", False):
                 from scripts.startup_adopter import StartupAdopter
-                startup_adopter = StartupAdopter(chrono is not None)
+                startup_adopter = StartupAdopter(
+                    chrono is not None, defeat=defeat_marker is not None,
+                    advance=bool(getattr(settings, "WAVE_STARTUP_ADVANCE", False)),
+                    hero=bool(getattr(settings, "WAVE_STARTUP_HERO", False)))
                 app_log("EXPERIMENTAL startup adoption is ON (WAVE_STARTUP_ADOPT); supervised testing only.")
+                if startup_adopter.advance:
+                    app_log("EXPERIMENTAL startup screen advance is ON (WAVE_STARTUP_ADVANCE); supervised testing only.")
+                if startup_adopter.hero:
+                    app_log("EXPERIMENTAL startup hero hand-over is ON (WAVE_STARTUP_HERO); supervised testing only.")
             # Observation-only diagnostics (BUG-002); no effect on decisions.
             if getattr(settings, "WAVE_TRACE", True):
                 trace = DetectorTrace(args.output / "detector_trace.csv", on_error=app_log)
@@ -316,7 +335,7 @@ def run(profile, refit, keys, status, start_delay):
                     # Discard pre-pause observation streaks, not action history.
                     last = None
                     prep_streak = hero_streak = cancel_streak = 0
-                    summary_streak = victory_streak = nav_streak = storage_streak = 0
+                    summary_streak = victory_streak = defeat_streak = nav_streak = storage_streak = 0
                     nav_candidate = closeout_previous = None
                     uncertain_since = cooldown_since = last_heal = None
                     arm_since = resumed
@@ -399,6 +418,8 @@ def run(profile, refit, keys, status, start_delay):
                 image = normalize(frame)
                 d = detect(image, wave)
                 p = post.classify(image)
+                if defeat_marker is not None:
+                    p = defeat_adjust(p, defeat_marker.hit(image))   # a positively seen DEFEAT banner labels the screen
                 boss_info = None
                 if boss_cue is not None:
                     d, boss_info = boss_cue.apply(d, p, image, getattr(wave, "f_glyph", None))
@@ -428,6 +449,19 @@ def run(profile, refit, keys, status, start_delay):
                     return (foreground() and not stop_requested() and not keys.paused
                             and not time_limit() and winapi.game_area() == area and winapi._game_hwnd == hwnd
                             and time.monotonic() - tick <= 0.75)
+
+                def has_outcome(markers):
+                    """A positive victory or defeat header. `defeat_header` exists only with WAVE_DEFEAT on."""
+                    return "victory_header" in markers or "defeat_header" in markers
+
+                def count_outcome():
+                    """A completed match: a victory counts as before; a defeat is counted separately, never as a victory."""
+                    nonlocal completed
+                    if defeat_observed and not victory_observed:
+                        status.stats["defeats"] += 1
+                    else:
+                        completed += 1
+                        status.stats["victories"] += 1
 
                 def click_local(point):
                     if point is None or not (0 <= point[0] < w and 0 <= point[1] < h):
@@ -577,7 +611,7 @@ def run(profile, refit, keys, status, start_delay):
                     if (not replay_seen and not smelt_used and settings.RUN_ROUTINES
                             and settings.BACKUP_ROUTINE_AFTER > 0
                             and row.screen == "final_summary"
-                            and "victory_header" in p.markers and "summary" in p.markers
+                            and has_outcome(p.markers) and "summary" in p.markers
                             and last_replay_at is not None
                             and tick - last_replay_at >= settings.REPEAT_CLICK_AFTER):
                         retry = vision.best(small, [nav_templates["click_one_more_round"]], skip_dimmed=True)
@@ -633,8 +667,8 @@ def run(profile, refit, keys, status, start_delay):
                         uncertain_since = closeout_since = closeout_previous = None
                         closeout_seen = {"screens": [], "markers": [], "replay_last": False, "replay_ever": False,
                                          "skip_last": False, "skip_ever": False}
-                        summary_streak = victory_streak = 0
-                        victory_observed = False
+                        summary_streak = victory_streak = defeat_streak = 0
+                        victory_observed = defeat_observed = False
                         attempts = acknowledged = interrupted = skip_count = nav_streak = 0
                         retry_budget = RecoveryRetryBudget()
                         deferred_intent = None
@@ -668,7 +702,11 @@ def run(profile, refit, keys, status, start_delay):
                                             if chrono is not None and row.screen in ("progression", "results") else None)
                             adopt = startup_adopter.step(
                                 now, row, lambda: vision.best(vision.shrink(frame), [nav_templates["click_one_more_round"]],
-                                                              skip_dimmed=True), chrono_obs=adopt_chrono)
+                                                              skip_dimmed=True), chrono_obs=adopt_chrono,
+                                skip_provider=lambda: vision.best(vision.shrink(frame), [nav_templates["click_skip"]],
+                                                                  skip_dimmed=True),
+                                hero_provider=lambda: (hero_score(image, "thor") >= 0.90, hero_score(image, "confirm") >= 0.90,
+                                                       hero_score(image, "cancel") >= 0.90))
                             for adopt_status, adopt_details in adopt.rows:
                                 log("startup", adopt_status, adopt_details)
                         except Exception as exc:
@@ -684,7 +722,9 @@ def run(profile, refit, keys, status, start_delay):
                                 break
                             startup_adopter.note_click(now)
                             # An adopted replay is not a match and not a victory: its Rune history is unknown.
-                            status.stats["adopted replays"] += 1
+                            # A replay adopted from a defeat is counted on its own line.
+                            status.stats["adopted defeat replays" if startup_adopter.outcome == "defeat"
+                                         else "adopted replays"] += 1
                             log("replay", "attempt", f"original template score={score:.3f} " + startup_adopter.replay_text())
                             status.stats["click_one_more_round"] += 1
                             replay_clicks = 1
@@ -695,6 +735,34 @@ def run(profile, refit, keys, status, start_delay):
                             replay_seen = hero_verified = hero_attempted = False
                             hero_streak = cancel_streak = prep_streak = 0
                             startup_finish("adopted_replay")
+                            continue
+                        if adopt is not None and adopt.action == "advance_space":
+                            # The same bounded SPACE rule as the closeout below: the original template on screen on two
+                            # consecutive samples, 3 s apart, at most five presses, no key held.
+                            if not safe_input() or winapi.user32.GetAsyncKeyState(0x20) & 0x8000:
+                                if keys.paused and not keys.quit:
+                                    continue
+                                outcome = "ABORTED: startup SPACE preflight failed."
+                                break
+                            log("space", "attempt", f"startup advance; original SPACE template score={adopt.skip_hit[1]:.3f}")
+                            inputs.press("space")
+                            status.stats["click_skip"] += 1
+                            status.stats["adopted advances"] += 1
+                            startup_adopter.note_space(now)
+                        if adopt is not None and adopt.action == "hero_handoff":
+                            # No click here: the next-match wait below performs its own single guarded Confirm for Thor,
+                            # waits for the acknowledgement and for preparation, exactly as after a replay.
+                            startup_adopter.note_handoff()
+                            status.stats["adopted hero hand-overs"] += 1
+                            log("startup", "hero_handoff", "verified Thor and an active Confirm; the next-match wait takes over")
+                            launch_intent = "startup_hero"
+                            waiting_next = True
+                            next_since = time.monotonic()
+                            replay_seen = True
+                            hero_verified = hero_attempted = False
+                            hero_streak = cancel_streak = prep_streak = 0
+                            last_replay_at = None
+                            startup_finish("hero_handoff")
                             continue
                     prep_streak = prep_streak + 1 if (
                         row.screen == "preparation" and row.visible_rune == "ready") else 0
@@ -817,6 +885,14 @@ def run(profile, refit, keys, status, start_delay):
                     if victory_streak >= 2 and not victory_observed:
                         victory_observed = True
                         log("", "victory_seen", "two consecutive positive victory observations")
+                    defeat_frame = (defeat_marker is not None
+                                    and row.screen in {"progression", "results", "final_summary"}
+                                    and "defeat_header" in p.markers and "victory_header" not in p.markers)
+                    defeat_streak = defeat_streak + 1 if defeat_frame else 0
+                    if defeat_streak >= 2 and not defeat_observed and not victory_observed:
+                        defeat_observed = True
+                        log("", "defeat_seen", "two consecutive positive defeat observations")
+                    outcome_observed = victory_observed or defeat_observed
                     if chrono is not None:
                         chrono_obs = None
                         eligible_card = False
@@ -832,10 +908,10 @@ def run(profile, refit, keys, status, start_delay):
                     if chrono is not None:
                         chrono_diag.tick(now, eligible_card, chrono_obs, chrono_latch.streak, chrono_latch.available)
                     summary_frame = (row.screen == "final_summary"
-                                     and "victory_header" in p.markers
+                                     and has_outcome(p.markers)
                                      and "summary" in p.markers)
                     summary_streak = summary_streak + 1 if summary_frame else 0
-                    if summary_streak >= 2 and victory_observed:
+                    if summary_streak >= 2 and outcome_observed:
                         summary_verified = True
                     if row.screen in {"match_found", "map_loading", "hero_selection"}:
                         outcome = "STOPPED: unexpected next-match screen before replay."
@@ -873,9 +949,10 @@ def run(profile, refit, keys, status, start_delay):
                                 outcome = "STOPPED: smelting interrupted or unavailable; inspect gear screen."
                                 break
                             smelt_used = True
-                            completed += 1
-                            status.stats["victories"] += 1
-                            log("", "match_complete", "victory and final summary confirmed before storage routine")
+                            count_outcome()
+                            log("", "match_complete",
+                                ("defeat" if defeat_observed and not victory_observed else "victory")
+                                + " and final summary confirmed before storage routine")
                             launch_intent = "storage_full"
                             waiting_next = True
                             next_since = time.monotonic()
@@ -899,14 +976,21 @@ def run(profile, refit, keys, status, start_delay):
                             t = nav_templates[name]
                             score, _, contrast = vision.find(small, t)
                             scores.append(f"{name}={score:.3f}/{vision.threshold(t):.3f}, contrast={contrast:.2f}")
-                        log("", "nav_evidence", f"victory={victory_observed}; " + "; ".join(scores))
+                        log("", "nav_evidence", f"victory={victory_observed}; "
+                            + (f"defeat={defeat_observed}; " if defeat_marker is not None else "") + "; ".join(scores))
                         last_nav_report = tick
                     # Replay requires BOTH the independent summary classifier and
                     # the original active yellow button.
-                    if summary_streak >= 2 and victory_observed and replay_hit:
+                    if summary_streak >= 2 and outcome_observed and replay_hit:
                         all_accounted = acknowledged > 0 and accounted(attempts, acknowledged, interrupted, require_attempt=True)
                         final_interrupted = terminal_interruption and attempts == acknowledged + interrupted + 1
-                        if not (all_accounted or final_interrupted):
+                        if defeat_observed and not victory_observed:
+                            # A death can interrupt the Rune controller anywhere, so the acknowledgement accounting that
+                            # protects a victory is reported here and does not gate the replay after a defeat.
+                            if not (all_accounted or final_interrupted):
+                                log("", "defeat_accounting", f"attempts={attempts}; acknowledged={acknowledged}; "
+                                    f"interrupted={interrupted}; not gating the replay after a defeat")
+                        elif not (all_accounted or final_interrupted):
                             outcome = "STOPPED: victory observed but nonterminal Rune attempt unacknowledged."
                             break
                         if chrono is not None and chrono_latch.available:
@@ -924,11 +1008,11 @@ def run(profile, refit, keys, status, start_delay):
                                 continue
                             outcome = "ABORTED: replay preflight failed."
                             break
-                        completed += 1
-                        status.stats["victories"] += 1
+                        count_outcome()
+                        kind = "defeat" if defeat_observed and not victory_observed else "victory"
                         log("", "match_complete",
-                            "victory and final summary confirmed; final Rune unacknowledged"
-                            if final_interrupted else "victory and final summary confirmed")
+                            f"{kind} and final summary confirmed; final Rune unacknowledged"
+                            if final_interrupted else f"{kind} and final summary confirmed")
                         chrono_summarize("replay")
                         log("replay", "attempt", f"original template score={score:.3f}")
                         status.stats["click_one_more_round"] += 1
@@ -945,7 +1029,7 @@ def run(profile, refit, keys, status, start_delay):
                     # Unknown frames may be an MVP animation; require prior
                     # positive victory, no conflicting evidence, no final button,
                     # and never use SPACE on a known gameplay/hero screen.
-                    eligible = (victory_observed and not replay_hit and skip_hit
+                    eligible = (outcome_observed and not replay_hit and skip_hit
                                 and row.screen in {"victory_banner", "mvp", "progression", "results", "unknown"}
                                 and row.reason not in {"classifier_disagreement", "unresolved_screen_markers"}
                                 and d.phase not in {Phase.PREPARATION, Phase.COMBAT})

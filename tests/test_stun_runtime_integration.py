@@ -15,7 +15,7 @@ from unittest.mock import patch
 import bloodhunt
 from bloodhunt import wave_runtime
 from bloodhunt.wave_state import Phase, Rune
-from scripts import analyze_video, wave_templates, stun_recovery
+from scripts import analyze_video, defeat_marker, wave_templates, stun_recovery
 from scripts.analyze_video import Detection
 from scripts.post_match_detector import ScreenObservation
 from scripts.stun_recovery import classify_scores
@@ -57,12 +57,17 @@ class Clock:
 class RuntimeFixture:
     def __init__(self, frames, *, focus_after=None, pause_after=None, stop_after=None,
                  replay=False, trace=None, storage=False, pause_seconds=1., boss=None, chrono=False,
-                 startup_shadow=None, startup_adopt=None, mouse_down=False):
+                 startup_shadow=None, startup_adopt=None, mouse_down=False,
+                 defeat=None, startup_advance=None, startup_hero=None, space_held=False):
         self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
         self.boss = boss    # None = leave WAVE_BOSS_PHASE unset (runtime default: off)
         self.startup_shadow = startup_shadow   # None = leave WAVE_STARTUP_SHADOW unset (runtime default: off)
         self.app_logs = []                     # lines the runtime writes through common.log
         self.mouse_down = mouse_down           # True: a mouse button is held, so every click preflight fails
+        self.defeat = defeat                   # None = leave WAVE_DEFEAT unset (runtime default: off); frames carry `defeat`
+        self.startup_advance = startup_advance  # None = leave WAVE_STARTUP_ADVANCE unset
+        self.startup_hero = startup_hero       # None = leave WAVE_STARTUP_HERO unset; frames carry `hero` score dicts
+        self.space_held = space_held           # True: the SPACE key reads as held, so the SPACE preflight fails
         self.startup_adopt = startup_adopt     # None = leave WAVE_STARTUP_ADOPT unset (runtime default: off)
         self.chrono = chrono   # True: WAVE_CHRONO on; frames carry a `chrono` observation (default: no card)
         self.storage = storage          # True: summary frames marked "storage" show the warning
@@ -141,6 +146,12 @@ class RuntimeFixture:
                 settings.WAVE_STARTUP_SHADOW = self.startup_shadow
             if self.startup_adopt is not None:
                 settings.WAVE_STARTUP_ADOPT = self.startup_adopt
+            if self.defeat is not None:
+                settings.WAVE_DEFEAT = self.defeat
+            if self.startup_advance is not None:
+                settings.WAVE_STARTUP_ADVANCE = self.startup_advance
+            if self.startup_hero is not None:
+                settings.WAVE_STARTUP_HERO = self.startup_hero
             if self.chrono:
                 settings.WAVE_CHRONO = True
                 (root / 'profiles' / '16x9').mkdir(parents=True, exist_ok=True)
@@ -159,7 +170,7 @@ class RuntimeFixture:
                             return t, .99, (100, 100)
                 if getattr(image, 'skip', False) and any(t.name == 'click_skip' for t in refs):
                     return next(t for t in refs if t.name == 'click_skip'), .99, (100, 100)
-                if self.replay and image.p.screen == "final_summary":
+                if self.replay and (image.p.screen == "final_summary" or getattr(image, "button", False)):
                     for t in refs:
                         if t.name == "click_one_more_round":
                             return t, .99, (100, 100)
@@ -168,7 +179,7 @@ class RuntimeFixture:
                         find=lambda *a:(.1,None,0.), threshold=lambda _: .8,
                         click_point=lambda *a:(100,100))
             winapi = NS(user32=NS(GetForegroundWindow=self.foreground,
-                                  GetAsyncKeyState=lambda _:0),
+                                  GetAsyncKeyState=lambda key: 0x8000 if (self.space_held and key == 0x20) else 0),
                         _game_hwnd=1, game_in_front=lambda:True, is_game=lambda h:h==1,
                         game_area=lambda:(0,0,1920,1080), mouse_down=lambda:self.mouse_down)
             inputs = NS(press=lambda key:self.presses.append((self.index,key)),
@@ -191,6 +202,20 @@ class RuntimeFixture:
                                              lambda _: (None, NS(classify=lambda x:x.p), {})))
             stack.enter_context(patch.object(stun_recovery, "AbilityDetector",
                                              lambda:NS(classify=lambda x:x.ability)))
+            if self.defeat:
+                # the real `adjust` labels the screen; only the pixel match is replaced by the frame's `defeat` flag
+                stack.enter_context(patch.object(defeat_marker, "load_optional", lambda _path: NS(
+                    hit=lambda image: bool(getattr(image, "defeat", False)))))
+            if self.startup_hero is not None:
+                # hero scores come from the frame's `hero` dict: the crop is replaced by (frame, name)
+                import cv2
+                import numpy as np
+                stack.enter_context(patch.object(wave_templates, "hero_crop", lambda image, name: (image, name)))
+                stack.enter_context(patch.object(
+                    cv2, "matchTemplate", lambda crop, ref, method: np.array(
+                        [[getattr(crop[0], "hero", {}).get(crop[1], 0.)]], dtype=np.float32)))
+                stack.enter_context(patch.object(wave_templates, "load_bundle", lambda _: (
+                    None, NS(classify=lambda x: x.p), {"thor": 0, "confirm": 0, "cancel": 0})))
             wave_runtime.run(profile, lambda _:profile, self.keys, self.status, 0)
             with (root/"wave_session_test"/"actions.csv").open(newline="", encoding="utf-8") as stream:
                 self.events = list(csv.DictReader(stream))

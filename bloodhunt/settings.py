@@ -87,5 +87,8 @@ WAVE_HEAL = False           # optional healing during observed combat cooldown; 
 
 WAVE_CHRONO = False         # optionally collect available Chrono Rush rewards in wave-aware mode
 WAVE_STARTUP_ADOPT = False   # EXPERIMENTAL, supervised testing only: if the bot is started on a final summary with a verified victory and no Chrono reward could be bypassed, click One More Round once (needs wave-aware mode)
+WAVE_DEFEAT = False        # EXPERIMENTAL, supervised testing only: recognise the DEFEAT screens and treat a defeat like a victory for the post-match flow: advance the screens and click One More Round, counted separately from victories (needs wave-aware mode)
+WAVE_STARTUP_ADVANCE = False # EXPERIMENTAL, supervised testing only: if the bot is started on the victory or defeat progression or results screens, press SPACE (bounded) to reach One More Round, unless a Chrono reward could be bypassed (needs wave-aware mode and WAVE_STARTUP_ADOPT)
+WAVE_STARTUP_HERO = False   # EXPERIMENTAL, supervised testing only: if the bot is started on character select with Thor and an active Confirm button, confirm Thor once and continue into the match (needs wave-aware mode and WAVE_STARTUP_ADOPT)
 WAVE_STARTUP_SHADOW = False  # EXPERIMENTAL, supervised testing only: log what a screen-aware startup would conclude (observation only; sends no input)
 WAVE_BOSS_PHASE = False     # EXPERIMENTAL, supervised testing only: also recognise boss fights the standard wave detector misses (needs wave-aware mode)
