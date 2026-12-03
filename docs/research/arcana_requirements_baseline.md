@@ -26,6 +26,20 @@ Every row is **owner-confirmed**: it is the owner's statement of how the game wo
 | M16 | The overview lists the 11 Common Arcana and was the original reference for the catalog.                                                                                                                                                                       | Consistent (all 11 names and effect numbers match the catalog; the wording matches the shop).                                                                                   |
 | M17 | Common Arcana are universal across playable characters: there are no Thor-exclusive or character-specific Arcana cards. The catalog is universal; the provisional strategy ratings are character-specific.                                                    | Not testable (only Thor was played).                                                                                                                                            |
 
+## 1a. Terms and the per-match point budget (owner clarification, 2026-12-03)
+
+A **complete match always awards exactly five Arcana points**: one at match start and one after each of the four pre-boss waves, none after the boss. This is a confirmed, deterministic game mechanic (M2), not an assumption and not a typical value. The owner's earlier wording the same day that a match might award fewer than five is **superseded**. The player may redeem fewer than five; the game does not award fewer in a complete match. (A match that ends early, for example by defeat before the fourth wave, has simply not reached the later awards.)
+
+| Term | Meaning |
+|---|---|
+| Points awarded | Credited by the game on its fixed schedule: five in a complete match. Never by reopening the shop. |
+| Points available | The balance shown in the shop: awarded minus redeemed so far. Unspent points accumulate (M4). |
+| Points redeemed | Spent on cards. One point per card (M3). The player chooses how many, from 0 to the balance. |
+| Cards purchased | One per redeemed point, so at most five in a complete match. |
+| Shop visits | Each opening of the shop. Unlimited, and a visit earns nothing (requirement 4). |
+
+Consequences: purchases per match never exceed five (a count above five for one match means the data is wrong, most likely the visits were attributed to the wrong match, as in D-A1-1); five redeemed points leave a balance of zero; the first point exists from the start of the match, so a visit during the preparation of a new match belongs to that new match.
+
 ## 2. Product requirements that follow
 
 1. **Points bound purchases.** A purchase needs a balance of at least one. Nothing else in the game limits how many selections are made in a visit or a phase.
