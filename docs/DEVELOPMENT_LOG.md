@@ -317,3 +317,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-02 -- S2 accepted as the internal v1.4 baseline
 - The owner and PM approved frozen S2 (d14ec12) as the internal v1.4 baseline on the strength of the V1-V8 live results. Recorded in register section 0.29, with the storage-warning limitation clarified as inherited (same check in RC3 and S1b), found by reading the code, never seen live and with no known frequency; all other limitations kept. Documentation only: no code change, rebuild, merge, tag or release, and the S2 install and archive are untouched. Next priority is Feature #6 (Arcana Store).
+
+## 2026-12-02 -- Feature #6: additional recordings reviewed
+- Before the observation-only build, I scored every other recording on the gaming PC against the shop title and the other screen markers. Two older calibration clips turned out to contain real shop screens that the Arcana research never looked at (one is a whole five-visit match); nothing in them adds a new balance, a second selection in a visit, a purchase display or another resolution. The eight June screen recordings are unrelated. A timing trap: these clips are variable frame rate, so a seek by time and a read by frame index land on different screens. Register section 0.30, review in docs/research/arcana_additional_recordings_review.md. No code change.
