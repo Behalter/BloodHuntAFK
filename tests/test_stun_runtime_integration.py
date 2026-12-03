@@ -58,7 +58,7 @@ class RuntimeFixture:
     def __init__(self, frames, *, focus_after=None, pause_after=None, stop_after=None,
                  replay=False, trace=None, storage=False, pause_seconds=1., boss=None, chrono=False,
                  startup_shadow=None, startup_adopt=None, mouse_down=False,
-                 defeat=None, startup_advance=None, startup_hero=None, space_held=False):
+                 defeat=None, startup_advance=None, startup_hero=None, space_held=False, arcana=None, arcana_reader=None):
         self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
         self.boss = boss    # None = leave WAVE_BOSS_PHASE unset (runtime default: off)
         self.startup_shadow = startup_shadow   # None = leave WAVE_STARTUP_SHADOW unset (runtime default: off)
@@ -69,6 +69,8 @@ class RuntimeFixture:
         self.startup_hero = startup_hero       # None = leave WAVE_STARTUP_HERO unset; frames carry `hero` score dicts
         self.space_held = space_held           # True: the SPACE key reads as held, so the SPACE preflight fails
         self.startup_adopt = startup_adopt     # None = leave WAVE_STARTUP_ADOPT unset (runtime default: off)
+        self.arcana = arcana                   # None = leave WAVE_ARCANA_OBSERVE unset (runtime default: off)
+        self.arcana_reader = arcana_reader     # None = frames carry `strip` (a number) and `bal` (digit scores)
         self.chrono = chrono   # True: WAVE_CHRONO on; frames carry a `chrono` observation (default: no card)
         self.storage = storage          # True: summary frames marked "storage" show the warning
         self.routine_calls = []         # (observer is not None) per guarded routine call
@@ -148,6 +150,8 @@ class RuntimeFixture:
                 settings.WAVE_STARTUP_ADOPT = self.startup_adopt
             if self.defeat is not None:
                 settings.WAVE_DEFEAT = self.defeat
+            if self.arcana is not None:
+                settings.WAVE_ARCANA_OBSERVE = self.arcana
             if self.startup_advance is not None:
                 settings.WAVE_STARTUP_ADVANCE = self.startup_advance
             if self.startup_hero is not None:
@@ -202,6 +206,14 @@ class RuntimeFixture:
                                              lambda _: (None, NS(classify=lambda x:x.p), {})))
             stack.enter_context(patch.object(stun_recovery, "AbilityDetector",
                                              lambda:NS(classify=lambda x:x.ability)))
+            if self.arcana:
+                import importlib
+                import numpy as np
+                # the runtime imports the module while sys.modules is patched, so ask sys.modules, not the package attribute
+                arcana_observer = importlib.import_module("scripts.arcana_observer")
+                stack.enter_context(patch.object(arcana_observer, "read_frame", self.arcana_reader or (
+                    lambda image, digits: (np.full((44, 60), float(getattr(image, "strip", 0.)), np.float32),
+                                           getattr(image, "bal", None)))))
             if self.defeat:
                 # the real `adjust` labels the screen; only the pixel match is replaced by the frame's `defeat` flag
                 stack.enter_context(patch.object(defeat_marker, "load_optional", lambda _path: NS(
@@ -221,6 +233,11 @@ class RuntimeFixture:
                 self.events = list(csv.DictReader(stream))
             with (root/"wave_session_test"/"samples.csv").open(newline="", encoding="utf-8") as stream:
                 self.samples = list(csv.DictReader(stream))
+            arcana_path = root/"wave_session_test"/"arcana_trace.csv"
+            self.arcana_rows = None
+            if arcana_path.exists():
+                with arcana_path.open(newline="", encoding="utf-8") as stream:
+                    self.arcana_rows = list(csv.DictReader(stream))
             trace_path = root/"wave_session_test"/"detector_trace.csv"
             self.trace_rows = None
             if trace_path.exists():

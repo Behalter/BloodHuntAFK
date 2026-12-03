@@ -210,8 +210,8 @@ class NameReads(unittest.TestCase):
 
 class Boundaries(unittest.TestCase):
     def test_not_in_the_runtime_and_no_threshold_or_input(self):
-        runtime = (ROOT / "bloodhunt" / "wave_runtime.py").read_text(encoding="utf-8").lower()
-        self.assertNotIn("arcana", runtime)
+        from tests.arcana_guard import assert_runtime_wires_only_the_observer
+        assert_runtime_wires_only_the_observer(self)
         text = (ROOT / "scripts" / "arcana_robustness_assessment.py").read_text(encoding="utf-8")
         for word in ("threshold =", "threshold=", "set_threshold", "tolerance", "pyautogui", "keyboard", "click(", "press(", "subprocess", "socket"):
             self.assertNotIn(word, text)

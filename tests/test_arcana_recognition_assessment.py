@@ -236,8 +236,8 @@ class TruthLabels(unittest.TestCase):
 
 class Boundaries(unittest.TestCase):
     def test_the_modules_are_not_in_the_runtime_and_set_no_threshold(self):
-        runtime = (ROOT / "bloodhunt" / "wave_runtime.py").read_text(encoding="utf-8").lower()
-        self.assertNotIn("arcana", runtime)
+        from tests.arcana_guard import assert_runtime_wires_only_the_observer
+        assert_runtime_wires_only_the_observer(self)
         for name in ("arcana_offline_readers.py", "arcana_recognition_assessment.py"):
             text = (ROOT / "scripts" / name).read_text(encoding="utf-8")
             for word in ("threshold =", "threshold=", "set_threshold", "tolerance"):

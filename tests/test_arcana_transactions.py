@@ -81,8 +81,8 @@ class LegacyControllerCharacterization(unittest.TestCase):
 
 class NotIntegrated(unittest.TestCase):
     def test_the_runtime_does_not_import_any_arcana_module(self):
-        runtime = (ROOT / "bloodhunt" / "wave_runtime.py").read_text(encoding="utf-8")
-        self.assertNotIn("arcana", runtime.lower())
+        from tests.arcana_guard import assert_runtime_wires_only_the_observer
+        assert_runtime_wires_only_the_observer(self)
 
     def test_the_model_sends_no_input_and_reads_no_screen(self):
         text = (ROOT / "scripts" / "arcana_transactions.py").read_text(encoding="utf-8")

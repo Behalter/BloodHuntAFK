@@ -239,7 +239,7 @@ def run(profile, refit, keys, status, start_delay):
     chrono_flow = None
     chrono_diag = ChronoMatchDiagnostics(match) if chrono is not None else None   # D1/D2: observation only
     outcome = "STOPPED: MAX_HOURS reached."
-    trace = storage_observer = boss_cue = startup_shadow = startup_adopter = None
+    trace = storage_observer = boss_cue = startup_shadow = startup_adopter = arcana_observer = None
     try:
         with (args.output / "samples.csv").open("x", newline="", encoding="utf-8") as sf, \
              (args.output / "actions.csv").open("x", newline="", encoding="utf-8") as af:
@@ -275,6 +275,18 @@ def run(profile, refit, keys, status, start_delay):
                     app_log("EXPERIMENTAL startup screen advance is ON (WAVE_STARTUP_ADVANCE); supervised testing only.")
                 if startup_adopter.hero:
                     app_log("EXPERIMENTAL startup hero hand-over is ON (WAVE_STARTUP_HERO); supervised testing only.")
+            # EXPERIMENTAL, default OFF: observation-only Arcana Store observer (Feature #6). It watches frames the loop has
+            # already classified and writes arcana_trace.csv; it never sends input and nothing reads its output.
+            if getattr(settings, "WAVE_ARCANA_OBSERVE", False):
+                from scripts.arcana_observer import ArcanaObserver, DIGITS_RELATIVE, load_digits    # only when enabled
+                try:
+                    arcana_digits = load_digits(HERE / DIGITS_RELATIVE)
+                except Exception as exc:
+                    arcana_digits = None
+                    app_log(f"Arcana reference digits unusable ({type(exc).__name__}); the balance will be unread.")
+                arcana_observer = ArcanaObserver(args.output / "arcana_trace.csv", digits=arcana_digits, on_error=app_log)
+                app_log("EXPERIMENTAL Arcana observation is ON (WAVE_ARCANA_OBSERVE); observation only: no clicks, no keys, no purchases."
+                        + ("" if arcana_digits else " No reference digits found: the balance is not read."))
             # Observation-only diagnostics (BUG-002); no effect on decisions.
             if getattr(settings, "WAVE_TRACE", True):
                 trace = DetectorTrace(args.output / "detector_trace.csv", on_error=app_log)
@@ -360,6 +372,8 @@ def run(profile, refit, keys, status, start_delay):
                         except Exception as exc:
                             app_log(f"startup adoption disabled: {type(exc).__name__}")
                             startup_adopter = None
+                    if arcana_observer is not None:
+                        arcana_observer.note_pause(now)
                     if startup_shadow is not None:
                         try:
                             startup_shadow.note_pause()       # observation only: discard its settling window too
@@ -443,6 +457,8 @@ def run(profile, refit, keys, status, start_delay):
                     except Exception as exc:
                         app_log(f"startup shadow disabled: {type(exc).__name__}")
                         startup_shadow = None
+                if arcana_observer is not None:
+                    arcana_observer.feed(now, match, row, image)      # observation only; isolated, never raises
                 status.state = f"wave mode: match {match} / {row.screen} / Rune {row.visible_rune}"
 
                 def safe_input():
@@ -1279,6 +1295,8 @@ def run(profile, refit, keys, status, start_delay):
                     log("", "focus_diagnostic", f"{details}; observation_age={age:.2f}s")
             startup_finish("session_end", outcome)
             chrono_summarize("session_end", outcome)
+            if arcana_observer is not None:
+                arcana_observer.finish(time.monotonic() - start, outcome)
             log("", "terminated", outcome)
     except KeyboardInterrupt:
         outcome = "ABORTED: Ctrl+C."
@@ -1290,6 +1308,8 @@ def run(profile, refit, keys, status, start_delay):
             trace.close()
         if storage_observer is not None:
             storage_observer.close()
+        if arcana_observer is not None:
+            arcana_observer.close()
         screen.sct.close()
         status.state, status.next_f = "stopped", None
         app_log(outcome)

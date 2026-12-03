@@ -157,7 +157,8 @@ class TitleAssessmentTool(unittest.TestCase):
         self.assertIn("unreadable or not 16:9 and skipped", out.getvalue())
 
     def test_the_tool_is_not_imported_by_the_runtime(self):
-        self.assertNotIn("arcana", (ROOT / "bloodhunt" / "wave_runtime.py").read_text(encoding="utf-8").lower())
+        from tests.arcana_guard import assert_runtime_wires_only_the_observer
+        assert_runtime_wires_only_the_observer(self)
 
 
 class LabelConsistencyTool(unittest.TestCase):
@@ -230,7 +231,8 @@ class LabelConsistencyTool(unittest.TestCase):
         text = (ROOT / "scripts" / "arcana_label_consistency.py").read_text(encoding="utf-8")
         for word in ("threshold =", "threshold=", "tolerance"):
             self.assertNotIn(word, text)
-        self.assertNotIn("arcana", (ROOT / "bloodhunt" / "wave_runtime.py").read_text(encoding="utf-8").lower())
+        from tests.arcana_guard import assert_runtime_wires_only_the_observer
+        assert_runtime_wires_only_the_observer(self)
 
 
 if __name__ == "__main__":

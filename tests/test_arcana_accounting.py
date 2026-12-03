@@ -629,7 +629,8 @@ class StaysIsolated(unittest.TestCase):
             self.assertNotIn("arcana_transactions", imported)
 
     def test_the_runtime_still_imports_no_arcana_module(self):
-        self.assertNotIn("arcana", (ROOT / "bloodhunt" / "wave_runtime.py").read_text(encoding="utf-8").lower())
+        from tests.arcana_guard import assert_runtime_wires_only_the_observer
+        assert_runtime_wires_only_the_observer(self)
 
 
 if __name__ == "__main__":
