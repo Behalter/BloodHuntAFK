@@ -81,3 +81,21 @@ One page for the owner, built from the requirement matrix in `docs/research/feat
 **Send back (private):** `actions.csv` and `samples.csv` per test, and one line on whether the click landed on the right button. **Stop immediately** if it clicks anywhere else, clicks twice, presses a key, or clicks less than 1.0 s after the first summary sample.
 
 **Outside this checklist:** B-18 and any S1c behavior need a live reward card and are event-dependent; no S1c test is requested.
+
+## v1.4 additions (screen-aware startup): live checklist for a v1.4 candidate (2026-12-02)
+
+Not run yet; it needs a packaged candidate. Settings for these tests: `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_STARTUP_ADOPT`, `WAVE_DEFEAT`, `WAVE_STARTUP_ADVANCE` and `WAVE_STARTUP_HERO` on, `WAVE_CHRONO` off. Game at 1920x1080. Do not press SPACE or any key yourself after Start. Stop immediately if the bot clicks anywhere except One More Round or the hero Confirm button, clicks twice, or presses anything but SPACE.
+
+| # | Start the bot on | Expected | Counters |
+|---|---|---|---|
+| V1 | a **Defeat** summary with One More Round | one click at least 1.0 s after the first summary sample, then the match search | `adopted defeat replays` 1, `victories` 0 |
+| V2 | a **Victory** progression or results screen | SPACE presses (at most five, 3 s apart), then the summary click as in S1b | `adopted advances` 1 or more, `adopted replays` 1 |
+| V3 | a **Defeat** progression or results screen | the same as V2 | `adopted defeat replays` 1, `victories` 0 |
+| V4 | **Character select** with Thor and an active Confirm | one Confirm, then preparation and arming | `adopted hero hand-overs` 1 |
+| V5 | start a normal run and let the character **die** | SPACE presses, then One More Round, and the run continues | `defeats` 1, `victories` unchanged |
+| V6 | repeat S1b Tests 1 and 2 (victory summary, and victory progression with the start before the summary) | unchanged behaviour | as S1b |
+| V7 | the lobby, loading and hero selection with no Thor evidence | no input (protective hold) | none |
+| V8 | a Victory progression with `WAVE_CHRONO = True` | no SPACE, hold for the operator | none |
+
+Send back, privately, `actions.csv` and `samples.csv` per test (the collector, `docs/COLLECT_DIAGNOSTICS.md`).
+

@@ -281,6 +281,26 @@ Owner-run, supervised, S1b unmodified (installed program hashes unchanged; RC3 u
 
 **Remaining v1.4 items.** B-16 (120 s stop) optional; elevated `wave-check` on S1b optional (B-04 is already PM-confirmed); the `adopted replays` counter in the window; the PM decisions on defeat adoption (L-2) and on a packaged v1.4 candidate and owner approval, which are not authorized yet.
 
+### 0.26 v1.4 screen-aware startup: scope decisions and implementation (2026-12-02)
+
+**PM and owner decisions.** S1b is accepted as the successful intermediate victory-summary milestone, not as the completed v1.4 Auto Start. The v1.4 scope is a screen-aware startup: start from whichever Blood Hunt screen is showing. Defeat adoption must not increment the victory count, and adoption statistics stay separate. Owner answers: defeat handling applies **both** at startup and when the bot dies in a run it is managing; a lobby with no established routine stays a **protective hold** (standalone lobby startup is out of v1.4, and PREPARE then START is not assumed to be a valid sequence); the smelting and Chrono routines that legitimately visit the lobby are unchanged. Chrono compatibility stays a separate workstream. RC3 and S1b are preserved.
+
+**Implementation** (development branch, commits `c9595fc` and `d37f039`, CI run 47023280339 success). Three new settings, all default off: `WAVE_DEFEAT`, `WAVE_STARTUP_ADVANCE`, `WAVE_STARTUP_HERO`. With all three off the runtime is unchanged (the golden equivalence files still pass).
+
+| Owner expectation | Mechanism | Evidence so far |
+|---|---|---|
+| Defeat screen with One More Round: start another round | A positive `DEFEAT` header marker (`scripts/defeat_marker.py`, an optional entry in `profiles/16x9/wave_templates.npz`, reference from the owner's 2026-12-02 defeat recording) labels defeat progression, results and summary. The same one-second summary rule and guarded click as a victory. Counted as `adopted defeat replays`, never a victory | The banner scored at least 0.993 on every defeat screen and at most 0.289 on about 260 other frames of three recordings. Offline and synthetic runtime tests; **no live run yet** |
+| Progression or results (SPACE needed): press SPACE | At startup the adopter asks for the runtime's existing bounded SPACE rule (the SPACE template on two consecutive samples, 3 s apart, at most five presses, key not held). Never while a Chrono reward could be bypassed | Offline only |
+| Character select: ensure Thor, Continue | With a verified Thor portrait and an active Confirm button the adopter hands over to the runtime's existing next-match wait, which makes its own single guarded Confirm and waits for the acknowledgement and preparation | Offline only. The original hero confirmation has been seen live in S1 and S1b sessions |
+| Death during a managed run | The closeout accepts the defeat header like the victory header: advance, replay, `defeats` counter, `match_complete ... defeat`. The Rune acknowledgement accounting that gates a victory replay is logged and does not gate a defeat replay | Offline only. This is today an ABORT or a stop after about 90 s |
+| Lobby without a routine | Unchanged: hold | Seen live (S1b) |
+
+New counters: `defeats`, `adopted defeat replays`, `adopted advances`, `adopted hero hand-overs`; `adopted replays` and `victories` keep their meaning. 72 new tests (marker 17, adopter 32, runtime loop 23) plus fixture options; 1,437 tests pass (1 skipped, 1 expected failure). Mutation check: 21 of 24 deliberate breakages are caught; the other three are redundant guards (the machine already stops on focus loss, the runtime's wait already prevents a second hand-over, and the runtime already sets `replay_seen` on a hero frame).
+
+**Known limits.** With `WAVE_CHRONO` on, a progression or results screen holds for the operator and is never advanced, because the Chrono event state is unknown (keep it off outside the event). A death with an unacknowledged Rune press followed by a storage-full warning still stops (the storage path keeps its accounting rule). The mid-run defeat banner before the DEFEAT header appears is not modelled. Hand-over and advance need `WAVE_STARTUP_ADOPT`.
+
+**Next.** A packaged candidate and the live checklist (`docs/STARTUP_ADOPT_SUPERVISED_TEST.md`, section "v1.4 additions"); neither the packaging nor the live tests have been approved or run.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
