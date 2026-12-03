@@ -40,6 +40,35 @@ A **complete match always awards exactly five Arcana points**: one at match star
 
 Consequences: purchases per match never exceed five (a count above five for one match means the data is wrong, most likely the visits were attributed to the wrong match, as in D-A1-1); five redeemed points leave a balance of zero; the first point exists from the start of the match, so a visit during the preparation of a new match belongs to that new match.
 
+## 1b. Store controls and spending policy (owner decisions, 2026-12-03)
+
+**Store controls and timing (owner-confirmed; M18 to M20, additions to section 1, no earlier row changes).**
+
+| # | Mechanic |
+|---|---|
+| M18 | G opens the Arcana Store and G also closes it manually when needed. Spending the last available point closes it automatically (an expected game behavior, not a failed observation). |
+| M19 | Combat continues while the store is open: heroes can still take damage. |
+| M20 | The preparation countdown continues while the store is open. Opening the store does not pause the game. |
+
+This answers audit open item 5 (the opening control, whether it pauses the game, how to close it). Consequence for the design: a visit costs real match time and real exposure, so it is short and bounded, and the Rune keeps priority.
+
+**Spending policy (owner-approved, all six).**
+
+| Policy | Decision |
+|---|---|
+| Spend all five points during a complete match | Approved |
+| Select the highest-ranked available card | Approved (order: `data/arcana/thor_preference_order.json`, section 0.39) |
+| No deliberate saving for better offers | Approved |
+| Allow duplicate cards | Approved |
+| No minimum card quality requirement | Approved |
+| Awakening Rune takes priority | Approved |
+
+**Confirmation vocabulary (owner).** Confirmed transactions, corroborating evidence and unknown outcomes stay distinct. A missing observation is never read as a failed purchase. The proposed confirmation rule remains subject to engineering validation and is not independently established by the owner's approval.
+
+**Testing authorization (owner).** The staged structure is approved: B1 observation and decision logging only, B2 one supervised purchase, B3 one complete match, B4 two consecutive matches. Each live stage needs the owner's separate approval; this is not blanket authorization for live input.
+
+**Future enhancement (not in v1.5).** A GUI Arcana Preferences editor: reorder the cards, show each card's effect beside its name, save between sessions, restore the default ranking, possibly character-specific profiles. The universal catalog stays distinct from character-specific preference data.
+
 ## 2. Product requirements that follow
 
 1. **Points bound purchases.** A purchase needs a balance of at least one. Nothing else in the game limits how many selections are made in a visit or a phase.
