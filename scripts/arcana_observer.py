@@ -10,9 +10,17 @@ It never sends a key or a click, never decides anything, and nothing in the runt
   * whether the offer picture changed a lot inside a visit (a plain picture difference, uncalibrated). That happens both when a card
     is chosen (its selection animation) and when a new set fades in, so it is corroboration of activity, never proof of a purchase
     and never proof of a new set;
-  * match boundaries as the runtime sees them: the runtime's match number changing, and the first sighting per match of the
-    boundary screens (a results or summary screen, Match Found, map loading, hero selection, preparation), so the runtime's match
-    counter can be compared with the screens afterwards.
+  * match boundaries: a new match starts, as far as the observer can tell from the screens alone, at the first confirmed Match
+    Found, map loading or hero selection that follows a confirmed results or summary screen. The runtime's own match number
+    advances later (only when it is ready to press F), so a shop visit made while the next match is loading would carry the OLD
+    number if that were used alone. Every row therefore says how its match number was reached (`attribution`):
+      session_start  the first match of the session: the runtime's own number, nothing earlier to compare with;
+      verified       the observer's screen evidence and the runtime's counter agree;
+      screen_only    screen evidence says a new match has begun but the runtime counter has not caught up. Uncertain until it does:
+                     the runtime catching up writes an `attribution_confirmed` row, and nothing is ever promoted silently;
+      runtime_only   the runtime counter advanced without the observer seeing a boundary (a screen was missed): a fallback.
+    The runtime's number is always written beside it (`runtime_match`). A gap of two or more between the counters is written once
+    as `match_counter_mismatch`. The first sighting of each boundary screen per match is logged (`screen_first`).
 
 It stores numbers and short labels only, never a picture. Every public method is failure-isolated: any error switches the
 observer off for the rest of the session and the runtime carries on. The output is capped.
@@ -33,9 +41,12 @@ from scripts import arcana_offline_readers as rd
 
 DIGITS_RELATIVE = Path("profiles") / "16x9" / "arcana_templates.npz"
 FIELDS = ("seconds", "match", "event", "visit", "visit_in_match", "detail",
-          "balance", "bal_score", "bal_margin", "picture_change")
+          "balance", "bal_score", "bal_margin", "picture_change", "runtime_match", "attribution")
 BOUNDARY_SCREENS = ("progression", "results", "final_summary", "match_found", "map_loading", "hero_selection",
                     "preparation")
+POST_MATCH_SCREENS = ("progression", "results", "final_summary")      # a match is over
+NEW_MATCH_SCREENS = ("match_found", "map_loading", "hero_selection")  # ... and the next one has begun
+SESSION_START, VERIFIED, SCREEN_ONLY, RUNTIME_ONLY = "session_start", "verified", "screen_only", "runtime_only"
 CONFIRM_SAMPLES = 2             # consecutive samples that open or close a visit, or confirm a boundary screen
 SETTLE_SECONDS = 0.4            # a balance is not reported until the visit has been open this long (stale-zero window)
 BALANCE_MIN_SCORE = 0.90        # INITIAL, uncalibrated: best digit score needed to report a reading
@@ -126,7 +137,14 @@ class ArcanaObserver:
         self.rows_written = 0
         self.visits = 0                       # visits opened this session
         self.visits_by_match = {}
-        self.match = None
+        self.match = None                     # the match number rows are filed under
+        self.runtime_match = None             # the runtime's own counter, last seen (None: no runtime, e.g. offline replay)
+        self.basis = SESSION_START            # how `match` was reached (see the module doc)
+        self.basis_by_match = {}
+        self.unconfirmed = []                 # visit_in_match numbers filed under screen evidence only
+        self.post_match_seen = False          # a results or summary screen was confirmed since the last new match
+        self.match_started = True             # the current match has really begun (its preparation was seen, or the session began in it)
+        self.mismatch_written = False
         self.in_shop = False
         self.open_streak = self.close_streak = 0
         self.open_candidate = self.close_candidate = None
@@ -182,7 +200,8 @@ class ArcanaObserver:
             self._writer = csv.writer(self._file)
             self._writer.writerow(FIELDS)
         values = {"seconds": now, "match": self.match, "event": event, "visit": self.visits or "",
-                  "visit_in_match": self.visits_by_match.get(self.match, 0) or "", "detail": detail}
+                  "visit_in_match": self.visits_by_match.get(self.match, 0) or "", "detail": detail,
+                  "runtime_match": self.runtime_match, "attribution": self.basis}
         values.update(extra)
         self._writer.writerow([self._fmt(values.get(name)) for name in FIELDS])
         self._file.flush()
@@ -198,16 +217,12 @@ class ArcanaObserver:
 
     def _feed(self, now, match, row, image):
         if self.match is None:
-            self.match = match
-        elif match != self.match:
-            if self.in_shop:
-                self._close_visit(now, "match_changed")
-            self._write(now, "match_change", f"from={self.match};to={match};visits_in_previous="
-                        f"{self.visits_by_match.get(self.match, 0)}")
-            self.match = match
-            self.seen = set()
-            self.streaks = {}
+            self.match = 1 if match is None else match
+            self.runtime_match = match
+            self.basis_by_match[self.match] = self.basis
         self._boundaries(now, row)
+        if match is not None and match != self.runtime_match:
+            self._runtime_moved(now, match)
         if row.screen == "blessing_shop":
             self.close_streak, self.close_candidate = 0, None
             if not self.in_shop:
@@ -239,13 +254,64 @@ class ArcanaObserver:
         if label is None:
             return
         self.streaks[label] = self.streaks.get(label, 0) + 1
-        if self.streaks[label] >= CONFIRM_SAMPLES and label not in self.seen:
+        confirmed = self.streaks[label] >= CONFIRM_SAMPLES
+        if confirmed and label == "preparation":
+            self.match_started = True
+        # results can still be visible behind the Match Found pop-up: only a match that has really begun can end
+        if confirmed and label in POST_MATCH_SCREENS and self.match_started:
+            self.post_match_seen = True
+        if confirmed and label in NEW_MATCH_SCREENS and self.post_match_seen:
+            self._new_match(now, f"screen:{label}")
+        if confirmed and label not in self.seen:
             self.seen.add(label)
             self._write(now, "screen_first", label)
+
+    def _switch_match(self, now, number, source, basis):
+        if self.in_shop:
+            self._close_visit(now, "match_changed")
+        self._write(now, "match_change", f"from={self.match};to={number};visits_in_previous="
+                    f"{self.visits_by_match.get(self.match, 0)};source={source}")
+        self.match = number
+        self.basis = basis
+        self.basis_by_match[number] = basis
+        self.unconfirmed = []
+        self.seen = set()
+        self._check_gap(now)
+
+    def _new_match(self, now, source):
+        self.post_match_seen = False
+        self.match_started = False
+        self._switch_match(now, self.match + 1, source, SCREEN_ONLY)       # the runtime's counter has not agreed yet
+
+    def _runtime_moved(self, now, value):
+        previous, self.runtime_match = self.runtime_match, value
+        if previous is not None and value > previous:
+            self.post_match_seen = False                   # the runtime has already counted this match start: do not count it twice
+            if value - previous >= 2 and not self.mismatch_written:
+                self.mismatch_written = True
+                self._write(now, "match_counter_mismatch", f"runtime_jumped_from={previous};to={value}")
+        if value == self.match:
+            if self.basis == SCREEN_ONLY:                  # the counters now agree: the earlier visits are confirmed
+                self.basis = self.basis_by_match[value] = VERIFIED
+                self._write(now, "attribution_confirmed",
+                            f"match={value};visits_in_match={','.join(map(str, self.unconfirmed)) or 'none'}")
+                self.unconfirmed = []
+        elif value > self.match:                           # the runtime moved and no boundary was seen: a fallback
+            self._switch_match(now, value, "runtime", RUNTIME_ONLY)
+            self.match_started = True                      # the runtime only counts a match once it is in preparation
+        self._check_gap(now)
+
+    def _check_gap(self, now):
+        if (self.runtime_match is not None and abs(self.match - self.runtime_match) >= 2
+                and not self.mismatch_written):
+            self.mismatch_written = True
+            self._write(now, "match_counter_mismatch", f"observer={self.match};runtime={self.runtime_match}")
 
     def _open_visit(self, started):
         self.visits += 1
         self.visits_by_match[self.match] = self.visits_by_match.get(self.match, 0) + 1
+        if self.basis == SCREEN_ONLY:
+            self.unconfirmed.append(self.visits_by_match[self.match])
         self.in_shop = True
         self.visit_started = started
         self.visit_samples = self.visit_rows = 0
@@ -301,9 +367,10 @@ class ArcanaObserver:
         if self.in_shop:
             self._close_visit(now, "session_end")
         per = ",".join(f"{m}:{n}" for m, n in sorted(self.visits_by_match.items(), key=lambda kv: str(kv[0])))
+        basis = ",".join(f"{m}:{b}" for m, b in sorted(self.basis_by_match.items(), key=lambda kv: str(kv[0])))
         self._write(now, "session_summary",
-                    f"visits={self.visits};per_match={per or 'none'};digits={'loaded' if self.digits else 'none'};"
-                    f"ended_by={ended_by}")
+                    f"visits={self.visits};per_match={per or 'none'};attribution={basis or 'none'};"
+                    f"digits={'loaded' if self.digits else 'none'};ended_by={ended_by}")
 
 
 # ----------------------------------------------------------------------------------------------------- offline CLI

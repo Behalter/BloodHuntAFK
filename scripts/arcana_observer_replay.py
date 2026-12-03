@@ -2,7 +2,8 @@
 
 Reads each recording sequentially (variable-frame-rate clips must not be seeked by time), samples it at about 2 Hz like the live
 runtime, classifies each sample with the production post-match markers and feeds the observer exactly as the runtime does, except
-that the wave phase is not available offline (so the `preparation` boundary is never seen) and the match number stays 1.
+that the wave phase is not available offline and there is no runtime match counter: the observer numbers matches from the
+screens alone (rows say `screen_only`, never `verified`).
 It writes one `arcana_trace_<clip>.csv` per recording into the output folder (keep it outside Git) and prints a summary.
 
 Usage:  python -m scripts.arcana_observer_replay --output-dir DIR recording.mp4 [recording.mp4 ...]
@@ -39,7 +40,7 @@ def replay(recording, output_dir, root=Path("."), digits=None):
             if ok and frame.shape == (1080, 1920, 3):
                 seen = post.classify(frame)
                 row = combine(index / fps, "unknown", "unknown", seen.screen, seen.markers)
-                observer.feed(index / fps, 1, row, frame)
+                observer.feed(index / fps, None, row, frame)
                 last = index / fps
         index += 1
     cap.release()

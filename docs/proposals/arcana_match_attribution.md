@@ -1,6 +1,6 @@
 # D-A1-1: shop visits credited to the wrong match (assessment and proposed resolution)
 
-Status: **proposal for PM decision. Nothing is implemented, built or changed.** A1, S2 and RC3 are unchanged. No purchase execution, packaging, merge, tag or publication is involved. Missing final-zero readings, balance 3 and the overlay limitation are out of scope.
+Status: **approved by the PM 2026-12-03 and implemented in the observer only (see section 9); not packaged.** A1, S2 and RC3 are unchanged. No purchase execution, packaging, merge, tag or publication is involved. Missing final-zero readings, balance 3 and the overlay limitation are out of scope.
 
 ## 1. Requirement this protects
 
@@ -68,3 +68,10 @@ A second effect with the same cause: the observer logs each boundary screen once
 ## 8. Decision needed from the PM
 
 Approve this scope (observer only, runtime untouched), and agree that the delivery is a separate A2 candidate that needs its own approval, or hold it until match-specific accounting is scheduled. No work starts before that decision.
+
+## 9. As implemented (differences from the proposal)
+
+- **No silent promotion (PM qualification).** Instead of `max(observer, runtime)` with a mismatch note, every row carries `attribution` (`session_start`, `verified`, `screen_only`, `runtime_only`) and `runtime_match`; `screen_only` becomes `verified` only when the runtime's counter reaches the same number, and that moment is an `attribution_confirmed` row. The runtime fallback is labelled `runtime_only`.
+- **One guard added after offline replay.** Two recordings showed the results screen still visible behind the Match Found pop-up, which counted one match end twice (match 1 to 2 to 3). A new match is now declared only if the previous one had begun (its preparation seen); a missed preparation leaves the next match to the runtime's fallback, which is flagged, never silent.
+- A `match_counter_mismatch` row is also written once if the runtime's counter jumps by two or more.
+- Results: `docs/ACCEPTANCE_STATUS.md` section 0.35. Delivery to the gaming PC still needs a separate approved candidate (A2).

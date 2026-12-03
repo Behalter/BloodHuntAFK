@@ -440,6 +440,24 @@ PM and owner approval: observation only; no purchase, click or key; experimental
 4. Overlay/acknowledgement abort when the shop opens within about 3 s of a wave end (RC3 finding A, existing, unchanged); wait about 5 s.
 5. No purchase execution or automated selection is authorized. Packaging beyond A1, merge, tag and publication need separate approval. A1 stays unpublished and experimental.
 
+### 0.35 D-A1-1 correction implemented, observer only (2026-12-03)
+
+**Approval.** The PM approved the narrowly scoped, non-actuating correction of D-A1-1 with the qualification that uncertain or fallback attribution stay distinguishable from verified attribution and never be promoted silently. The runtime's match counter and all protective behaviour are unchanged: **no file under `bloodhunt/` was modified** (verified by diff). A1, S2 and RC3 are unchanged; no A2 candidate was built. The five-point award rule (section 1a of the requirements baseline) is accepted.
+
+**Changed files.** `scripts/arcana_observer.py` (match derivation, two columns, three event types), `scripts/arcana_observer_replay.py` (passes no runtime counter), `tests/test_arcana_match_attribution.py` (new, 27 tests), `tests/test_arcana_observer_runtime.py` (one new runtime test), `docs/ARCANA_OBSERVER.md` (section 6), `docs/proposals/arcana_match_attribution.md` (section 9, as implemented).
+
+**What it does.** A new match is declared from the screens at the first confirmed Match Found, map loading or hero selection after a confirmed results or summary screen, if the previous match had really begun. Every row carries `runtime_match` and `attribution`: `session_start`, `verified` (screens and the runtime counter agree; an `attribution_confirmed` row records it), `screen_only` (not yet agreed, uncertain) or `runtime_only` (fallback after a missed boundary). A gap of two or more between the counters, or a runtime jump of two, writes one `match_counter_mismatch` row. The session summary lists the basis per match.
+
+**Offline finding that changed the design.** Replaying the 21 recordings showed two clips where the results screen is still visible behind the Match Found pop-up, so one match end counted twice. A new match is now declared only after the previous one has been seen to begin (its preparation); a missed preparation falls back to the runtime and is flagged.
+
+**Validation.**
+- **Offline replay, all 21 recordings:** the visit rows (27 visits, with every balance, score, margin and picture-change value) are identical to the accepted observer's, clip by clip (21 of 21). Four clips that contain a match end now log one `match_change` each (source `screen`, attribution `screen_only` because replay has no runtime counter); in two of them the results screen is also logged once under the new match.
+- **Regression:** full suite 1,505 tests passed (1,477 at A1 plus 28 new), 1 skipped and 1 expected failure as before; the wired-in guard, the on-equals-off decision comparison, the failing-observer test and the no-input-modules check pass unchanged.
+- **Mutation testing** of the new rule: 28 mutants, 24 killed; the 4 survivors are equivalent (a mutated tuple member that is not a boundary screen, two redundant guards, and a no-op on the offline path).
+- **Synthetic runtime test of the defect:** a visit made while the next match loads is filed under match 2 as visit 1 with `screen_only` and `runtime_match` 1; the runtime's decisions and inputs are identical with the observer on and off.
+
+**Not validated.** Live behaviour (a two-match supervised run on a new candidate) and the defeat path are unobserved. Delivery needs a separate A2 candidate and approval; none is requested here. Missing final-zero readings, balance 3 and the overlay limitation are unchanged and not addressed.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.

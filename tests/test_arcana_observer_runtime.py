@@ -22,6 +22,13 @@ FLOW = (ARM + [ACTIVE] * 2 + [shop(5., ONE)] * 4 + [shop(70., ONE)] * 2 + [ACTIV
         + [shop(5., ONE)] * 4 + [ACTIVE] * 3 + [END] * 2)
 
 
+SUMMARY = frame(Phase.POST_MATCH, screen="final_summary", markers=("victory_header", "summary"))
+FOUND = frame(Phase.UNKNOWN, screen="match_found")
+# a match, its summary, then the next match loading while the owner opens the shop (before the runtime counts the new match)
+BOUNDARY_FLOW = (ARM + [ACTIVE] * 2 + [shop(5., ONE)] * 3 + [ACTIVE] * 2 + [END] + [SUMMARY] * 3 + [FOUND] * 3
+                 + [shop(5., ONE)] * 3 + [FOUND] * 2)
+
+
 def run(flow, **kw):
     return RuntimeFixture(flow, trace=False, **kw).run()
 
@@ -72,6 +79,16 @@ class ArcanaRuntimeTests(unittest.TestCase):
         self.assertEqual(comparable(broken), comparable(off))
         self.assertEqual([line for line in broken.app_logs if "arcana observer disabled" in line],
                          ["arcana observer disabled: ZeroDivisionError"])
+
+    def test_a_visit_made_while_the_next_match_loads_is_filed_under_the_next_match_and_not_verified(self):
+        off, on = run(BOUNDARY_FLOW, arcana=False, replay=True), run(BOUNDARY_FLOW, arcana=True, replay=True)
+        self.assertEqual(comparable(on), comparable(off))                  # the runtime's own counter and decisions are untouched
+        opens = [(r["match"], r["visit_in_match"], r["runtime_match"], r["attribution"])
+                 for r in on.arcana_rows if r["event"] == "visit_open"]
+        self.assertEqual(opens, [("1", "1", "1", "session_start"), ("2", "1", "1", "screen_only")])
+        change = [r for r in on.arcana_rows if r["event"] == "match_change"]
+        self.assertEqual(len(change), 1)
+        self.assertIn("source=screen:match_found", change[0]["detail"])
 
     def test_a_pause_inside_a_visit_closes_it_and_the_run_carries_on(self):
         index = len(ARM) + 2 + 2
