@@ -316,6 +316,30 @@ Owner and PM approval: S2 is an **unpublished** v1.4 test candidate. No merge in
 
 Live acceptance (checklist V1 to V8) has not been run.
 
+### 0.28 S2 live acceptance results, V1-V8 (2026-12-02, owner-run on the gaming PC)
+
+Owner-run, supervised, S2 unmodified (source `d14ec1218f6e99a7a7054b46be9ac3cadda95577`, CI run 47025259155, elevated artifact 15679264881, zip SHA-256 `6d1dc7f0...bc5b`; installed files matched `S2_MANIFEST.txt`). Settings: `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_STARTUP_ADOPT`, `WAVE_DEFEAT`, `WAVE_STARTUP_ADVANCE`, `WAVE_STARTUP_HERO` on; `WAVE_CHRONO` off except V8 (restored). RC3 and S1b program hashes unchanged (`e667ebde`, `7f64a750`; `51a21538`, `594fdd64`). Evidence is private (collector archives in `C:\!Transfer`, `diag_wave_session_20261202_22*`), not in Git. **PM decision:** the V1-V8 results are accepted, subject to final release review.
+
+| Test | Start state | Result | Evidence |
+|---|---|---|---|
+| V1 | Defeat summary | **Pass.** One click at 1.61 s (1.1 s after the first sample), score 1.000, `outcome=defeat`, match found 3.36 s, no victory frame | `222114_755` |
+| V2 | Victory progression | **Pass.** One SPACE at 1.56 s, then one summary click at 4.94 s, match found 5.98 s (run twice; the second session also began here) | `222508_759`, `223750_086` |
+| V3 | Defeat progression | **Pass.** One SPACE at 3.18 s, defeat verified 6.18 s, one click 6.56 s, match found 8.90 s | `222830_092` |
+| V4 | Character select, Thor, active Confirm | **Pass.** Hand-over 1.06 s, one Confirm 1.62 s, CANCEL seen 2.61 s, Rune controller armed 16.6 s, first F acknowledged | `223106_970` |
+| V5 | Death mid-run | **Pass.** `defeat_seen` 132.0 s, one SPACE 132.5 s, `match_complete: defeat and final summary confirmed` 135.4 s, one click, match found 136.4 s | `223750_086` |
+| V6 | Victory summary (S1b Test 1) | **Pass.** Click 1.35 s after the first sample, score 1.000, acknowledged 1.04 s later. Test 2 is V2 | `224352_570` |
+| V7 | Lobby; hero selection without Thor | **Pass.** `hold` (`state_not_recognized`) and `hold_for_operator` (`hero_confirm_evidence_missing`); no click and no key in either | `224748_805`, `224909_815` |
+| V8 | Victory progression, `WAVE_CHRONO` on | **Pass as a protective hold.** `chrono=on`, no SPACE and no click for 19 s | `225351_376` |
+
+**Recorded observations (no defects).**
+1. **Recurring observation O-2, lost first click.** In V5's first segment (a victory summary after a SPACE advance) the first click at 4.94 s did not respond; the standard retry at 10.36 s (score 0.995) did, and the match search began 1.0 s later. The same pattern was seen once in S1b (O-1). It was not seen in V1, V2, V3 or V6. Occasional, recovered by the existing retry, cost about 5 s; cause unknown. Not classified as a defect.
+2. **Defeat counter unverified.** The `defeats` and `adopted defeat replays` counters are held in the window's status line and are not written to the session files or `bot.log`. The files show the behaviour (`outcome=defeat`, `defeat and final summary confirmed`, zero victory frames, and the final line "Matches completed: 0"), which is consistent with a defeat not being counted as a victory, but the counters themselves were not independently established. **Unverified** until read from the window or logged.
+3. Every `ABORTED: focus loss` in these sessions was the owner leaving the game to report; it is the designed stop, not a finding.
+4. The collector exits with code 255 although the archive and checksum are written correctly; cosmetic.
+
+**V8 scope.** V8 validates a temporary protective hold: while `WAVE_CHRONO` is on, a Victory progression is not advanced because the Chrono event state is unknown. It does **not** validate Chrono Rush compatibility. **PM decision:** this limitation is deferred to the separate Chrono Rush acceptance workstream; it is not a permanent intended behaviour and does not block ordinary v1.4 acceptance.
+
+**Remaining before any release decision.** ChatGPT's final release review and the owner's and PM's release decisions. S2 is not merged, published or designated stable; no further candidate was built.
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
