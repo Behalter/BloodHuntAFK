@@ -255,6 +255,32 @@ Owner direction and PM decisions: Chrono Rush is not a general release gate. Fea
 
 The offline accounting and offline engineering milestones stay closed. Feature #6 items 4 to 8 stay open and external to the offline model.
 
+### 0.25 S1b live behavioral acceptance results (2026-12-02, owner-run on the gaming PC)
+
+Owner-run, supervised, S1b unmodified (installed program hashes unchanged; RC3 untouched). Settings: `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_STARTUP_ADOPT`, `WAVE_STARTUP_SHADOW` and `WAVE_BOSS_PHASE` on, `WAVE_CHRONO` off except in the B-17 test (restored). Evidence is private: eight collector archives in `C:\!Transfer` (`diag_wave_session_20261202_*`), not in Git. Times are from `samples.csv` and `actions.csv`.
+
+| Requirement | Result | Evidence (session) |
+|---|---|---|
+| B-07, B-11 progression and results; the S1 defect | **Pass** | Test 2 (`203340_811`): no click on progression or results; first summary sample 8.509 s, click 9.946 s (1.437 s later; S1 was 0.46 s) |
+| B-06, B-08, B-09 (partly), B-10 (partly) | **Pass** | Test 1 (`205024_903`): the summary was already showing; click 1.427 s, first try, score 1.000, acknowledged 1.05 s later, matches 0, one adoption. The `adopted replays` counter is in the window stats and was not seen in the log |
+| B-12 live defeat | **Pass** (accidental, owner) | `204058_390`: real defeat summary, no victory header, `unknown`, protective hold then protective stop; no click for 49.5 s |
+| B-11 lobby, loading, hero selection, preparation | **Pass** | `205446_797` lobby 31 s; `205731_719` loading, hero selection (hold for operator), preparation; all `sends_input=no` |
+| B-14 pause and resume on a summary | **Pass** | `210449_841`: paused at 0.3 s, resumed at 13.7 s, no input while paused, settling restarted, click 1.45 s after resume |
+| B-13 held mouse button | **Pass** | `211059_686`: `ABORTED: startup replay preflight failed.`, no click |
+| B-17 Chrono ON | **Pass** | `211339_984`: `hold_for_operator`, `chrono=on`, no click for 30 s (ended by owner leaving the game: `ABORTED: focus loss`, as designed) |
+| B-14 game not in front at Start | **Pass, weak evidence** | `211534_370`: no session files written, `bot.log` shows 32 s with no assessment and no input; owner reported nothing clicked |
+| B-15, B-16 | Not tested separately | B-15 holds across all sessions (one adoption, no keys); the 120 s stop was not run |
+| B-18 | Deferred (Chrono-specific) | PM decision 2026-12-02 |
+
+**Findings.**
+1. **Observation O-1, one lost first click.** In Test 2 the first adoption click (9.946 s) moved the pointer and the button did not respond; the standard 5 s replay retry (`REPEAT_CLICK_AFTER`, main loop, not startup adoption) clicked at 15.371 s and the match search began 1.5 s later. It did not recur in the next two clicks (Tests 1 and 4). Cause unknown (possibly the game not yet accepting clicks 1.5 s after a SPACE press). Not classified as a defect on one occurrence; the checklist wording "clicks twice" does not distinguish this retry from adoption.
+2. **Limitation L-1.** Started on the Victory (progression) screen, S1b only waits: it never advances progression or results (`future=latch_feed|space_advance`, decision only), so the owner must advance the screens; it stops after 120 s without arming. Disclose.
+3. **Limitation L-2.** No click on a defeat summary (verified live). The owner asks whether defeat should also be replayed; this is a scope decision for the PM (a positive defeat recognition, stats handling, a new candidate and live test); not authorized by this entry. The main loop's own replay retry also requires the victory header at one place; not traced.
+4. **Correction.** Blood Hunt has no draw screen (owner); "draw" in B-12 and the checklist is inapplicable.
+5. Defects found in S1b: none. Regression: no code changed; the S1b and RC3 program files are unchanged (SHA-256 prefixes `51a21538`, `594fdd64`; `e667ebde`, `7f64a750`); CI for the tested source is unchanged and successful.
+
+**Remaining v1.4 items.** B-16 (120 s stop) optional; elevated `wave-check` on S1b optional (B-04 is already PM-confirmed); the `adopted replays` counter in the window; the PM decisions on defeat adoption (L-2) and on a packaged v1.4 candidate and owner approval, which are not authorized yet.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
