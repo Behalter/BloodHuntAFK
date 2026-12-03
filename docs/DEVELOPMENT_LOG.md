@@ -357,3 +357,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-03 -- A3 candidate built
 - I packaged the Arcana buyer as one candidate (A3) for the four staged live tests. The build now ships the card references and your Thor order, and its checks confirm they match the source, the new code is in the exe, and both buyer settings are off by default. CI passed (candidate and validation). Nothing is authorized to run live; each stage still needs your separate approval. Section 0.43.
+
+## 2026-12-03 -- A3 first live test (plan only)
+- I checked the two plan-only sessions against your recording. Every card the bot planned was the one you took and the top one by your order, and it sent nothing. It named three of the five shops live: one shop closed too fast for its half-second check, and the last one ran into the known overlay stop when it opened right after a wave. The same recording replayed at ten checks a second names all five correctly. I don't think another plan-only session is needed. Section 0.44.

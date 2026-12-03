@@ -556,6 +556,26 @@ The owner confirmed in one record: the Thor card order (section 0.39); the store
 - **Not done, retained:** no live stage is authorized (B1 to B4 each need the owner's separate approval); the purchase-confirmation rule is unvalidated; act mode has never run on the real game; the click point, mouse return and loop rate are first seen at B2; the other documented limitations stand. No merge, tag or publication. Chrono Rush has priority when it is available.
 - **Next:** the owner downloads the artifact, checks the manifest and installs side by side (for example `C:\!Games\BloodHuntAFK-A3`), then decides on B1 (plan only, sends nothing).
 
+### 0.44 A3 stage B1 (plan only): two live sessions reviewed (2026-12-03)
+
+Settings: `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_ARCANA_OBSERVE`, `WAVE_ARCANA_PLAN` on; `WAVE_ARCANA_BUY` off. Installed `C:\!Games\BloodHuntAFK-A3` (zip digest and all ten manifest hashes verified; elevated `wave-check` 5 PASS, PM-accepted). The owner opened the shop by hand. Private evidence (session folders, the recording `clip_1,796,334,445,101.mp4`) stays outside Git.
+
+- **Session 1** (`wave_session_20261203_163642_993`, not recorded, 114.8 s): `would_open` once at the match start (badge seen); no visit logged; ended by the documented overlay abort (shop opened 1.35 s after a wave-end Rune cancel tap). Supporting only: no card evidence.
+- **Session 2** (`wave_session_20261203_164224_051`, recorded, 162.2 s, started on the previous match's final summary, so the observer labels the match 2 `screen_only` throughout and the runtime counted 1): five Arcana points appeared (`would_open` at 43.0, 72.6, 102.1, 131.6, 159.6 s). Four visits were logged (46.0, 79.1, 111.1, 138.1 s); the fifth shop opened 1.83 s after the wave-4 cancel tap, which is the documented overlay abort (`cause=overlay`, `now=blessing_shop`), so it has no visit rows. Recording time = session time minus about 14.9 s (all five shop openings align within 0.4 s).
+- **Recording versus plan** (the owner's choice read from the cursor and the selection effect on the recording):
+
+| Visit | Offered | Live plan | Owner took | Offline 10 Hz replay of the recording |
+|---|---|---|---|---|
+| 1 | close_quarters, lethal_strike, swift_evasion | lethal_strike (slot 1) | lethal_strike | lethal_strike |
+| 2 | ironclad, swift_evasion, boss_hunter | none: shop closed before a click (1.5 s visit) | boss_hunter | boss_hunter |
+| 3 | boss_hunter, final_prey, chain_lightning | chain_lightning (slot 2) | chain_lightning | chain_lightning |
+| 4 | final_prey, close_quarters, first_blood | first_blood (slot 2) | first_blood | first_blood |
+| 5 | final_prey, lethal_strike, ironclad | none: session aborted as the shop opened | lethal_strike | lethal_strike |
+
+- **No regression:** both aborts are the already documented overlay abort (the shop opened within about 3 s of a wave-end cancel tap), with the same signature as before; `actions.csv` and the log show only F taps (every one acknowledged in session 2 until the abort), no store key and no click; the planner has no send path in plan mode. The buyer's own opening is kept at least 5 s after the last Rune tap (`ARCANA_AFTER_F`), so this collision is not expected from an act-mode visit.
+- **B1 criteria:** satisfied: no wrong card (3 live plans, 5 of 5 on the replay), each live plan equals the best-ranked offered card and the owner's choice, no `would_open` without a point (the badge was present for the whole 3 s before every one of the 5 visits), nothing sent. Partly met: a plan for every opened shop (3 of 5 live; visit 2 was shorter than the plan-mode 0.5 s sampling needs for two stable reads, visit 5 lost to the abort; the replay at 10 Hz names both correctly). Unverified: a plan that differs from the owner's choice (the owner followed the order every time); a strict comparison of Rune decisions against a planner-off run (no divergence seen); a complete five-visit match without an abort; the `screen_only` to `verified` upgrade when started mid-flow.
+- **Decision recorded (developer):** another B1 session is not necessary. The unmet items are either plan-mode artifacts that act mode does not share (0.12 s tick instead of 0.5 s while a visit runs) or need act mode (B2 to B4). No code, threshold or build changed. B2, B3 and B4 remain unapproved.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
