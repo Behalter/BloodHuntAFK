@@ -21,6 +21,8 @@ if (-not (Test-Path $waveBundle -PathType Leaf)) { throw "Missing required wave 
 $chronoBundle = "profiles\16x9\chrono_templates.npz"
 if (-not (Test-Path $chronoBundle -PathType Leaf)) { throw "Missing required Chrono Rush recognition bundle: $chronoBundle" }
 $arcanaBundle = "profiles\16x9\arcana_templates.npz"      # optional: only the Arcana observer reads it
+$cardsBundle = "profiles\16x9\arcana_cards.npz"           # optional: only the Arcana buyer reads it
+$orderFile = "data\arcana\thor_preference_order.json"  # optional: the owner-approved Thor order
 $py = ".venv\Scripts\python.exe"
 if (-not (Test-Path $py)) {
     python -m venv .venv
@@ -65,6 +67,16 @@ if (Test-Path $arcanaBundle -PathType Leaf) {
     Copy-Item $arcanaBundle "$out\profiles\16x9\arcana_templates.npz" -ErrorAction Stop
     if ((Get-FileHash $arcanaBundle -Algorithm SHA256).Hash -ne (Get-FileHash "$out\profiles\16x9\arcana_templates.npz" -Algorithm SHA256).Hash) {
         throw "Packaged Arcana reference digits differ from the source"
+    }
+}
+
+foreach ($pair in @(@($cardsBundle, "$out\profiles\16x9\arcana_cards.npz"), @($orderFile, "$out\data\arcana\thor_preference_order.json"))) {
+    if (Test-Path $pair[0] -PathType Leaf) {
+        New-Item -ItemType Directory -Force (Split-Path $pair[1]) | Out-Null
+        Copy-Item $pair[0] $pair[1] -ErrorAction Stop
+        if ((Get-FileHash $pair[0] -Algorithm SHA256).Hash -ne (Get-FileHash $pair[1] -Algorithm SHA256).Hash) {
+            throw "Packaged Arcana buyer file differs from the source: $($pair[0])"
+        }
     }
 }
 
