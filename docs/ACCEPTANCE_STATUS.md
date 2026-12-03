@@ -301,6 +301,21 @@ New counters: `defeats`, `adopted defeat replays`, `adopted advances`, `adopted 
 
 **Next.** A packaged candidate and the live checklist (`docs/STARTUP_ADOPT_SUPERVISED_TEST.md`, section "v1.4 additions"); neither the packaging nor the live tests have been approved or run.
 
+### 0.27 S2 unpublished test candidate built (2026-12-02)
+
+Owner and PM approval: S2 is an **unpublished** v1.4 test candidate. No merge into main, no release, no tag, and v1.4 is not stable until acceptance is complete. RC3 and S1b are unchanged; S2 installs in its own folder.
+
+| Item | Value |
+|---|---|
+| Source commit | `d14ec1218f6e99a7a7054b46be9ac3cadda95577` (branch `candidate/s2`; the implementation is `c9595fc` and `d37f039`, CI on the feature branch run 47023280339) |
+| Workflow | `S2 supervised candidate`, run 47025259155, success: all offline regressions, the source wave-check, the frozen console wave-check with the three new settings on, the frozen-archive module check (including `scripts.defeat_marker`), the defeat header in the shipped bundle, all ten experimental settings default off |
+| Elevated artifact | `BloodHuntAFK-v1.4-S2-d14ec12-admin`, id 15679264881, 62,810,192 bytes, `sha256:6d1dc7f071df7ce33921467d51bcd86489e9e960761923cefc9c7dc359ffbc5b`, expires 2027-01-02 |
+| Non-elevated validation | `BloodHuntAFK-v1.4-S2-d14ec12-validation-no-admin`, id 15680903423, `sha256:046d960f468abae4bc870f2218664ff10a565d0adb47233fba14f3786f8d4102`, expires 2026-12-17 |
+| Location | the GitHub Actions run page (a download needs a signed-in browser); installed copy `C:\!Games\BloodHuntAFK-S2` once the owner has downloaded it |
+| Documents | `docs/S2_CANDIDATE.md` (shipped as `S2_README.md`, with install, rollback and limitations), `docs/STARTUP_ADOPT_SUPERVISED_TEST.md` section "v1.4 additions" (shipped as `S2_SUPERVISED_TEST.md`) |
+
+Live acceptance (checklist V1 to V8) has not been run.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
