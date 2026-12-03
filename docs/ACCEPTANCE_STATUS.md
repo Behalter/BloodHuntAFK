@@ -340,6 +340,21 @@ Owner-run, supervised, S2 unmodified (source `d14ec1218f6e99a7a7054b46be9ac3cadd
 **V8 scope.** V8 validates a temporary protective hold: while `WAVE_CHRONO` is on, a Victory progression is not advanced because the Chrono event state is unknown. It does **not** validate Chrono Rush compatibility. **PM decision:** this limitation is deferred to the separate Chrono Rush acceptance workstream; it is not a permanent intended behaviour and does not block ordinary v1.4 acceptance.
 
 **Remaining before any release decision.** ChatGPT's final release review and the owner's and PM's release decisions. S2 is not merged, published or designated stable; no further candidate was built.
+### 0.29 S2 formally accepted as the internal v1.4 baseline (2026-12-02)
+
+**Decision (owner and PM).** Frozen S2 is approved as the accepted internal v1.4 baseline. S2 is source `d14ec1218f6e99a7a7054b46be9ac3cadda95577`, CI run 47025259155, elevated artifact `BloodHuntAFK-v1.4-S2-d14ec12-admin` (id 15679264881, zip SHA-256 `6d1dc7f071df7ce33921467d51bcd86489e9e960761923cefc9c7dc359ffbc5b`), installed at `C:\!Games\BloodHuntAFK-S2`. The basis is the live acceptance record in section 0.28 (V1 to V8 passed, no defects) and the PM's acceptance of it. **Feature #7 ordinary acceptance is closed.** This is internal acceptance: S2 is not merged, tagged or published, and no release is approved.
+
+**Preserved.** The exact S2 candidate, installation and archive stay unchanged (the only edit to the installed folder was restoring `WAVE_CHRONO` to False during V8, as the procedure required). RC3 (`51965f6`) remains the accepted fallback; S1b (`b6f5954`) remains a historical milestone.
+
+**Retained limitations.**
+1. With `WAVE_CHRONO` on, a progression or results screen is held for the operator and never advanced (a temporary protective hold, not Chrono compatibility; deferred to the Chrono Rush workstream, not a permanent intended behaviour).
+2. **Storage-warning limitation (clarified).** A death with an unacknowledged Rune press followed by a storage-full warning stops with `STOPPED: storage warning without verified match closeout.` This is an **inherited** limitation: the same check is in RC3 and S1b and S2 did not add or loosen it. It was **identified through source inspection**, has **not been observed during live acceptance**, and has **no established frequency**. The stop declines to start smelting and clicks nothing; no risk beyond early termination of an unattended run is known.
+3. The big DEFEAT banner before the header appears is not modelled.
+4. A lobby with no established routine is a protective hold; standalone lobby startup is out of v1.4.
+5. Hand-over and advance need `WAVE_STARTUP_ADOPT`.
+6. Recurring observation O-2 (an occasional lost first click, recovered by the existing retry) and the unverified defeat counters (section 0.28) remain recorded.
+
+**Chrono and priorities.** Chrono-specific compatibility stays a separate workstream. The primary development priority is now **Feature #6 (Arcana Store)**; the completed offline accounting work is not reopened.
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.

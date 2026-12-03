@@ -314,3 +314,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-02 -- S2 live acceptance (V1-V8)
 - The owner ran the v1.4 checklist on S2 and I collected each session with the collector. All eight tests passed with no defects: defeat and victory summaries, both progression screens, character select, a death mid-run, the lobby and a non-Thor hero screen (no input), and the Chrono-on hold. Two items are recorded as such: an occasional lost first click (recovered by the retry) and the defeat counter, which no file records and so stays unverified. V8 validates only a temporary protective hold; Chrono compatibility is for the separate Chrono workstream. The PM accepted the results subject to final release review. Register section 0.28. No code change, no new candidate.
+
+## 2026-12-02 -- S2 accepted as the internal v1.4 baseline
+- The owner and PM approved frozen S2 (d14ec12) as the internal v1.4 baseline on the strength of the V1-V8 live results. Recorded in register section 0.29, with the storage-warning limitation clarified as inherited (same check in RC3 and S1b), found by reading the code, never seen live and with no known frequency; all other limitations kept. Documentation only: no code change, rebuild, merge, tag or release, and the S2 install and archive are untouched. Next priority is Feature #6 (Arcana Store).
