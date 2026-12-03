@@ -16,6 +16,7 @@ from scripts.analyze_video import (
     BOSS_OBJECTIVE_GLYPH, MATCH_ENDING_GLYPH, F_GLYPH, PHASE_HEADER_GLYPH,
 )
 from scripts.post_match_detector import PostMatchDetector, MARKERS
+from scripts.defeat_marker import DEFEAT_KEY
 
 BUNDLE_RELATIVE = Path("profiles") / "16x9" / "wave_templates.npz"
 WAVE_BOXES = {
@@ -78,7 +79,9 @@ def load_bundle(path):
     expected = {"schema"} | {"wave_" + n for n in WAVE_BOXES} | {
         "post_" + n for n in MARKERS} | {"hero_" + n for n in HERO_BOXES}
     with np.load(path, allow_pickle=False) as data:
-        if set(data.files) != expected or len(data.files) != len(expected):
+        # The defeat header (Feature #7) is the one OPTIONAL entry; older bundles without it still load.
+        present = set(data.files) - {DEFEAT_KEY}
+        if present != expected or len(data.files) != len(present) + (DEFEAT_KEY in data.files):
             raise ValueError("Incomplete or unexpected wave bundle entries")
         version = data["schema"]
         if version.shape != () or version.dtype != np.uint8 or int(version) != 1:
