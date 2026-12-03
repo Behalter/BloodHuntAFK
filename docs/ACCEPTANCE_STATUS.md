@@ -382,6 +382,26 @@ PM and owner approval: observation only; no purchase, click or key; experimental
 **What the workflow verifies (build fails otherwise):** the frozen console migrates a legacy settings file, finds every recognition template and accepts `WAVE_ARCANA_OBSERVE = True` without altering it; the frozen archive contains `scripts.arcana_observer` and `scripts.arcana_offline_readers`; the shipped `arcana_templates.npz` equals the source file (SHA-256) and loads with exactly the digits 0, 1, 2, 4 and 5; **all eleven experimental or authorization settings, including `WAVE_ARCANA_OBSERVE`, are `False` in the shipped `settings.py`**; the zip contains the executables, settings, the three bundles, `A1_README.md`, `A1_SUPERVISED_TEST.md` and `A1_MANIFEST.txt` (which lists each file's SHA-256 and the RC3 and S2 identities). `build.ps1` gained one optional step: it ships `arcana_templates.npz` when the file exists, with the same hash check (RC3 and S2 artifacts are unaffected: they were built earlier).
 
 **Not verified by me:** the contents of the downloaded zip (artifact downloads need a signed-in browser); the owner's download and local manifest comparison, as for S2, are the independent check. **Limits:** see `docs/A1_CANDIDATE.md` (1920x1080 only; uncalibrated thresholds; no reference for balance 3; the match counter, the `preparation` boundary and real sampling timing are unobserved live). **Next:** owner download, install in a new folder and the observation test in `docs/ARCANA_OBSERVE_SUPERVISED_TEST.md`, only on request.
+### 0.33 A1 live observation: single-match run, partial acceptance (2026-12-03)
+
+**PM decision.** The PM accepted the single-match observation results, including the owner-confirmed five purchases and the missed final balance in visit 3, as **partial A1 acceptance**. Cross-match counter verification and per-match visit numbering remain original A1 objectives and are **not dropped**: a second, two-match supervised run on the same A1 candidate is approved. All Arcana interaction stays manual; no new implementation, rebuild, automated purchasing or threshold change (including none based on visit 3) is authorized. RC3 and S2 are unchanged.
+
+**Evidence.** Session `wave_session_20261203_004253_992` (A1 install, 1920x1080, one match, ended by the operator's F10). Archive `diag_wave_session_20261203_004253_992_20261203_054808.zip`, SHA-256 `b38a8f690111bd504653efd246dd0e7e2f7e1dedb1fbe10886cf956f3fbbea20` (private, outside Git). An earlier overlay-abort session was also collected: `diag_wave_session_20261203_003232_940_20261203_053608.zip`, `f80f0a2dada74ce49e888c014faf8286e619cfde05467659984e09d24acc980f`. Five other sessions in the first attempts ended by focus loss or by the existing overlay/acknowledgement rule (RC3 finding A) and are not collected.
+
+| Visit | Owner did (confirmed) | A1 logged |
+|---|---|---|
+| 1 | bought 1 card, balance 0 | balance 1 then 0, picture change |
+| 2 | opened and left | balance 1, no picture change |
+| 3 | bought 2 cards, balance 0 | balance 2, picture change, then blank until close; **final 0 not read** |
+| 4 | opened and left | balance 1, no picture change |
+| 5 | bought 2 cards, balance 0 | balance 2 then 1 then 0, picture change |
+
+**Findings.** Five visits detected, none false. Every balance reading shown was correct (scores 0.93 or higher); no wrong read. The boundary screens (hero_selection, preparation, progression, results) were logged once each, in order. A1 sent no input during any shop visit; all 8 F taps fell between visits; the run ended only on the operator's F10. The visit 3 gap is a missed read (the shop closed before the digit settled after the second purchase), reported blank as designed, and not a wrong value; the thresholds are not changed. The picture-change flag is per visit and cannot count purchases (visit 5 had two). **Not exercised live:** `match_change` and per-match visit numbering (one match played), covered so far only by unit tests and offline replay.
+
+**Operating note.** Opening the shop within about 3 s of a wave end can collide with the bot's own cancel F tap and trigger the existing overlay abort (RC3 finding A, unchanged, not an observer defect); waiting about 5 s after a wave avoids it.
+
+**Still open.** The two-match supervised run, then the final A1 acceptance recommendation. No packaging beyond A1, no merge, tag or publication.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
