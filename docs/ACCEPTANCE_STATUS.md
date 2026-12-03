@@ -476,6 +476,27 @@ PM and owner approval: observation only; no purchase, click or key; experimental
 
 **Not verified by me:** the contents of the downloaded zip (artifact downloads need a signed-in browser); the owner's download, digest comparison and comparison of the shipped files with `A2_MANIFEST.txt` are the independent check, as for A1. Live behaviour is unobserved: the supervised test is `A2_SUPERVISED_TEST.md` (a two-match run with a visit made as early as possible in match 2). Installation, if approved, is side by side in a new folder.
 
+### 0.37 A2 accepted as the observation-only diagnostic baseline; D-A1-1 closed (2026-12-03)
+
+**PM decision.** The PM approved A2 (source `6aa854e`, elevated artifact `BloodHuntAFK-v1.5-A2-6aa854e-admin`) as the accepted observation-only diagnostic baseline and closed D-A1-1 as live-verified. The PM independently verified CI run 47122092526 (all 14 steps passing). A2 stays unpublished and experimental with the default-off setting `WAVE_ARCANA_OBSERVE`; no merge, tag or publication; no rebuild, no threshold change, no reopened observation research. A1, S2 and RC3 are unchanged.
+
+**Live evidence (one supervised two-match session on the gaming PC, 1920x1080, all Arcana interaction manual; session `wave_session_20261203_102924_462`, archive `diag_wave_session_20261203_102924_462_20261203_153627.zip`, SHA-256 `c9210d85dcc529b700127ea08af6cc6c5545b65911cf93303368947f39c85aa5`, kept outside Git).**
+
+| Check | Owner's written record | Observer |
+|---|---|---|
+| Visits, match 1 | 5 (cards bought 1 0 0 0 4) | 5; picture change on visits 1 and 5 only |
+| Visits, match 2 | 2 (cards bought 1 1) | 2; summary `per_match=1:5,2:2;attribution=1:session_start,2:verified` |
+
+- The D-A1-1 case: the first match-2 visit was made while the next match was loading (runtime counter still 1). It was filed as match 2, visit 1, `screen_only`, because `match_change from=1;to=2;visits_in_previous=5;source=screen:match_found` had been logged at 272.8 s; about 2 s later the runtime counter reached 2 and an `attribution_confirmed` row promoted it to `verified`. Nothing was promoted silently.
+- Match 1 purchases came to 5 (1 and 4), within the five points a match awards; the A1 symptom (more than five attributed to one match) did not recur. Match 2's `map_loading` and `hero_selection` rows are present (A1 lost them).
+- No `match_counter_mismatch` row. None of the seven visits overlapped a bot action in `actions.csv`; the wave-end cancel tap came before each visit.
+
+**Retained limitations (unchanged, none a new defect).**
+- Single-sample visit: match-2 visit 1 lasted 1.0 s with one sample, so picture-change corroboration was unavailable and its one reported purchase is not evidenced by the trace. A purchase of the last point closes the shop at once (expected game behavior).
+- Final balance after spending was not read in visit 5 (reads 2, then 1 during the four purchases); balance 3 was unreadable in visit 4; the overlay limitation stands. Unknown is never recorded as zero.
+- The defeat path is unobserved live; a match whose preparation is never classified falls back to `runtime_only`. The extra `results` rows behind Match Found are transitional-screen observations (section 0.35).
+- Not purchase execution, selection or any input: none is authorized.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
