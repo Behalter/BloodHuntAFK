@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "kind": "preference_order",
+  "character": "thor",
+  "status": "owner_approved",
+  "approved": "2026-12-03",
+  "basis": "The owner's preference order for Thor, best first. It supersedes the provisional ordinal ratings in thor_strategy_provisional.json for choosing between offered cards. It is character-specific preference data and is kept apart from the universal card catalog (common_catalog.json), which holds only facts about the cards.",
+  "order": [
+    "lethal_strike",
+    "first_blood",
+    "chain_lightning",
+    "boss_hunter",
+    "close_quarters",
+    "deep_freeze",
+    "iron_body",
+    "indomitable",
+    "ironclad",
+    "swift_evasion",
+    "final_prey"
+  ]
+}

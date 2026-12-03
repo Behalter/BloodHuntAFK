@@ -164,7 +164,7 @@ class FactsTests(unittest.TestCase):
 
     def test_no_screenshot_or_account_identifier_is_in_the_repository_data(self):
         files = [p for p in DATA.rglob("*") if p.is_file()]
-        self.assertEqual(sorted(p.name for p in files), ["common_catalog.json", "thor_strategy_provisional.json"])
+        self.assertEqual(sorted(p.name for p in files), ["common_catalog.json", "thor_preference_order.json", "thor_strategy_provisional.json"])
         for p in files:
             text = p.read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"\d{6,}", text), p.name)                 # no UID-like digit runs

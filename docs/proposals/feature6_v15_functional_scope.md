@@ -31,7 +31,7 @@ Spend the Arcana points automatically during Blood Hunt, so the owner no longer 
 ## 4. Decisions I am taking (the owner or PM may overrule any of them)
 
 1. **Spend every point, on the best card of the three offered.** Points are worth nothing after the match, no offered card is harmful, offers cannot be rerolled and waiting does not improve the set (M5, M6, requirement 3). So there is no minimum score and no holding. The old `min_score` hold goes away. Ties go to the card listed first.
-2. **A plain ordered list decides, not a weighted model.** One list of the 11 cards, editable in `settings.py`. The weighted ratings stay for the tests and for the default order (section 6, O1).
+2. **A plain ordered list decides, not a weighted model.** One list of the 11 cards, the owner-approved Thor order in `data/arcana/thor_preference_order.json` (section 6, O1). The weighted ratings stay for the existing tests only.
 3. **When to buy: the schedule the game gives us.** One visit during the first preparation of a match, and one after each of the first four waves, each opened only when the balance badge outside the shop shows at least 1 (the badge is already visible and read by the A2 digit reader before each opening, so the bot never opens an empty shop). After the boss nothing is bought.
 4. **The visit is short and bounded.** Open, read the three names on the first stable frames (the opening frame is already fully drawn, with no fade), click once, confirm, and repeat while the balance is at least 1. A visit has a hard time limit and ends with the shop closed or with an anomaly logged.
 5. **Never read during the animation.** A read is accepted only from two consecutive settled samples that agree, with the score and the margin at or above the lowest values the offline assessment found for right reads (0.750 and 0.282 for names; the digit rules the observer already uses). Anything below that holds the visit. This is not a change to the observer's thresholds; it is a new reader with its own, derived from the same measurements and re-checked in the first live stage.
@@ -57,7 +57,8 @@ Each stage ends with a report and the PM's verdict before the next one.
 
 ## 6. Owner decisions needed (only these)
 
-- **O1, the card order.** The default from the provisional ratings is: Lethal Strike, Chain Lightning, Close Quarters, First Blood, Deep Freeze, Final Prey, Boss Hunter, Iron Body, Indomitable, Ironclad, Swift Evasion. Approve it or give your own order. (Note that with only five points, stacking one card matters, and Boss Hunter ranks low because it only works on bosses; your objective, damage and clear speed first, decides.)
+- **O1, the card order: decided (owner, 2026-12-03).** Lethal Strike, First Blood, Chain Lightning, Boss Hunter, Close Quarters, Deep Freeze, Iron Body, Indomitable, Ironclad, Swift Evasion, Final Prey. It supersedes the provisional ratings and is stored in `data/arcana/thor_preference_order.json`, apart from the universal catalog.
+
 - **O2, how the shop opens and closes.** The key that opens it (the HUD shows ARCANA STORE with a G label; is G right?), how you close it when points remain, and whether the game keeps running while it is open (the visits suggest it does). Needed before T2, not before B0.
 - **O3, live input authorization.** Approval to build the actuating code behind the default-off setting and to run the stage ladder T1 to T4, each stage on your word.
 
@@ -70,3 +71,7 @@ Nothing else is waiting on the owner. The PM decision still needed is D6: regist
 - Resolution: 1920x1080 only (the slot coordinates come from the recordings).
 - A card seen but not in the reference set (a new card from a game update) holds the visit and logs it; nothing is guessed.
 - Everything the observer cannot corroborate, a single-sample visit for example, stays labelled as such.
+
+## 8. Future enhancement (registered, not in v1.5 scope)
+
+An Arcana Preferences editor in the application's GUI: reorder the cards, keep the choice between sessions, and restore the default ranking. Character-specific preference sets should be possible later. Design constraint recorded now: the universal card catalog (`common_catalog.json`, facts only) stays separate from character-specific preference data (`thor_preference_order.json` and its successors). v1.5 does not include it; until then the order is changed by editing the data file.
