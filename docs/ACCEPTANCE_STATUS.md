@@ -458,6 +458,24 @@ PM and owner approval: observation only; no purchase, click or key; experimental
 
 **Not validated.** Live behaviour (a two-match supervised run on a new candidate) and the defeat path are unobserved. Delivery needs a separate A2 candidate and approval; none is requested here. Missing final-zero readings, balance 3 and the overlay limitation are unchanged and not addressed.
 
+### 0.36 A2 observation-only diagnostic candidate built (2026-12-03)
+
+**Approvals.** The PM verified commit `10614874` and CI run 47052170893, accepted the offline D-A1-1 correction for diagnostic candidate packaging, and approved packaging a separate A2 observation-only candidate. The extra `results` rows seen behind Match Found are transitional-screen observations, not verified completion of the new match (documented in section 0.35, `docs/ARCANA_OBSERVER.md` and the proposal). No purchase execution, automated selection or added input is authorized; no merge, tag or publication. A1, S2 and RC3 are unchanged and were not rebuilt.
+
+| Item | Value |
+|---|---|
+| Source commit (frozen) | `6aa854e35a94c1138dc0718549a93187c69d6b0c` (branch `candidate/a2`; the same commit was the head of `feature/wave-aware-rune` when built) |
+| Candidate workflow | `.github/workflows/a2-candidate.yml`, run 47121593414, **success**, 14 build steps passed (17 jobs steps including setup and post) |
+| Elevated artifact | `BloodHuntAFK-v1.5-A2-6aa854e-admin`, id 15729682237, 62,845,010 bytes, GitHub digest `sha256:6c9f9ead2e65446825bb176fab3367ff60ef942e84ea820e583e2a3174d25d91`, expires 2027-01-02 |
+| Non-elevated validation artifact | `BloodHuntAFK-v1.5-A2-6aa854e-validation-no-admin`, id 15731556370, 62,841,694 bytes, digest `sha256:8a32c5200faf3e68a0a562a0860a58ef0f5e41ffab0d11c928acbeabe0e49bc1`, expires 2026-12-17 |
+| Same-commit validation CI | run 47121568141, success |
+
+**Differences from A1.** `git diff b49804c 6aa854e` shows nothing under `bloodhunt/`, `profiles/` or `build.ps1`: the runtime, the recognition bundles and the build script are identical to A1's. The package differs in the observer (`scripts/arcana_observer.py`), its replay script, the new tests, the documents and the new workflow. Shipped bundle hashes (equal to the source files, checked by the workflow): `arcana_templates.npz` `6b4ef127311715628206aeef321d08a59beed945ad8fc8368f516df5a87919ba`, `wave_templates.npz` `47df3cc1771f97c1008e1bdf361d3605437d174fe46ce065fe81edf4cc9dfcbb`, `chrono_templates.npz` `d635bcad7d2c79f7e8a408a890e5b88fab49414c2be329ca913ed51a9d8a4bd4`.
+
+**What the workflow verified (the build fails otherwise):** RC3, S2 and A1 sources are ancestors of the commit; compile, the full test suite (1,505 tests) and the source wave-check; the frozen console migrates a legacy settings file and accepts all experimental flags on without altering them; the frozen archive contains the observer modules; the three bundles' hashes equal the source files'; the shipped Arcana digits load with exactly 0, 1, 2, 4, 5 and the observer exposes the `runtime_match` and `attribution` columns; all 11 experimental or authorization settings default to False; the A2 documents and `A2_MANIFEST.txt` are in the package, which holds every listed entry.
+
+**Not verified by me:** the contents of the downloaded zip (artifact downloads need a signed-in browser); the owner's download, digest comparison and comparison of the shipped files with `A2_MANIFEST.txt` are the independent check, as for A1. Live behaviour is unobserved: the supervised test is `A2_SUPERVISED_TEST.md` (a two-match run with a visit made as early as possible in match 2). Installation, if approved, is side by side in a new folder.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
