@@ -1,0 +1,72 @@
+# Feature #6 (v1.5): remaining functional scope and plan (developer ownership, 2026-12-03)
+
+Written by the developer after the PM closed the A2 observation milestone (section 0.37). It reopens no research and proposes no further observation-only candidate. Nothing here is implemented, and nothing authorizes a live action: the live input steps need the owner's explicit approval (baseline requirement 10), asked for in section 6.
+
+## 1. What v1.5 has to do
+
+Spend the Arcana points automatically during Blood Hunt, so the owner no longer opens the shop by hand. A complete match awards exactly five points (one at the start, one after each of the four pre-boss waves). Every card costs one point, offers cannot be rerolled or skipped, points left at the match end are lost, and the shop closes by itself when the last point is spent (baseline section 1 and 1a).
+
+## 2. What is already settled (not reopened)
+
+- The game mechanics M1 to M17, the five-point budget and the terms (baseline).
+- Recognition of the shop title, the three card names, the price and the balance digit, measured offline on recordings: names read right on every settled frame and on every opening frame (lowest right score 0.750, margin 0.282); they misread only during the first 0.21 s of a selection animation (`docs/research/arcana_offline_recognition_assessment.md`).
+- The accounting model (`scripts/arcana_transactions.py`, five-point ceiling, match scope, price check), validated offline and not connected to anything.
+- The selection animation and its timing: highlight, then the shop closes 0.52 s later (balance reaches zero) or the next set is drawn by 0.8 s (`docs/research/arcana_recorded_evidence_findings.md`).
+- Match attribution of shop visits: live-verified by A2. The observer already follows the screens and labels how sure it is, so the buyer can use the same match number.
+- The input arbiter already puts Arcana lowest in priority, below the Rune and the post-match flow.
+
+## 3. What is still missing (the remaining scope)
+
+| # | Piece | State |
+|---|---|---|
+| F1 | A runtime card reader: shipped reference images for the 11 names, slot geometry, a settled-frame rule | Offline readers exist but are research code; nothing is shipped, nothing has run live |
+| F2 | The buying policy | The old controller's one-per-visit and one-per-round limits are obsolete (baseline D1, D3) and it still has the BUG-006 defect (D8) |
+| F3 | Opening the shop and closing it again | The key and the close behaviour are not owner-confirmed (audit open item 5) |
+| F4 | The click itself, with guards | Only symbolic; no real click path to a card |
+| F5 | Purchase confirmation | No indicator is registered (D6, PM decision pending) |
+| F6 | Sequencing with the Rune | Finding A of RC3: a shop opened near a wave end collides with the wave-end cancel F tap |
+| F7 | Connecting accounting, observer and runtime | Isolated modules, not wired |
+| F8 | Live behaviour on the real game | Never run: no click in the shop has ever come from the bot |
+
+## 4. Decisions I am taking (the owner or PM may overrule any of them)
+
+1. **Spend every point, on the best card of the three offered.** Points are worth nothing after the match, no offered card is harmful, offers cannot be rerolled and waiting does not improve the set (M5, M6, requirement 3). So there is no minimum score and no holding. The old `min_score` hold goes away. Ties go to the card listed first.
+2. **A plain ordered list decides, not a weighted model.** One list of the 11 cards, editable in `settings.py`. The weighted ratings stay for the tests and for the default order (section 6, O1).
+3. **When to buy: the schedule the game gives us.** One visit during the first preparation of a match, and one after each of the first four waves, each opened only when the balance badge outside the shop shows at least 1 (the badge is already visible and read by the A2 digit reader before each opening, so the bot never opens an empty shop). After the boss nothing is bought.
+4. **The visit is short and bounded.** Open, read the three names on the first stable frames (the opening frame is already fully drawn, with no fade), click once, confirm, and repeat while the balance is at least 1. A visit has a hard time limit and ends with the shop closed or with an anomaly logged.
+5. **Never read during the animation.** A read is accepted only from two consecutive settled samples that agree, with the score and the margin at or above the lowest values the offline assessment found for right reads (0.750 and 0.282 for names; the digit rules the observer already uses). Anything below that holds the visit. This is not a change to the observer's thresholds; it is a new reader with its own, derived from the same measurements and re-checked in the first live stage.
+6. **Confirmation (my proposal for D6, for the PM to register or reject).** A purchase is confirmed when the highlight appears on the chosen slot (brightness at or above the first-frame value of every recorded selection, above every hover value seen) within 0.6 s of the click, and then either the shop is gone within 0.8 s with a prior balance of 1, or a new set is drawn by 1.0 s with the balance one lower. An unconfirmed click is never repeated: the visit ends, buying stops for the rest of the match, and the event is written to the trace. Three unconfirmed purchases in a row stop buying for the session.
+7. **The five-point ceiling per match is a hard stop.** A sixth purchase in one match cannot be issued, and a counter anomaly (like the one D-A1-1 showed) stops buying instead of guessing. Unknown remains distinct from zero: a balance that is not read is never treated as available.
+8. **The Rune comes first.** A visit starts only when no Rune action is pending, there are at least a few seconds after the wave-end cancel was acknowledged (RC3 finding A) and enough time before the next activation. If the window is too short the visit is skipped and the point carries over to the next window, which costs nothing because points accumulate (M4).
+9. **One candidate, a test ladder, no extra observation build.** The code ships in a single candidate (A3 is the working name) behind its own default-off setting, `WAVE_ARCANA_BUY`, which needs `WAVE_ARCANA_OBSERVE` on. The first live stage runs it in plan-only mode (it reads and writes what it would buy, sends nothing). That is part of the actuation candidate's ladder, not a separate diagnostic candidate: the card reader has never run live, and the first real click must not be the first time it is wrong.
+10. **A1, A2, S2 and RC3 stay unchanged**, and the Rune, the Chrono flow, the closeout and the smelt routine keep their behaviour and priority.
+
+## 5. Plan
+
+| Stage | Content | Needs from the owner |
+|---|---|---|
+| B0 offline, now | F1 reader and shipped references, F2 policy, F7 wiring of the policy, the accounting model and the observer, the Rune-window rule (F6), replay of the 21 recordings through the whole decision chain with a fake click that records where it would click | nothing |
+| B1 candidate | Package behind `WAVE_ARCANA_BUY`, off by default, with the A2 checks; same build discipline as A2 | O3 |
+| T1 plan-only | A normal session at the gaming PC with the owner buying by hand: the bot logs what it would have bought and the owner's real choice; compared offline | O3 |
+| T2 one supervised purchase | One real click, owner at the keyboard, F10 ready, stop after the first purchase | O2, O3 |
+| T3 one full match | All five points, the owner watching | |
+| T4 two matches | Second-match attribution and the ceiling, as in A2 | |
+| Close-out | Register entry, project state, development log, the PM's review | |
+
+Each stage ends with a report and the PM's verdict before the next one.
+
+## 6. Owner decisions needed (only these)
+
+- **O1, the card order.** The default from the provisional ratings is: Lethal Strike, Chain Lightning, Close Quarters, First Blood, Deep Freeze, Final Prey, Boss Hunter, Iron Body, Indomitable, Ironclad, Swift Evasion. Approve it or give your own order. (Note that with only five points, stacking one card matters, and Boss Hunter ranks low because it only works on bosses; your objective, damage and clear speed first, decides.)
+- **O2, how the shop opens and closes.** The key that opens it (the HUD shows ARCANA STORE with a G label; is G right?), how you close it when points remain, and whether the game keeps running while it is open (the visits suggest it does). Needed before T2, not before B0.
+- **O3, live input authorization.** Approval to build the actuating code behind the default-off setting and to run the stage ladder T1 to T4, each stage on your word.
+
+Nothing else is waiting on the owner. The PM decision still needed is D6: register or reject the confirmation rule in item 6.
+
+## 7. Risks I am watching
+
+- The camera: a mouse move to a card, and whatever the cursor does after the shop closes, may turn the view. Found at T2; if it does, the bot returns the cursor to where it was.
+- Focus and the shop overlay: the existing focus rules apply; any loss of focus ends the visit.
+- Resolution: 1920x1080 only (the slot coordinates come from the recordings).
+- A card seen but not in the reference set (a new card from a game update) holds the visit and logs it; nothing is guessed.
+- Everything the observer cannot corroborate, a single-sample visit for example, stays labelled as such.

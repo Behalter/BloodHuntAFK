@@ -497,6 +497,10 @@ PM and owner approval: observation only; no purchase, click or key; experimental
 - The defeat path is unobserved live; a match whose preparation is never classified falls back to `runtime_only`. The extra `results` rows behind Match Found are transitional-screen observations (section 0.35).
 - Not purchase execution, selection or any input: none is authorized.
 
+### 0.38 Feature #6 (v1.5): remaining functional scope taken over by the developer (2026-12-03)
+
+The PM verified commit `be9e921` as documentation-only and closed A2 observation acceptance. The PM assigned the remaining gameplay-specific implementation and testing decisions of Feature #6 to the developer, to be built on the accepted research, accounting work and A2 findings, with no reopened research and no further observation-only candidate without a demonstrated need. The developer's scope, decisions, plan and the three owner decisions needed (card order, how the shop opens and closes, live input authorization) are in `docs/proposals/feature6_v15_functional_scope.md`. Nothing is implemented and no live action is authorized. Stage B0 (offline) needs nothing from the owner. A2, A1, S2 and RC3 are unchanged; Chrono Rush is independent.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
