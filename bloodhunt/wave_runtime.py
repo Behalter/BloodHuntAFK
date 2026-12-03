@@ -239,7 +239,7 @@ def run(profile, refit, keys, status, start_delay):
     chrono_flow = None
     chrono_diag = ChronoMatchDiagnostics(match) if chrono is not None else None   # D1/D2: observation only
     outcome = "STOPPED: MAX_HOURS reached."
-    trace = storage_observer = boss_cue = startup_shadow = startup_adopter = arcana_observer = None
+    trace = storage_observer = boss_cue = startup_shadow = startup_adopter = arcana_observer = arcana_planner = None
     try:
         with (args.output / "samples.csv").open("x", newline="", encoding="utf-8") as sf, \
              (args.output / "actions.csv").open("x", newline="", encoding="utf-8") as af:
@@ -287,6 +287,17 @@ def run(profile, refit, keys, status, start_delay):
                 arcana_observer = ArcanaObserver(args.output / "arcana_trace.csv", digits=arcana_digits, on_error=app_log)
                 app_log("EXPERIMENTAL Arcana observation is ON (WAVE_ARCANA_OBSERVE); observation only: no clicks, no keys, no purchases."
                         + ("" if arcana_digits else " No reference digits found: the balance is not read."))
+                # EXPERIMENTAL, default OFF (Feature #6, stage B1): plan only. Says which card it WOULD buy from shops the owner
+                # opens by hand; no key, no click, no purchase, and nothing reads arcana_plan.csv.
+                if getattr(settings, "WAVE_ARCANA_PLAN", False):
+                    from scripts.arcana_planner import ArcanaPlanner      # only when enabled
+                    arcana_planner = ArcanaPlanner(args.output / "arcana_plan.csv", observer=arcana_observer, root=HERE,
+                                                   on_error=app_log)
+                    app_log("EXPERIMENTAL Arcana planning is ON (WAVE_ARCANA_PLAN); plan only: it logs what it WOULD buy; "
+                            "no clicks, no keys, no purchases." + ("" if arcana_planner.usable else
+                                                                  " No card references or order found: nothing will be planned."))
+            elif getattr(settings, "WAVE_ARCANA_PLAN", False):
+                app_log("WAVE_ARCANA_PLAN needs WAVE_ARCANA_OBSERVE; planning is off.")
             # Observation-only diagnostics (BUG-002); no effect on decisions.
             if getattr(settings, "WAVE_TRACE", True):
                 trace = DetectorTrace(args.output / "detector_trace.csv", on_error=app_log)
@@ -374,6 +385,8 @@ def run(profile, refit, keys, status, start_delay):
                             startup_adopter = None
                     if arcana_observer is not None:
                         arcana_observer.note_pause(now)
+                    if arcana_planner is not None:
+                        arcana_planner.note_pause(now)
                     if startup_shadow is not None:
                         try:
                             startup_shadow.note_pause()       # observation only: discard its settling window too
@@ -459,6 +472,8 @@ def run(profile, refit, keys, status, start_delay):
                         startup_shadow = None
                 if arcana_observer is not None:
                     arcana_observer.feed(now, match, row, image)      # observation only; isolated, never raises
+                if arcana_planner is not None:
+                    arcana_planner.feed(now, row, image)              # plan only; isolated, never raises, sends nothing
                 status.state = f"wave mode: match {match} / {row.screen} / Rune {row.visible_rune}"
 
                 def safe_input():
@@ -1297,6 +1312,8 @@ def run(profile, refit, keys, status, start_delay):
             chrono_summarize("session_end", outcome)
             if arcana_observer is not None:
                 arcana_observer.finish(time.monotonic() - start, outcome)
+            if arcana_planner is not None:
+                arcana_planner.finish(time.monotonic() - start, outcome)
             log("", "terminated", outcome)
     except KeyboardInterrupt:
         outcome = "ABORTED: Ctrl+C."
@@ -1310,6 +1327,8 @@ def run(profile, refit, keys, status, start_delay):
             storage_observer.close()
         if arcana_observer is not None:
             arcana_observer.close()
+        if arcana_planner is not None:
+            arcana_planner.close()
         screen.sct.close()
         status.state, status.next_f = "stopped", None
         app_log(outcome)

@@ -89,8 +89,9 @@ class CatalogTests(unittest.TestCase):
     def test_no_arcana_data_is_packaged_into_the_game_profiles(self):
         """The shipped catalog lives in data/arcana (not packaged by build.ps1), never in profiles/."""
         names = [p.name.lower() for p in (ROOT / "profiles").rglob("*") if p.is_file()]
-        # the one allowed file is the observer's reference digits (a few small grey crops); no catalog or ranking data
-        self.assertEqual([n for n in names if "arcana" in n], ["arcana_templates.npz"])
+        # the allowed files are the observer's reference digits and the planner's card-name strips (small grey crops); no catalog,
+        # ranking or preference data
+        self.assertEqual(sorted(n for n in names if "arcana" in n), ["arcana_cards.npz", "arcana_templates.npz"])
 
 
 class RankingTests(unittest.TestCase):
@@ -616,9 +617,10 @@ class PurityTests(unittest.TestCase):
 
     def test_the_only_arcana_setting_is_the_default_off_observation_switch(self):
         import bloodhunt.settings as settings
-        # the only Arcana setting is the observation-only switch, off by default
-        self.assertEqual([n for n in dir(settings) if "ARCANA" in n.upper()], ["WAVE_ARCANA_OBSERVE"])
+        # the Arcana settings are the observation switch and the plan-only switch, both off by default; there is no buy switch
+        self.assertEqual([n for n in dir(settings) if "ARCANA" in n.upper()], ["WAVE_ARCANA_OBSERVE", "WAVE_ARCANA_PLAN"])
         self.assertFalse(settings.WAVE_ARCANA_OBSERVE)
+        self.assertFalse(settings.WAVE_ARCANA_PLAN)
 
 
 if __name__ == "__main__":

@@ -85,3 +85,7 @@ No owner decision is waiting. The PM decision still needed is D6: register or re
 ## 8. Future enhancement (registered, not in v1.5 scope)
 
 An Arcana Preferences editor in the application's GUI: reorder the cards, show each card's effect beside its name, keep the choice between sessions, and restore the default ranking. Character-specific preference sets should be possible later. Design constraint recorded now: the universal card catalog (`common_catalog.json`, facts only) stays separate from character-specific preference data (`thor_preference_order.json` and its successors). v1.5 does not include it; until then the order is changed by editing the data file.
+
+## 9. Status of B0 (2026-12-03)
+
+Built offline (section 0.41 of the register): the card reader and its bundle (F1), the buying core with the owner's order and the guards of sections 4 and 6a (F2, F4 as a symbolic decision only), the plan-only planner wired behind `WAVE_ARCANA_PLAN` (F7 for stage B1), and the replay harness. Not built: the real click path and the G key press (F3, F4 in the runtime), the Rune-window computation (F6), act-mode wiring and the faster sampling during a visit, which belong to the candidate for B2 and need the PM's approval to package. Correction recorded here: the HUD badge is shown only while a point is available and is hidden while the shop is open, and the A2 observer never read it; the buyer uses it only with the shop closed.

@@ -114,5 +114,56 @@ class ArcanaRuntimeTests(unittest.TestCase):
         self.assertEqual(subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True).returncode, 0)
 
 
+def planned_shop(names, balance=1):
+    f = shop(5., ONE)
+    f.badge, f.balance = False, balance
+    f.cards = tuple((n, .95, .4) for n in names)
+    return f
+
+
+def closed_with_badge():
+    f = frame(Phase.COMBAT, Rune.UNKNOWN, CLEAR)
+    f.badge = True
+    return f
+
+
+PLAN_FLOW = (ARM + [ACTIVE] * 2 + [closed_with_badge()] * 3 + [planned_shop(("iron_body", "first_blood", "ironclad"))] * 5
+             + [ACTIVE] * 3 + [END] * 2)
+
+
+class ArcanaPlannerRuntimeTests(unittest.TestCase):
+    def test_off_by_default_writes_nothing(self):
+        f = run(PLAN_FLOW, arcana=True)
+        self.assertIsNone(f.plan_rows)
+
+    def test_plan_without_the_observer_is_off_and_says_so(self):
+        f = run(PLAN_FLOW, arcana=False, arcana_plan=True)
+        self.assertIsNone(f.plan_rows)
+        self.assertTrue([line for line in f.app_logs if "WAVE_ARCANA_PLAN needs WAVE_ARCANA_OBSERVE" in line])
+
+    def test_plan_changes_no_decision_and_sends_no_input(self):
+        off, on = run(PLAN_FLOW, arcana=True), run(PLAN_FLOW, arcana=True, arcana_plan=True)
+        self.assertEqual(comparable(on), comparable(off))
+
+    def test_the_plan_names_the_best_ranked_offer_next_to_the_owners_visit(self):
+        f = run(PLAN_FLOW, arcana=True, arcana_plan=True)
+        plans = [r for r in f.plan_rows if r["event"] == "plan"]
+        self.assertEqual([(r["slot"], r["card"]) for r in plans], [("1", "first_blood")])
+        self.assertEqual(plans[0]["match"], "1")
+        self.assertEqual(plans[0]["attribution"], "session_start")
+        self.assertTrue([r for r in f.plan_rows if r["event"] == "would_open"])
+        self.assertEqual([r for r in f.plan_rows if r["event"] == "session_summary"][0]["detail"].split(";")[0], "would_click=1")
+        self.assertTrue([line for line in f.app_logs if "Arcana planning is ON" in line and "no purchases" in line])
+
+    def test_a_failing_planner_cannot_disturb_the_run(self):
+        off = run(PLAN_FLOW, arcana=True)
+        from unittest.mock import patch
+        import scripts.arcana_planner as planner
+        with patch.object(planner.ArcanaPlanner, "_feed", side_effect=ZeroDivisionError):
+            broken = run(PLAN_FLOW, arcana=True, arcana_plan=True)
+        self.assertEqual(comparable(broken), comparable(off))
+        self.assertEqual([line for line in broken.app_logs if "arcana planner disabled" in line], ["arcana planner disabled: ZeroDivisionError"])
+
+
 if __name__ == "__main__":
     unittest.main()
