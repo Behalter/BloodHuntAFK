@@ -402,6 +402,44 @@ PM and owner approval: observation only; no purchase, click or key; experimental
 
 **Still open.** The two-match supervised run, then the final A1 acceptance recommendation. No packaging beyond A1, no merge, tag or publication.
 
+### 0.34 A1 final acceptance as an observation-only diagnostic (2026-12-03)
+
+**PM decision.** The PM approved final A1 acceptance as an **observation-only diagnostic candidate, subject to the documented limitations**, after independently verifying the section 0.33 commit `2695c23` and CI run 47045972790 (success). A1, S2 and RC3 are unchanged; no rebuild, threshold change, merge, tag or publication. No purchase execution, automated selection or additional gameplay input is authorized.
+
+**Second supervised run.** Session `wave_session_20261203_005415_712` (A1 install, 1920x1080, two matches in one session, ended by the operator's F10). Archive `diag_wave_session_20261203_005415_712_20261203_060448.zip`, SHA-256 `ca8f2a378477b3f992fd2216fb20fe83031fb893d1e68a999a05f127c7a0899a` (private, outside Git). Owner-reported purchases per visit: match 1 `0 0 3 0 2`, match 2 `1 1 1 1 1`.
+
+| Visit | Owner bought | A1 logged |
+|---|---|---|
+| 1 | 0 | balance 1, no picture change |
+| 2 | 0 | balance 2, no picture change |
+| 3 | 3 | read 2, 1, 0 (the starting 3 blank: no reference digit); picture change |
+| 4 | 0 | balance 1, no picture change |
+| 5 | 2 | read 2, 1; final 0 not read; picture change |
+| 6 | 1 | balance never read; picture change; **filed under match 1** |
+| 7 | 1 | balance 1, final 0 not read, picture change |
+| 8 | 1 | read 1, 0; picture change |
+| 9 | 1 | balance 1, final 0 not read, picture change |
+| 10 | 1 | balance 1, final 0 not read, picture change |
+
+**Results.**
+- **Passed:** all 10 visits detected, none false. Picture change on 7 of 7 purchase visits and on 0 of 3 no-purchase visits. No wrong balance value. Boundary screens in order. The runtime match counter advanced once, 1 to 2 (`match_change`, logged), and the visit number within a match restarted at 1. A1 sent no input during any visit; all F taps fell between visits; nothing aborted.
+- **OPEN DEFECT D-A1-1, visit attribution:** the first match 2 visit (owner's visit 1 of run 2) was recorded as visit 6 of match 1. It occurred at 310.7 s, before the runtime advanced the match number (314.2 s, when it armed the next match's controller). The session summary reads `per_match=1:6,2:4` against the owner's 5 and 5. The match-counter increment passed; **per-match visit attribution did not**, and this acceptance criterion is recorded as failed, not passed. A visit made after the next match's loading screen and before the controller re-arms is credited to the previous match. The visit itself is real and logged once. Not fixed in A1; any change is a new scoped item that the PM must approve.
+
+**Reconciled final-zero statistics (correction of my earlier report).** My earlier "3 of 7" was wrong: it dropped the first session and miscounted. Across both sessions there are **10 purchase-containing visits**: first session visits 1, 3, 5; second session visits 3, 5, 6, 7, 8, 9, 10. The final balance 0 was read in **4 of the 10** (first session visits 1 and 5; second session visits 3 and 8) and not read in 6 (first session visit 3; second session visits 5, 6, 7, 9, 10). In second session visit 6 no balance was readable at all (score about 0.80, below the 0.90 threshold), so that visit never had a chance of a final reading. Match-by-match: session 1 2 of 3, session 2 2 of 7.
+
+**Owner clarification: the shop closes by itself.** When the last available Arcana point is spent, the game closes the shop automatically. The quick exits and many missed final-zero readings are therefore **expected game behavior**, not manual closures and not by themselves a recognition deficiency: the shop leaves the screen soon after the purchase animation, so there may be no stable sample showing 0. All 10 purchases ended at balance 0 (owner-confirmed), so all 10 visits ended by that automatic closure. The log cannot say per visit whether a close was automatic or manual (a close is only "first non-shop sample"), and I have not verified which misses were caused by the closure. The unread samples do not store their scores, so a borderline 0 read is also possible: the 0 readings that were accepted passed the margin threshold only just (0.151 to 0.152 against 0.15). That is a hypothesis, not a finding, and the thresholds are **not** changed.
+
+**Retained observation limitation.** The final balance after a purchase is read only some of the time. **An unread balance means unknown, never zero**: the observer reports blank, and a missing final reading must not be taken as "no purchase" or as "balance 0". The observer also cannot independently establish every purchase outcome; the picture-change flag corroborates that something changed (and cannot count purchases: second session visit 3 had three, one flag), and the balance sequence counts them only when each step is read. Balance 3 has no reference digit.
+
+**Final recommendation, accepted by the PM.** A1 is accepted as an observation-only diagnostic: visit detection, boundary screens, match-counter increment, picture-change corroboration and the no-input property all held live at 1920x1080 over two sessions. Open items are listed below.
+
+**Open items after section 0.34.**
+1. **D-A1-1** (above): visit attribution across a match boundary. Needs a PM decision on whether a scoped fix is wanted; not part of A1.
+2. Missed final-zero readings: documented limitation; automatic shop closure expected; recognition thresholds unchanged.
+3. Reference digit for balance 3 absent; resolutions other than 1920x1080 not accepted (both previously agreed as non-blockers).
+4. Overlay/acknowledgement abort when the shop opens within about 3 s of a wave end (RC3 finding A, existing, unchanged); wait about 5 s.
+5. No purchase execution or automated selection is authorized. Packaging beyond A1, merge, tag and publication need separate approval. A1 stays unpublished and experimental.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
