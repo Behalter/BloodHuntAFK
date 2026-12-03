@@ -43,5 +43,7 @@ def assert_runtime_wires_only_the_observer(case):
     case.assertEqual(modules - set(ALLOWED_MODULES), set(), "the runtime imports an Arcana module other than the observer and the planner")
     # no other Arcana module may be named anywhere in the runtime source, not even in a string
     others = set(re.findall(r"arcana_[a-z_]+", text.lower())) - {
-        "arcana_observer", "arcana_trace", "arcana_digits", "arcana_observe", "arcana_planner", "arcana_plan"}
+        "arcana_observer", "arcana_trace", "arcana_digits", "arcana_observe", "arcana_planner", "arcana_plan", "arcana_buy",
+        # the runner's own helpers in the runtime: the guarded key and click callbacks, the visit window and the key check
+        "arcana_key", "arcana_press", "arcana_click", "arcana_window", "arcana_key_ok", "arcana_after_f", "arcana_actions_pending"}
     case.assertEqual(others, set(), "the runtime names an Arcana module or object other than the observer and the planner")

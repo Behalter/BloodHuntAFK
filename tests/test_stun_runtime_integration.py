@@ -59,7 +59,7 @@ class RuntimeFixture:
                  replay=False, trace=None, storage=False, pause_seconds=1., boss=None, chrono=False,
                  startup_shadow=None, startup_adopt=None, mouse_down=False,
                  defeat=None, startup_advance=None, startup_hero=None, space_held=False, arcana=None, arcana_reader=None,
-                 arcana_plan=None):
+                 arcana_plan=None, arcana_buy=None, arcana_key=None, held_keys=()):
         self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
         self.boss = boss    # None = leave WAVE_BOSS_PHASE unset (runtime default: off)
         self.startup_shadow = startup_shadow   # None = leave WAVE_STARTUP_SHADOW unset (runtime default: off)
@@ -72,6 +72,10 @@ class RuntimeFixture:
         self.startup_adopt = startup_adopt     # None = leave WAVE_STARTUP_ADOPT unset (runtime default: off)
         self.arcana = arcana                   # None = leave WAVE_ARCANA_OBSERVE unset (runtime default: off)
         self.arcana_reader = arcana_reader     # None = frames carry `strip` (a number) and `bal` (digit scores)
+        self.held_keys = set(held_keys)        # virtual-key codes that read as physically held
+        self.click_kwargs = []
+        self.arcana_buy = arcana_buy           # None = leave WAVE_ARCANA_BUY unset (runtime default: off)
+        self.arcana_key = arcana_key           # None = leave ARCANA_KEY at its default
         self.arcana_plan = arcana_plan         # None = leave WAVE_ARCANA_PLAN unset (runtime default: off); frames carry `badge`, `cards`
         self.chrono = chrono   # True: WAVE_CHRONO on; frames carry a `chrono` observation (default: no card)
         self.storage = storage          # True: summary frames marked "storage" show the warning
@@ -142,6 +146,7 @@ class RuntimeFixture:
                           WAVE_HEAL=False, BACKUP_ROUTINE_AFTER=3, REPEAT_CLICK_AFTER=5)
             settings.RUN_ROUTINES = bool(self.storage)
             settings.SMELT_RATING = 6700
+            settings.ARCANA_KEY = "g"
             if self.trace is not None:
                 settings.WAVE_TRACE = self.trace
             if self.boss is not None:
@@ -156,6 +161,10 @@ class RuntimeFixture:
                 settings.WAVE_ARCANA_OBSERVE = self.arcana
             if self.arcana_plan is not None:
                 settings.WAVE_ARCANA_PLAN = self.arcana_plan
+            if self.arcana_buy is not None:
+                settings.WAVE_ARCANA_BUY = self.arcana_buy
+            if self.arcana_key is not None:
+                settings.ARCANA_KEY = self.arcana_key
             if self.startup_advance is not None:
                 settings.WAVE_STARTUP_ADVANCE = self.startup_advance
             if self.startup_hero is not None:
@@ -187,11 +196,12 @@ class RuntimeFixture:
                         find=lambda *a:(.1,None,0.), threshold=lambda _: .8,
                         click_point=lambda *a:(100,100))
             winapi = NS(user32=NS(GetForegroundWindow=self.foreground,
-                                  GetAsyncKeyState=lambda key: 0x8000 if (self.space_held and key == 0x20) else 0),
-                        _game_hwnd=1, game_in_front=lambda:True, is_game=lambda h:h==1,
+                                  GetAsyncKeyState=lambda key: 0x8000 if ((self.space_held and key == 0x20) or key in self.held_keys) else 0),
+                        NAME_VKS={"f": 0x46, "x": 0x58, "g": 0x47, "space": 0x20}, _game_hwnd=1, game_in_front=lambda:True,
+                        is_game=lambda h:h==1,
                         game_area=lambda:(0,0,1920,1080), mouse_down=lambda:self.mouse_down)
             inputs = NS(press=lambda key:self.presses.append((self.index,key)),
-                        click=lambda *pt:self.clicks.append((self.index,pt)))
+                        click=lambda *pt, **kw:(self.clicks.append((self.index,pt)), self.click_kwargs.append(kw)))
             def run_guarded(name, steps, screen, guard, observer=None):
                 self.routine_calls.append((name, observer is not None))
                 self.observers.append(observer)
@@ -218,7 +228,7 @@ class RuntimeFixture:
                 stack.enter_context(patch.object(arcana_observer, "read_frame", self.arcana_reader or (
                     lambda image, digits: (np.full((44, 60), float(getattr(image, "strip", 0.)), np.float32),
                                            getattr(image, "bal", None)))))
-            if self.arcana_plan:
+            if self.arcana_plan or self.arcana_buy:
                 import importlib
                 planner = importlib.import_module("scripts.arcana_planner")
                 from scripts import arcana_buyer as arcana_buyer_module

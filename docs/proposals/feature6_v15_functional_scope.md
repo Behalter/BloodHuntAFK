@@ -89,3 +89,7 @@ An Arcana Preferences editor in the application's GUI: reorder the cards, show e
 ## 9. Status of B0 (2026-12-03)
 
 Built offline (section 0.41 of the register): the card reader and its bundle (F1), the buying core with the owner's order and the guards of sections 4 and 6a (F2, F4 as a symbolic decision only), the plan-only planner wired behind `WAVE_ARCANA_PLAN` (F7 for stage B1), and the replay harness. Not built: the real click path and the G key press (F3, F4 in the runtime), the Rune-window computation (F6), act-mode wiring and the faster sampling during a visit, which belong to the candidate for B2 and need the PM's approval to package. Correction recorded here: the HUD badge is shown only while a point is available and is hidden while the shop is open, and the A2 observer never read it; the buyer uses it only with the shop closed.
+
+## 10. Status after the act path (2026-12-03)
+
+The act path (F3, F4 in the runtime, F6) is built behind `WAVE_ARCANA_BUY`, offline and unpackaged (section 0.42). What remains is the candidate (A3: build, workflow, manifest, README; needs the PM's approval to package) and the live stages, each on the owner's separate approval and none during the Chrono Rush event window without the owner's word. The plan-only stage B1 is the first stage of the same candidate, not a separate build.

@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace as NS
 
+from scripts import arcana_buyer as ab
 from scripts import arcana_planner as ap
 
 ORDER = ("lethal_strike", "first_blood", "iron_body", "ironclad")
@@ -101,6 +102,103 @@ class PlannerTests(unittest.TestCase):
         self.assertIsNone(balance)
         self.assertEqual([c[0] for c in cards_], [None, None, None])
         self.assertEqual(ap.read_frame_for_plan(frame, {}, "closed", False, None)[2:], (None, None))
+
+
+class ActModeTests(unittest.TestCase):
+    def make_act(self, tmp, allow=True):
+        sent = []
+        scripted = Scripted()
+        planner = ap.ArcanaPlanner(Path(tmp) / "plan.csv", observer=NS(match=1, basis="verified"), order=ORDER, refs={"x": []},
+                                   digits=None, reader=scripted, mode=ab.ACT, key="g",
+                                   press=lambda key: sent.append(("press", key)) or allow,
+                                   click=lambda point: sent.append(("click", point)) or allow)
+        return planner, scripted, sent
+
+    def visit(self, planner, scripted):
+        t = 0
+        for _ in range(3):
+            step(planner, scripted, t * 0.1, "combat", (True, None, None, None))
+            t += 1
+        for _ in range(8):
+            step(planner, scripted, t * 0.1, "blessing_shop", (False, 1, cards("iron_body", "lethal_strike", "ironclad"), None))
+            t += 1
+        for _ in range(8):
+            step(planner, scripted, t * 0.1, "combat", (False, None, None, None))
+            t += 1
+
+    def test_act_mode_sends_the_store_key_and_one_click_through_the_callbacks_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            planner, scripted, sent = self.make_act(tmp)
+            self.visit(planner, scripted)
+            planner.close()
+            self.assertEqual(sent, [("press", "g"), ("click", (960, 580))])         # lethal_strike sits in slot 1
+            rows_ = rows(tmp)
+            self.assertEqual([r["detail"].split(";")[:2] for r in rows_ if r["event"] == "sent"], [["open", "key=g"], ["click", "ok"]])
+            self.assertEqual([r["event"] for r in rows_ if r["event"] in ("would_open", "would_click", "plan")], [])
+
+    def test_a_refused_callback_is_logged_as_refused_and_the_buyer_goes_on_unknown_not_failed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            planner, scripted, sent = self.make_act(tmp, allow=False)
+            self.visit(planner, scripted)
+            planner.close()
+            details = [r["detail"] for r in rows(tmp) if r["event"] == "sent"]
+            self.assertTrue(details)
+            self.assertTrue(all("refused" in d for d in details))
+            self.assertNotIn("failed", " ".join(r["detail"] for r in rows(tmp)))
+
+    def test_without_callbacks_act_mode_cannot_send_anything(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            planner, scripted, _ = self.make_act(tmp)
+            planner.press = planner.click = None
+            self.visit(planner, scripted)
+            planner.close()
+            self.assertTrue(all("refused" in r["detail"] for r in rows(tmp) if r["event"] == "sent"))
+
+    def test_plan_mode_never_calls_a_callback_even_when_one_is_given(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sent = []
+            scripted = Scripted()
+            planner = ap.ArcanaPlanner(Path(tmp) / "plan.csv", observer=NS(match=1, basis="verified"), order=ORDER, refs={"x": []},
+                                       digits=None, reader=scripted, press=lambda k: sent.append(k), click=lambda p: sent.append(p))
+            self.visit(planner, scripted)
+            planner.close()
+            self.assertEqual(sent, [])
+            self.assertFalse(planner.fast)
+
+    def test_the_runtime_samples_faster_only_in_act_mode_during_a_visit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            planner, scripted, _ = self.make_act(tmp)
+            self.assertFalse(planner.fast)
+            for t in range(3):
+                step(planner, scripted, t * 0.1, "combat", (True, None, None, None))
+            self.assertTrue(planner.fast)               # the store key was just requested
+            planner.close()
+
+    def test_losing_focus_mid_visit_ends_the_visit_and_sends_nothing_more(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            planner, scripted, sent = self.make_act(tmp)
+            scripted.next = (True, None, None, None)
+            for t in range(3):
+                planner.feed(t * 0.1, NS(screen="combat"), object())
+            scripted.next = (False, 1, cards("iron_body", "lethal_strike", "ironclad"), None)
+            planner.feed(0.3, NS(screen="blessing_shop"), object(), focus_ok=False)
+            planner.feed(0.4, NS(screen="blessing_shop"), object(), focus_ok=False)
+            planner.close()
+            self.assertEqual(sent, [("press", "g")])
+            self.assertIn("visit_interrupted", [r["event"] for r in rows(tmp)])
+
+    def test_the_window_and_the_rune_state_from_the_runtime_gate_a_visit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            planner, scripted, sent = self.make_act(tmp)
+            scripted.next = (True, None, None, None)
+            for t in range(10):
+                planner.feed(t * 0.1, NS(screen="combat"), object(), window_ok=False, rune_clear=True)
+            for t in range(10, 20):
+                planner.feed(t * 0.1, NS(screen="combat"), object(), window_ok=True, rune_clear=False)
+            self.assertEqual(sent, [])
+            planner.feed(2.1, NS(screen="combat"), object(), window_ok=True, rune_clear=True)
+            self.assertEqual(sent, [("press", "g")])
+            planner.close()
 
 
 if __name__ == "__main__":

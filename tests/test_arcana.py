@@ -617,10 +617,12 @@ class PurityTests(unittest.TestCase):
 
     def test_the_only_arcana_setting_is_the_default_off_observation_switch(self):
         import bloodhunt.settings as settings
-        # the Arcana settings are the observation switch and the plan-only switch, both off by default; there is no buy switch
-        self.assertEqual([n for n in dir(settings) if "ARCANA" in n.upper()], ["WAVE_ARCANA_OBSERVE", "WAVE_ARCANA_PLAN"])
+        # the Arcana settings are the observation switch and the plan-only switch, all three switches are off by default
+        self.assertEqual([n for n in dir(settings) if "ARCANA" in n.upper()], ["ARCANA_KEY", "WAVE_ARCANA_BUY", "WAVE_ARCANA_OBSERVE", "WAVE_ARCANA_PLAN"])
         self.assertFalse(settings.WAVE_ARCANA_OBSERVE)
         self.assertFalse(settings.WAVE_ARCANA_PLAN)
+        self.assertFalse(settings.WAVE_ARCANA_BUY)
+        self.assertEqual(settings.ARCANA_KEY, "g")
 
 
 if __name__ == "__main__":

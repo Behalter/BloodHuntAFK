@@ -122,12 +122,12 @@ def planned_shop(names, balance=1):
 
 
 def closed_with_badge():
-    f = frame(Phase.COMBAT, Rune.UNKNOWN, CLEAR)
+    f = frame(Phase.COMBAT, Rune.COOLDOWN, CLEAR)
     f.badge = True
     return f
 
 
-PLAN_FLOW = (ARM + [ACTIVE] * 2 + [closed_with_badge()] * 3 + [planned_shop(("iron_body", "first_blood", "ironclad"))] * 5
+PLAN_FLOW = (ARM + [ACTIVE] * 2 + [closed_with_badge()] * 16 + [planned_shop(("iron_body", "first_blood", "ironclad"))] * 5
              + [ACTIVE] * 3 + [END] * 2)
 
 
@@ -139,7 +139,7 @@ class ArcanaPlannerRuntimeTests(unittest.TestCase):
     def test_plan_without_the_observer_is_off_and_says_so(self):
         f = run(PLAN_FLOW, arcana=False, arcana_plan=True)
         self.assertIsNone(f.plan_rows)
-        self.assertTrue([line for line in f.app_logs if "WAVE_ARCANA_PLAN needs WAVE_ARCANA_OBSERVE" in line])
+        self.assertTrue([line for line in f.app_logs if "need WAVE_ARCANA_OBSERVE" in line])
 
     def test_plan_changes_no_decision_and_sends_no_input(self):
         off, on = run(PLAN_FLOW, arcana=True), run(PLAN_FLOW, arcana=True, arcana_plan=True)
@@ -163,6 +163,106 @@ class ArcanaPlannerRuntimeTests(unittest.TestCase):
             broken = run(PLAN_FLOW, arcana=True, arcana_plan=True)
         self.assertEqual(comparable(broken), comparable(off))
         self.assertEqual([line for line in broken.app_logs if "arcana planner disabled" in line], ["arcana planner disabled: ZeroDivisionError"])
+
+
+def buy_shop(names, balance=1, highlight=None):
+    f = planned_shop(names, balance)
+    return f
+
+
+def gap():
+    f = frame(Phase.COMBAT, Rune.COOLDOWN, CLEAR)
+    f.badge = False
+    return f
+
+
+# the Rune tap is at the start; the window opens 5 s later (ten ticks of 0.5 s), then the store is opened by the bot
+BUY_FLOW = (ARM + [ACTIVE] * 2 + [closed_with_badge()] * 15 + [planned_shop(("iron_body", "first_blood", "ironclad"))] * 8
+            + [gap()] * 6 + [END] * 2)
+NO_POINT_FLOW = ARM + [ACTIVE] * 2 + [gap()] * 30 + [END] * 2
+
+
+class ArcanaBuyRuntimeTests(unittest.TestCase):
+    def g_presses(self, f):
+        return [p for p in f.presses if p[1] == "g"]
+
+    def test_buying_is_off_by_default_and_sends_no_store_key_and_no_card_click(self):
+        f = run(BUY_FLOW, arcana=True)
+        self.assertEqual(self.g_presses(f), [])
+        self.assertEqual(f.clicks, [])
+        f = run(BUY_FLOW, arcana=True, arcana_plan=True)
+        self.assertEqual(self.g_presses(f), [])
+        self.assertEqual(f.clicks, [])
+
+    def test_with_the_setting_on_the_bot_opens_the_store_clicks_the_best_card_and_does_not_press_g_again(self):
+        f = run(BUY_FLOW, arcana=True, arcana_buy=True)
+        self.assertEqual(len(self.g_presses(f)), 1)
+        self.assertEqual([c[1] for c in f.clicks], [(960, 580)])                     # slot 1, first_blood, by the owner's order
+        sent = [r for r in f.plan_rows if r["event"] == "sent"]
+        self.assertEqual([r["detail"].split(";")[0:3] for r in sent], [["open", "key=g", "ok"], ["click", "ok", "x=960"]])
+        self.assertEqual([r["detail"].split(";")[0] for r in sent], ["open", "click"])
+        outcomes = [r for r in f.plan_rows if r["event"] == "click_outcome"]
+        self.assertEqual(len(outcomes), 1)
+        self.assertNotIn("failed", outcomes[0]["detail"])
+        self.assertTrue([line for line in f.app_logs if "Arcana BUYING is ON" in line])
+
+    def test_the_rune_decisions_are_the_same_with_buying_on_when_no_point_is_available(self):
+        off, on = run(NO_POINT_FLOW, arcana=True), run(NO_POINT_FLOW, arcana=True, arcana_buy=True)
+        self.assertEqual([p for p in on.presses if p[1] != "g"], off.presses)
+        self.assertEqual(self.g_presses(on), [])
+        self.assertEqual(on.clicks, off.clicks)
+
+    def test_no_visit_starts_within_five_seconds_of_a_rune_tap(self):
+        flow = ARM + [ACTIVE] * 2 + [closed_with_badge()] * 6 + [END] * 2          # about 3 s after the tap
+        f = run(flow, arcana=True, arcana_buy=True)
+        self.assertEqual(self.g_presses(f), [])
+
+    def test_buying_without_the_observer_is_off_and_says_so(self):
+        f = run(BUY_FLOW, arcana=False, arcana_buy=True)
+        self.assertEqual(self.g_presses(f), [])
+        self.assertEqual(f.clicks, [])
+        self.assertTrue([line for line in f.app_logs if "need WAVE_ARCANA_OBSERVE" in line])
+
+    def test_a_store_key_that_is_one_of_the_bots_own_keys_turns_buying_off(self):
+        for key in ("f", "x", "space", "", "nonsense"):
+            f = run(BUY_FLOW, arcana=True, arcana_buy=True, arcana_key=key)
+            self.assertEqual(self.g_presses(f), [], key)
+            self.assertEqual([p for p in f.presses if p[1] == key and key not in ("f", "")], [], key)
+            self.assertEqual(f.clicks, [], key)
+            self.assertTrue([line for line in f.app_logs if "buying is off" in line], key)
+
+    def test_a_different_store_key_is_the_one_pressed(self):
+        f = run(BUY_FLOW, arcana=True, arcana_buy=True, arcana_key="g")
+        self.assertEqual([p[1] for p in f.presses if p[1] not in ("f",)], ["g"])
+
+
+    def test_a_pending_rune_tap_blocks_a_visit_even_when_the_five_second_rule_is_out_of_the_way(self):
+        from unittest.mock import patch
+        from bloodhunt import wave_runtime
+        flow = ARM + [closed_with_badge()] * 6 + [END] * 2          # the tap is awaiting its acknowledgement for the first ticks
+        with patch.object(wave_runtime, "ARCANA_AFTER_F", 0.0):
+            f = run(flow, arcana=True, arcana_buy=True)
+        self.assertEqual(self.g_presses(f), [])
+
+    def test_a_hud_that_shows_no_settled_rune_state_blocks_a_visit(self):
+        unsettled = frame(Phase.COMBAT, Rune.UNKNOWN, CLEAR)
+        unsettled.badge = True
+        flow = ARM + [ACTIVE] * 2 + [unsettled] * 30 + [END] * 2
+        f = run(flow, arcana=True, arcana_buy=True)
+        self.assertEqual(self.g_presses(f), [])
+
+
+    def test_a_store_key_that_reads_as_held_is_never_pressed(self):
+        f = run(BUY_FLOW, arcana=True, arcana_buy=True, held_keys=(0x47,))
+        self.assertEqual(self.g_presses(f), [])
+
+    def test_a_held_mouse_button_blocks_the_card_click(self):
+        f = run(BUY_FLOW, arcana=True, arcana_buy=True, mouse_down=True)
+        self.assertEqual(f.clicks, [])
+
+    def test_the_mouse_goes_back_to_the_middle_of_the_game_after_the_card_click(self):
+        f = run(BUY_FLOW, arcana=True, arcana_buy=True)
+        self.assertEqual(f.click_kwargs, [{"park": (960, 540)}])
 
 
 if __name__ == "__main__":

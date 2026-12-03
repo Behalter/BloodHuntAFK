@@ -1,6 +1,8 @@
-# Arcana planner (Feature #6, stage B1): plan only
+# Arcana planner and runner (Feature #6): plan only, and the buying mode
 
-Experimental, off by default, not published. With `WAVE_ARCANA_OBSERVE` and `WAVE_ARCANA_PLAN` both on, the bot watches the Arcana shop the owner opens by hand and writes `arcana_plan.csv` next to the session's other files: which card it WOULD buy from each offer set, by the owner's card order (`data/arcana/thor_preference_order.json`). It sends no key and no click and buys nothing. There is no setting that buys.
+Experimental, off by default, not published. **Buying mode (stages B2 to B4):** with `WAVE_ARCANA_BUY` also on (it needs `WAVE_ARCANA_OBSERVE`, replaces `WAVE_ARCANA_PLAN`, and refuses to start if the card references, the order or the store key `ARCANA_KEY` are unusable or the key is one of the bot's own), the bot itself presses the store key to open the shop, clicks the best-ranked card and closes it again, spending every point. It sends only through two guarded callbacks in the runtime (the same focus, stop, pause and tick-age guards as every other input, the key refused while physically held, the card click refused while a mouse button is held, the mouse parked in the middle of the game afterwards), starts a visit only with a settled Rune HUD, no Rune tap pending and the last Rune tap at least five seconds old, and samples faster (about 8 Hz) only while a visit is in progress. Each key and click is written as a `sent` row. The staged procedure and stop conditions are in `docs/ARCANA_BUY_SUPERVISED_TEST.md`; none of it is authorized yet.
+
+Plan only: with `WAVE_ARCANA_OBSERVE` and `WAVE_ARCANA_PLAN` both on, the bot watches the Arcana shop the owner opens by hand and writes `arcana_plan.csv` next to the session's other files: which card it WOULD buy from each offer set, by the owner's card order (`data/arcana/thor_preference_order.json`). It sends no key and no click and buys nothing. There is no setting that buys.
 
 ## What it reads (1920x1080 only)
 

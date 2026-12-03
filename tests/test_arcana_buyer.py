@@ -484,14 +484,25 @@ class IsolationTests(unittest.TestCase):
                 self.assertNotIn(f"import {bad}", text)
                 self.assertNotIn(f"from {bad}", text)
 
-    def test_the_runtime_reaches_the_buyer_only_through_the_plan_only_planner(self):
+    def test_the_runtime_reaches_the_buyer_only_through_the_planner_and_acts_only_behind_the_buy_setting(self):
         for path in (ROOT / "bloodhunt").glob("*.py"):
             text = path.read_text(encoding="utf-8")
             self.assertNotIn("arcana_buyer", text)
             self.assertNotIn("arcana_cards", text)
+        runtime = (ROOT / "bloodhunt" / "wave_runtime.py").read_text(encoding="utf-8")
+        self.assertEqual(runtime.count('.mode = arcana_planner.buyer.mode = "act"'), 1)
+        before_act = runtime[:runtime.index('.mode = arcana_planner.buyer.mode = "act"')]
+        self.assertIn('getattr(settings, "WAVE_ARCANA_BUY", False)', before_act[-900:])
+        # the runner sends only through two callbacks, and each calls the same guard as every other input first
         planner = (ROOT / "scripts" / "arcana_planner.py").read_text(encoding="utf-8")
-        self.assertIn("ab.PLAN", planner)
-        self.assertNotIn("ab.ACT", planner)
+        self.assertNotIn("inputs", planner)
+        self.assertEqual(planner.count("self.press("), 1)
+        self.assertEqual(planner.count("self.click("), 1)
+        for name in ("arcana_press", "arcana_click"):
+            body = runtime[runtime.index(f"def {name}("):]
+            body = body[:body.index("\n                def ", 10)]
+            self.assertIn("safe_input()", body)
+        self.assertEqual(runtime.count("inputs.click(*screen.to_screen(point), park="), 1)
 
 
 if __name__ == "__main__":

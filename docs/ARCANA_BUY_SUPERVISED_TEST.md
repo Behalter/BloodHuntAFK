@@ -1,0 +1,14 @@
+# Arcana buying: the staged supervised test (Feature #6, v1.5)
+
+Not authorized yet. Every stage below needs the owner's separate approval, and the build that carries it needs the PM's approval to package. This file only fixes what each stage will do and when it stops, so the approvals can be given against something concrete. Chrono Rush work has priority over every stage while the event runs.
+
+Common to all stages: 1920x1080, Thor, solo, the owner at the keyboard, F10 ready; `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST` and `WAVE_ARCANA_OBSERVE` on; Chrono and every other experimental setting off unless the stage says otherwise; no window switching during the run; the session is collected with `scripts\collect_diagnostics.py` afterwards. Stop at once with F10 on any input the bot sends that this file does not list.
+
+| Stage | Settings | What the bot sends | What the owner does | Passes when | Stop and report when |
+|---|---|---|---|---|---|
+| B1 plan only | `WAVE_ARCANA_PLAN` on, `WAVE_ARCANA_BUY` off | nothing for the store | plays as usual and opens the shop by hand (G) at the points, buying as they like | `arcana_plan.csv` names a card for each shop the owner opened with a point; the plan agrees with the owner's own choice or the owner can say why not; no unread card; no wrong card | any wrong card name in a plan; a `would_open` with no point; the loop's decisions differ from a run without the planner |
+| B2 one purchase | `WAVE_ARCANA_BUY` on | G once, then one click on a card, then nothing | watches; the bot is stopped (F10) after its first purchase | the shop opened, the best-ranked card was clicked, the click landed on that card, the outcome is `confirmed` or `corroborated`, the mouse returned to the middle and the camera did not turn | a click on the wrong card; the shop not opening or not closing; a second G within a second; the camera turned; an `unknown` outcome |
+| B3 one complete match | same | G and clicks for all five points | watches one match, no manual shop use | five points, five possible purchases at most, the Rune decisions as without the buyer, the shop closed after every visit, the trace matches what the owner saw card by card | a purchase count above five; a Rune action missed because of a visit; a visit over its time budget; an `unknown` outcome |
+| B4 two matches | same | as B3 | watches two consecutive matches; opens the shop early in match 2 | the second match starts with a new budget of five, attributions as in A2, no carry-over | any of the B3 stop conditions; a visit filed under the wrong match |
+
+What each stage records, and what it does not claim: the purchase-confirmation rule stays a proposal until B2 and B3 give real evidence, and even then it is reported as evidence, not as a validated indicator, unless the PM decides otherwise.

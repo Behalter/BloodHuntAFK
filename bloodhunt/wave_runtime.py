@@ -10,6 +10,9 @@ import time
 from math import isfinite
 
 
+ARCANA_AFTER_F = 5.0          # seconds after any Rune tap before an Arcana visit may start (the wave-end cancel; RC3 finding A)
+
+
 def run(profile, refit, keys, status, start_delay):
     from bloodhunt import settings
     from bloodhunt.common import DEBUG, HERE, stamp, log as app_log
@@ -240,6 +243,8 @@ def run(profile, refit, keys, status, start_delay):
     chrono_diag = ChronoMatchDiagnostics(match) if chrono is not None else None   # D1/D2: observation only
     outcome = "STOPPED: MAX_HOURS reached."
     trace = storage_observer = boss_cue = startup_shadow = startup_adopter = arcana_observer = arcana_planner = None
+    arcana_actions_pending = False
+    last_f_at = None
     try:
         with (args.output / "samples.csv").open("x", newline="", encoding="utf-8") as sf, \
              (args.output / "actions.csv").open("x", newline="", encoding="utf-8") as af:
@@ -277,6 +282,13 @@ def run(profile, refit, keys, status, start_delay):
                     app_log("EXPERIMENTAL startup hero hand-over is ON (WAVE_STARTUP_HERO); supervised testing only.")
             # EXPERIMENTAL, default OFF: observation-only Arcana Store observer (Feature #6). It watches frames the loop has
             # already classified and writes arcana_trace.csv; it never sends input and nothing reads its output.
+            def arcana_key_ok():
+                """The store key must be a known key that is none of the bot's own (Rune, heal, pause, quit, space)."""
+                name = str(getattr(settings, "ARCANA_KEY", "")).lower()
+                taken = {str(settings.ABILITY_KEY).lower(), str(getattr(settings, "HEAL_KEY", "x")).lower()}
+                return (winapi.NAME_VKS.get(name) not in (None, 0x20, settings.PAUSE_KEY, settings.QUIT_KEY)
+                        and name not in taken)
+
             if getattr(settings, "WAVE_ARCANA_OBSERVE", False):
                 from scripts.arcana_observer import ArcanaObserver, DIGITS_RELATIVE, load_digits    # only when enabled
                 try:
@@ -289,15 +301,29 @@ def run(profile, refit, keys, status, start_delay):
                         + ("" if arcana_digits else " No reference digits found: the balance is not read."))
                 # EXPERIMENTAL, default OFF (Feature #6, stage B1): plan only. Says which card it WOULD buy from shops the owner
                 # opens by hand; no key, no click, no purchase, and nothing reads arcana_plan.csv.
-                if getattr(settings, "WAVE_ARCANA_PLAN", False):
+                if getattr(settings, "WAVE_ARCANA_PLAN", False) or getattr(settings, "WAVE_ARCANA_BUY", False):
                     from scripts.arcana_planner import ArcanaPlanner      # only when enabled
                     arcana_planner = ArcanaPlanner(args.output / "arcana_plan.csv", observer=arcana_observer, root=HERE,
                                                    on_error=app_log)
-                    app_log("EXPERIMENTAL Arcana planning is ON (WAVE_ARCANA_PLAN); plan only: it logs what it WOULD buy; "
-                            "no clicks, no keys, no purchases." + ("" if arcana_planner.usable else
-                                                                  " No card references or order found: nothing will be planned."))
-            elif getattr(settings, "WAVE_ARCANA_PLAN", False):
-                app_log("WAVE_ARCANA_PLAN needs WAVE_ARCANA_OBSERVE; planning is off.")
+                    if getattr(settings, "WAVE_ARCANA_BUY", False):
+                        if arcana_planner.usable and arcana_key_ok():
+                            # EXPERIMENTAL, default OFF, owner approval per stage (Feature #6, stages B2 to B4): act mode. The
+                            # planner can only send through the two guarded callbacks defined with the other input helpers below.
+                            arcana_planner.mode = arcana_planner.buyer.mode = "act"
+                            arcana_planner.key = str(settings.ARCANA_KEY).lower()
+                            arcana_actions_pending = True
+                            app_log("EXPERIMENTAL Arcana BUYING is ON (WAVE_ARCANA_BUY): the bot will press "
+                                    f"{str(settings.ARCANA_KEY).upper()} to open and close the Arcana Store and click cards, spending "
+                                    "every point by the owner's order. Supervised testing only; F10 stops it.")
+                        else:
+                            app_log("WAVE_ARCANA_BUY is ON but the card references, the card order or the store key are unusable; "
+                                    "buying is off (plan only).")
+                    else:
+                        app_log("EXPERIMENTAL Arcana planning is ON (WAVE_ARCANA_PLAN); plan only: it logs what it WOULD buy; "
+                                "no clicks, no keys, no purchases." + ("" if arcana_planner.usable else
+                                                                      " No card references or order found: nothing will be planned."))
+            elif getattr(settings, "WAVE_ARCANA_PLAN", False) or getattr(settings, "WAVE_ARCANA_BUY", False):
+                app_log("WAVE_ARCANA_PLAN and WAVE_ARCANA_BUY need WAVE_ARCANA_OBSERVE; they are off.")
             # Observation-only diagnostics (BUG-002); no effect on decisions.
             if getattr(settings, "WAVE_TRACE", True):
                 trace = DetectorTrace(args.output / "detector_trace.csv", on_error=app_log)
@@ -472,14 +498,46 @@ def run(profile, refit, keys, status, start_delay):
                         startup_shadow = None
                 if arcana_observer is not None:
                     arcana_observer.feed(now, match, row, image)      # observation only; isolated, never raises
-                if arcana_planner is not None:
-                    arcana_planner.feed(now, row, image)              # plan only; isolated, never raises, sends nothing
                 status.state = f"wave mode: match {match} / {row.screen} / Rune {row.visible_rune}"
 
                 def safe_input():
                     return (foreground() and not stop_requested() and not keys.paused
                             and not time_limit() and winapi.game_area() == area and winapi._game_hwnd == hwnd
                             and time.monotonic() - tick <= 0.75)
+
+                def arcana_press(name):
+                    """The only key path of the Arcana runner: guarded like every other key (focus, stop, pause, tick age) and
+                    refused while the key is physically held."""
+                    vk = winapi.NAME_VKS.get(name)
+                    if vk is None or not safe_input() or winapi.user32.GetAsyncKeyState(vk) & 0x8000:
+                        return False
+                    inputs.press(name)
+                    status.stats["Arcana key presses"] += 1
+                    log("arcana", "attempt", f"{name} tap; not acknowledged by this line")
+                    return True
+
+                def arcana_click(point):
+                    """The only click path of the Arcana runner: the same guards as every click, then the mouse goes back to the
+                    middle of the game, where the game itself leaves it."""
+                    if point is None or not (0 <= point[0] < w and 0 <= point[1] < h):
+                        return False
+                    if not safe_input() or winapi.mouse_down():
+                        return False
+                    inputs.click(*screen.to_screen(point), park=screen.to_screen((w // 2, h // 2)))
+                    status.stats["Arcana clicks"] += 1
+                    log("arcana", "attempt", f"click at {point[0]},{point[1]}; not acknowledged by this line")
+                    return True
+
+                if arcana_planner is not None:
+                    if arcana_actions_pending:                        # BUY only: bind the guarded callbacks once
+                        arcana_actions_pending = False
+                        arcana_planner.press, arcana_planner.click = arcana_press, arcana_click
+                    # a visit may start only when the HUD shows a settled Rune state, no Rune tap is awaiting its
+                    # acknowledgement and the last tap (a wave-end cancel) is a few seconds old (RC3 finding A)
+                    arcana_window = (row.screen in ("preparation", "combat") and row.visible_rune in ("ready", "cooldown", "active")
+                                     and (last_f_at is None or time.monotonic() - last_f_at >= ARCANA_AFTER_F))
+                    arcana_planner.feed(now, row, image, window_ok=arcana_window, rune_clear=pending is None,
+                                        focus_ok=safe_input())
 
                 def has_outcome(markers):
                     """A positive victory or defeat header. `defeat_header` exists only with WAVE_DEFEAT on."""
@@ -1263,6 +1321,7 @@ def run(profile, refit, keys, status, start_delay):
                         outcome = "ABORTED: stop or focus loss before dispatch."
                         break
                     inputs.press("f")
+                    last_f_at = time.monotonic()
                     attempts += 1
                     total_attempts += 1
                     log(proposal.intent, "attempt", "one F tap; delivery not yet acknowledged")
@@ -1297,7 +1356,8 @@ def run(profile, refit, keys, status, start_delay):
                     last_heal = time.monotonic()
                     log("heal", "attempt", "observed combat cooldown; not HUD acknowledged")
 
-                if not wait(max(0, 0.5 - (time.monotonic() - tick))):
+                if not wait(max(0, (0.12 if arcana_planner is not None and arcana_planner.fast else 0.5)
+                                - (time.monotonic() - tick))):
                     outcome = "ABORTED: operator stop."
                     break
 
