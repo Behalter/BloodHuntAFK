@@ -69,6 +69,7 @@ class Config:
     max_open_attempts: int = 2
     stable_samples: int = 2
     max_unknown_in_a_row: int = 3
+    balance_wait: float = 1.2        # the bot's own visit waits this long for the in-shop balance before the first click (D-A3-1)
     badge_hold: float = 1.0          # the badge must read present this long, without a gap, before it counts as a point (D-A3-1)
     points_per_match: int = POINTS_PER_MATCH
 
@@ -157,6 +158,7 @@ class Buyer:
         self.ack_closed_run = 0
         self.ack_lowered_run = 0
         self.plan_open_logged = False
+        self.balance_wait_logged = False
         self.points_assumed = False      # a click left the shop open, so at least one point remains (the game closes it at zero)
 
     def _log(self, now, event, detail=""):
@@ -350,6 +352,14 @@ class Buyer:
             return Decision("hold", "reading_cards")
         if points is None:
             return Decision("hold", "points_unknown")
+        if self.opened_by_us and o.balance is None and not self.points_assumed:      # opened_by_us only happens in act mode
+            # The balance needs about a second to settle. A click before it is read would rest on the badge alone, and a zero read
+            # afterwards (the B2 false opening) would already be too late: wait for it, and go on without it only when it never reads.
+            if o.now - self.state_since < cfg.balance_wait:
+                return Decision("hold", "waiting_for_balance")
+            if not self.balance_wait_logged:
+                self.balance_wait_logged = True
+                self._log(o.now, "balance_unread", f"after={cfg.balance_wait}s; going on the persisted badge")
         choice = self.choose(o.cards)
         if choice is None:
             self._log(o.now, "card_not_in_order", ",".join(self.read_key))

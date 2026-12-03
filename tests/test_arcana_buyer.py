@@ -87,7 +87,7 @@ class InsideTheShopTests(unittest.TestCase):
     def test_a_hidden_badge_inside_the_shop_is_not_zero_points(self):
         d = Driver(ab.Buyer(ORDER, ab.ACT))
         d.run(12, **closed_hud())
-        d.run(8, shop="open", badge=False, balance=None, cards=cards(*SET_A))
+        d.run(16, shop="open", badge=False, balance=None, cards=cards(*SET_A))
         self.assertIn("click", d.actions())
 
     def test_without_any_earlier_badge_unread_points_hold_instead_of_buying(self):
@@ -99,7 +99,7 @@ class InsideTheShopTests(unittest.TestCase):
     def test_a_shop_left_open_after_a_click_has_points_even_if_the_balance_cannot_be_read(self):
         d = Driver(ab.Buyer(ORDER, ab.ACT))
         d.run(12, **closed_hud())
-        d.run(4, shop="open", badge=False, balance=None, cards=cards(*SET_A))
+        d.run(16, shop="open", badge=False, balance=None, cards=cards(*SET_A))
         d.run(10, shop="open", badge=False, balance=None, cards=cards(*SET_B))      # balance 3 has no reference digit
         d.run(10, shop="open", badge=False, balance=None, cards=cards(*SET_A))
         self.assertEqual([x.card for x in d.log if x.action == "click"][:2], ["first_blood", "boss_hunter"])
@@ -202,7 +202,7 @@ class ActModeTests(unittest.TestCase):
     def test_balance_unread_falls_back_to_the_badge_but_a_read_zero_blocks(self):
         d = self.make()
         d.run(12, **closed_hud())
-        d.run(6, shop="open", badge=True, balance=None, cards=cards(*SET_A))
+        d.run(16, shop="open", badge=True, balance=None, cards=cards(*SET_A))
         self.assertIn("click", d.actions())
         d = self.make()
         d.run(12, **closed_hud())
@@ -443,6 +443,57 @@ class BadgePersistenceTests(unittest.TestCase):
         d.run(12, shop="closed", badge=True)
         d.run(10, shop="open", badge=False, balance=0, cards=cards(*SET_A))
         self.assertNotIn("click", d.actions())
+
+
+class BalanceWaitTests(unittest.TestCase):
+    """D-A3-1, second half: the bot's own first click waits for the settled in-shop balance, so a zero is seen before the click."""
+
+    def make(self, mode=ab.ACT):
+        d = Driver(ab.Buyer(ORDER, mode))
+        d.run(12, **closed_hud())
+        return d
+
+    def test_the_first_click_waits_for_the_balance_and_goes_when_it_reads_one(self):
+        d = self.make()
+        d.run(8, shop="open", badge=False, balance=None, cards=cards(*SET_A))
+        self.assertNotIn("click", d.actions())
+        self.assertEqual(d.log[-1].reason, "waiting_for_balance")
+        d.run(2, shop="open", badge=False, balance=1, cards=cards(*SET_A))
+        self.assertIn("click", d.actions())
+
+    def test_a_zero_read_while_waiting_closes_the_shop_and_never_clicks(self):
+        d = self.make()
+        d.run(6, shop="open", badge=False, balance=None, cards=cards(*SET_A))
+        d.run(4, shop="open", badge=False, balance=0, cards=cards(*SET_A))
+        self.assertNotIn("click", d.actions())
+        self.assertIn("close", d.actions())
+
+    def test_a_balance_that_never_reads_is_waited_for_then_the_persisted_badge_decides(self):
+        d = self.make()
+        out = d.run(30, shop="open", badge=False, balance=None, cards=cards(*SET_A))
+        first = [i for i, x in enumerate(out) if x.action == "click"]
+        self.assertEqual(len(first), 1)
+        self.assertGreaterEqual(first[0] * 0.1, ab.Config().balance_wait - 0.3)
+        self.assertIn("balance_unread", [e[1] for e in d.buyer.events])
+
+    def test_the_wait_applies_to_the_bots_own_visit_only(self):
+        d = Driver(ab.Buyer(ORDER, ab.PLAN))
+        d.run(3, shop="closed", badge=True)
+        d.run(6, shop="open", badge=False, balance=1, cards=cards(*SET_A))
+        self.assertIn("would_click", d.actions())              # plan mode never waits
+        d = Driver(ab.Buyer(ORDER, ab.ACT))
+        d.run(12, **closed_hud(window_ok=False))                                   # a persistent badge, but the bot may not open
+        d.run(4, shop="open", badge=False, balance=None, cards=cards(*SET_A))      # the owner opens it: never ours to click
+        self.assertIn("would_click", d.actions())                                  # a plan, with no waiting
+        self.assertNotIn("click", d.actions())
+        self.assertNotIn("waiting_for_balance", [x.reason for x in d.log])
+
+    def test_later_sets_of_the_same_visit_do_not_wait_again(self):
+        d = self.make()
+        d.run(16, shop="open", badge=False, balance=2, cards=cards(*SET_A))
+        self.assertEqual(len([x for x in d.log if x.action == "click"]), 1)
+        d.run(6, shop="open", badge=False, balance=None, cards=cards(*SET_B))       # balance 3 cannot be read
+        self.assertEqual(len([x for x in d.log if x.action == "click"]), 2)
 
 
 class PlanModeTests(unittest.TestCase):
