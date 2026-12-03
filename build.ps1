@@ -8,7 +8,8 @@ dist\BloodHuntAFK-<version>.zip. Run it from this folder:
 
 It installs the requirements and PyInstaller into .venv (made if missing). Only these go in the zip:
 settings.py, README.md, each profile's profile.json and templates\ (NAME.png + NAME.json),
-and the 16x9 wave_templates.npz and chrono_templates.npz recognition bundles.
+the 16x9 wave_templates.npz and chrono_templates.npz recognition bundles, and the optional 16x9 arcana_templates.npz
+(reference digits for the observation-only Arcana observer) when the file exists.
 Never shots\, routines\, debug\ or bot.log: those show your in-game UID.
 GitHub Actions runs this same script for releases (.github\workflows\release.yml).
 #>
@@ -19,6 +20,7 @@ $waveBundle = "profiles\16x9\wave_templates.npz"
 if (-not (Test-Path $waveBundle -PathType Leaf)) { throw "Missing required wave recognition bundle: $waveBundle" }
 $chronoBundle = "profiles\16x9\chrono_templates.npz"
 if (-not (Test-Path $chronoBundle -PathType Leaf)) { throw "Missing required Chrono Rush recognition bundle: $chronoBundle" }
+$arcanaBundle = "profiles\16x9\arcana_templates.npz"      # optional: only the Arcana observer reads it
 $py = ".venv\Scripts\python.exe"
 if (-not (Test-Path $py)) {
     python -m venv .venv
@@ -57,6 +59,13 @@ if ((Get-FileHash $waveBundle -Algorithm SHA256).Hash -ne (Get-FileHash "$out\pr
 Copy-Item $chronoBundle "$out\profiles\16x9\chrono_templates.npz" -ErrorAction Stop
 if ((Get-FileHash $chronoBundle -Algorithm SHA256).Hash -ne (Get-FileHash "$out\profiles\16x9\chrono_templates.npz" -Algorithm SHA256).Hash) {
     throw "Packaged Chrono Rush recognition bundle differs from the source"
+}
+
+if (Test-Path $arcanaBundle -PathType Leaf) {
+    Copy-Item $arcanaBundle "$out\profiles\16x9\arcana_templates.npz" -ErrorAction Stop
+    if ((Get-FileHash $arcanaBundle -Algorithm SHA256).Hash -ne (Get-FileHash "$out\profiles\16x9\arcana_templates.npz" -Algorithm SHA256).Hash) {
+        throw "Packaged Arcana reference digits differ from the source"
+    }
 }
 
 $zip = "dist\BloodHuntAFK-$Version.zip"
