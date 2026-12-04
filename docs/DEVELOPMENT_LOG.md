@@ -381,3 +381,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-03 -- A6 combined run: two matches with the recovery settings on
 - With the four Feature 7 settings on next to the buying ones, the bot played two matches, won both, bought the best card at all ten points and had every Rune tap acknowledged. The recovery settings did not get in the way. They also did not do anything in this run: they act when the bot is started on a summary, results or hero screen, and you started it in the lobby, so their clicks were never needed. No video again. To test those clicks with buying on, the bot would have to be started on those screens. Section 0.54.
+
+## 2026-12-03 -- A6 recovery paths with buying on
+- You started the bot on three different screens, and each time it did exactly the recovery step it should and then played the match and bought five best cards. From the One More Round screen it clicked once. From the victory screen it pressed SPACE once and then clicked once after the summary had been showing for over a second. From hero selection it confirmed Thor once. It never pressed G or clicked a card on any of those screens, and every Rune tap was acknowledged. I still have no video, so I read the clicks from the logs. Defeat screens were not tested. Section 0.55.
