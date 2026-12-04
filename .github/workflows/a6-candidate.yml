@@ -53,7 +53,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "The A3 source is not an ancestor of this commit" }
           git merge-base --is-ancestor 6aa854e35a94c1138dc0718549a93187c69d6b0c HEAD
           if ($LASTEXITCODE -ne 0) { throw "The accepted A2 source is not an ancestor of this commit" }
-          git merge-base --is-ancestor b49804c087e81a8c99d917f46202925caea9a61b HEAD
+          git merge-base --is-ancestor b49804c087e81a8c99d917f46202925caea9a51b HEAD
           if ($LASTEXITCODE -ne 0) { throw "The accepted A1 source is not an ancestor of this commit" }
           git merge-base --is-ancestor $env:RC3_SOURCE HEAD
           if ($LASTEXITCODE -ne 0) { throw "The frozen RC3 source is not an ancestor of this commit" }
@@ -181,7 +181,7 @@ jobs:
             "Built (UTC)    : $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm'))",
             "Frozen RC3     : source $env:RC3_SOURCE, elevated artifact 15413531109 - separate and not modified by this build",
             "S2            : source d14ec1218f6e99a7a7054b46be9ac3cadda95577, elevated artifact 15679264881 - separate and not modified by this build",
-            "A1            : source b49804c087e81a8c99d917f46202925caea9a61b, elevated artifact 15687823689 - separate and not modified by this build",
+            "A1            : source b49804c087e81a8c99d917f46202925caea9a51b, elevated artifact 15687823689 - separate and not modified by this build",
             "A2            : source 6aa854e35a94c1138dc0718549a93187c69d6b0c, elevated artifact 15729682237 - separate and not modified by this build",
             "A3            : source 66499e511454bfab15b7ddfee6b08f82831f3355, elevated artifact 15764770573 - separate and not modified by this build",
             "A4            : source 4ab4c9310d2c81ffc6cbc75368df8be9a35f698d, elevated artifact 15784892704 - separate and not modified by this build",
