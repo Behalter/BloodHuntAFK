@@ -222,6 +222,42 @@ class ActModeTests(unittest.TestCase):
         d.run(5, **closed_hud(match=2))                # a new match: the budget is new
         self.assertIn("open", [x.action for x in d.log[-5:]])
 
+    def fifth_purchase(self, after_open_samples):
+        """Four purchases, then a fifth whose shop stays on screen (balance 0, the game closing it) for some samples."""
+        d = self.make()
+        for _ in range(4):
+            one_purchase(d)
+            d.run(15, shop="closed", badge=False)
+        d.run(12, **closed_hud())
+        d.run(4, **shop_view(SET_A, 1))
+        shown = dict(shop="open", badge=False, balance=0, cards=cards(*SET_A))
+        d.run(after_open_samples, **shown)
+        return d
+
+    def test_after_the_last_point_the_bot_waits_for_the_game_to_close_the_store_and_sends_no_g(self):
+        """D-A5-1 (stage B3 on A5): a closing G pressed while the game was closing the store reopened it."""
+        d = self.fifth_purchase(12)                      # the shop is still drawn for 1.2 s after the click
+        d.run(10, shop="closed", badge=False)
+        self.assertEqual(d.buyer.purchases, 5)
+        self.assertEqual(d.actions().count("click"), 5)
+        self.assertNotIn("close", d.actions())
+        self.assertFalse(d.buyer.session_stopped)
+
+    def test_a_store_that_does_not_close_by_itself_is_closed_once_the_wait_is_over(self):
+        d = self.fifth_purchase(40)                      # 4 s on screen: the game did not close it
+        self.assertEqual(d.actions().count("close"), 1)
+        first_close = [i for i, x in enumerate(d.log) if x.action == "close"][0]
+        click = [i for i, x in enumerate(d.log) if x.action == "click"][-1]
+        self.assertGreaterEqual((first_close - click) * 0.1, ab.Config().autoclose_wait - 0.11)
+
+    def test_the_wait_applies_to_the_no_points_close_as_well(self):
+        d = self.make()
+        d.run(12, **closed_hud())
+        d.run(4, **shop_view(SET_A, 1))
+        d.run(12, shop="open", badge=False, balance=0, cards=cards(*SET_A))
+        d.run(10, shop="closed", badge=False)
+        self.assertNotIn("close", d.actions())
+
     def test_several_points_in_one_visit_buy_one_card_per_set(self):
         d = self.make()
         d.run(12, **closed_hud())

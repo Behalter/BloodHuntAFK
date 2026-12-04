@@ -71,6 +71,7 @@ class Config:
     max_unknown_in_a_row: int = 3
     balance_wait: float = 1.2        # the bot's own visit waits this long for the in-shop balance before the first click (D-A3-1)
     badge_hold: float = 1.0          # the badge must read present this long, without a gap, before it counts as a point (D-A3-1)
+    autoclose_wait: float = 2.5      # after a click the game closes the store by itself when the last point is spent (1.1 to 1.6 s on video); a G sent before then reopens it (D-A5-1)
     points_per_match: int = POINTS_PER_MATCH
 
 
@@ -144,6 +145,7 @@ class Buyer:
         self.read_key = None
         self.badge_before = None         # the badge as last seen with the shop closed: True only once it has persisted `badge_hold`
         self.last_open_at = None         # when the last G was requested (a second G waits `retry_gap` after it as well)
+        self.last_click_at = None        # when the bot last clicked a card: the shop may be closing by itself, so no closing G yet (D-A5-1)
         self.badge_since = None          # when the current unbroken run of 'badge present' (shop closed) began
         self.ignoring = False            # a visit we ended while the shop stayed open (the owner's): left alone until it closes
         self._reset_visit()
@@ -249,6 +251,12 @@ class Buyer:
         self._go(o.now, IDLE)
         self.ignoring = self.shop_open
 
+    def _closing_by_itself(self, o):
+        """True while the shop may still be closing on its own after our last click. A G pressed then toggles it open again
+        (stage B3 on A5: the fifth purchase, the match ceiling, a G 0.1 s before the game closed the store)."""
+        return (self.opened_by_us and self.last_click_at is not None
+                and o.now - self.last_click_at < self.cfg.autoclose_wait)
+
     def _start_close(self, o, why):
         """Ask for the shop to be closed (one G in act mode) when it is still open and ours; otherwise just end the visit."""
         if not self.shop_open or not self.opened_by_us:
@@ -341,9 +349,13 @@ class Buyer:
                 return Decision("idle", "shop_closed")
             return Decision("hold", "shop_state_unknown")
         if self.purchases >= cfg.points_per_match and self.opened_by_us:
+            if self._closing_by_itself(o):
+                return Decision("hold", "waiting_for_auto_close")
             return self._start_close(o, "match_ceiling")
         points = self.points_available(o)
         if points is False:
+            if self._closing_by_itself(o):
+                return Decision("hold", "waiting_for_auto_close")
             return self._start_close(o, "no_points")
         if self.read_run < cfg.stable_samples:
             if o.now - self.state_since > cfg.read_timeout:
@@ -410,6 +422,7 @@ class Buyer:
         if closed:
             self._end_visit(o, "shop_closed_after_click")
             return Decision("idle", "visit_done")
+        self.last_click_at = click["t"]
         self.click = None
         self.points_assumed = True
         self.read_run, self.read_key = 0, None
