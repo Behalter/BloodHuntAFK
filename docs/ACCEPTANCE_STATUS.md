@@ -799,6 +799,10 @@ The PM verified commit `8ae09d8` as documentation-only and accepted `docs/CHRONO
 - **BUG-002 stays a known limitation**, now with live recurrence and live recovery evidence (three recoveries, one terminal stop) from this session.
 - No correction, rebuild or change to A6 is requested. All accepted candidates are unchanged. No merge, tag or publication is authorized. Chrono Rush takes priority because the event is active; build selection and configuration stay developer-owned subject to explicit owner approval.
 
+### 0.63 Chrono Rush evidence collection: build and settings approved by the owner (2026-12-04)
+
+The owner approved, in answer to the developer's request, **A6 (`f02aa08`, `C:\!Games\BloodHuntAFK-A6\BloodHuntAFK`)** as the build for the Chrono Rush evidence collection and the settings of `docs/CHRONO_EVIDENCE_PROCEDURE.md` section 3 as written: `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_CHRONO` on; every other experimental setting off. The owner edits `settings.py`; the developer changes no build. Procedure notes added (section 7 of that document): the installed A6 file currently has `WAVE_STARTUP_ADOPT`, `WAVE_DEFEAT`, `WAVE_STARTUP_ADVANCE`, `WAVE_STARTUP_HERO`, `WAVE_ARCANA_OBSERVE` and `WAVE_ARCANA_BUY` on from earlier runs and `WAVE_CHRONO` off, so those must be switched before the run. Frozen RC3 stays the alternative if the PM prefers it for formal acceptance. A6, S2 and RC3 are unchanged; no merge, tag or publication.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
