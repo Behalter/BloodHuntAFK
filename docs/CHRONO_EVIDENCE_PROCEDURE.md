@@ -54,3 +54,25 @@ Three separate lists, never merged:
 - **Current A6 settings.** The installed A6 folder was last run with buying, Feature 7 and `WAVE_DEFEAT` on. Section 3 needs every one of them turned **off** before the evidence run; check the file, not memory.
 - **Trace caps.** `detector_trace.csv` stops at 2000 rows and `arcana_trace.csv` at 1500. For Chrono, rely on `actions.csv`, `samples.csv` and the `chrono match_summary` rows (not capped in the overnight session); expect no detector trace after roughly the 20th match of a long session. A review of extended-session coverage is a backlog item, not part of this window.
 - **BUG-002.** A long run can still end at a boss-wave stun (match 54 of the overnight session). A stopped session is not a Chrono finding; note the time of the stop and restart from the lobby.
+
+## 8. Draft: evidence session 2, extended collection (2026-12-04; needs explicit owner approval; authorizes nothing)
+
+**Basis.** Session 1 (section 0.67 of the register) was accepted by the PM as successful initial evidence. Outstanding: detector recall over extended operation, varied card positions, defeat-screen behavior, and the combination with Features 6 and 7. This draft addresses the first two only. The ownership of this procedure stays with the developer, subject to the owner's explicit approval. No code, setting default, reference or package changes; A6 and every accepted baseline stay as they are.
+
+**Aim.** Collect enough consecutive matches to see how often a claimable card is present, recognized and collected, and what the detector reads when it is not claimable (the margin observation: heading 0.804 against 0.800 is unresolved, not a defect cause). Keep reward availability (the recording), detector recognition (`chrono match_summary`) and collection (balance, pop-up) separate.
+
+**Build and settings.** Unchanged from section 3: A6, `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_CHRONO` on, everything else off (the installed file already holds this; the original is backed up). Buying and Feature 7 stay off: a combined Chrono, Feature 6 and Feature 7 session is a **separate later decision** and is not part of this draft.
+
+**Length.** About 12 to 15 consecutive matches (roughly 70 to 90 minutes). Expect one claimable card about every third match (progress was +625 per match against a 2,000 step), so about four or five claimable cards, with the other matches showing the progress-only card. Both are evidence. The detector trace cap (2000 rows) is not expected to be reached within 15 matches; the session rows and the Chrono summary rows are the main record.
+
+**Before.** (1) The bot stopped, the game at the lobby, solo, Nightmare 1, auto-fill off. (2) Open the battlepass page and screenshot the Chrono Token balance; open the event page and screenshot the progress and the unclaimed amount. (3) Start the screen recording of the whole session (1920x1080); about 6 GB for 80 minutes. (4) Start the bot from the lobby, then start match 1 yourself.
+
+**During.** Do not touch the keyboard or mouse during the post-match flow. A card the bot does not claim is evidence: do not claim it by hand until the session is over (or note the time if you do). If the bot stops (for example the boss-wave stun-recovery timeout, section 0.65), note the time, do not restart in the middle of a post-match flow, and restart from the lobby; a stop is not a Chrono finding.
+
+**After.** (1) Stop the bot with F10 on a lobby or a post-match screen. (2) Repeat the battlepass and event page screenshots. (3) Open the session folder name from the bot log (the last `Wave reports:` line). (4) Do not delete or move the recording or the session folder. (5) Tell the developer the recording file name and the number of matches you saw.
+
+**Developer review (read-only), per match:** outcome and completion; card on screen (claimable, progress-only, none) read from the recording; the recognition rows and scores; collection (pop-up, balance); the balance chain against the before and after screenshots; any discrepancy between recording and logs; the three-list report (verified, inferred, uncertain). Counting rule for recall: **only a claimable card seen on the recording and not recognized can show a miss**; a count of recognized cards never establishes recall. Record the heading score of every recognized card so the margin can be tracked.
+
+**What this session cannot answer.** Defeat-card behavior (with `WAVE_DEFEAT` off the bot's defeat handling is not under test; a deliberate defeat is not requested), the combined Feature 6 and Feature 7 operation, varied card positions beyond what appears, and recall over many hours. The event ends about early Monday 2026-12-07 by the on-screen timer.
+
+**No correction** is proposed, and none is considered before this evidence is reviewed and the PM approves.

@@ -961,6 +961,16 @@ The approved procedure (section 0.63) is unchanged. A6, S2, RC3 and every accept
 
 **Discrepancies between the recording and the logs: none found.** Screen transitions, the claim click, the pop-ups and the replay click agree with the logged times to within 0.3 s after applying the 7.5 s offset.
 
+### 0.68 PM acceptance of the first Chrono evidence session; next procedure drafted (2026-12-04)
+
+**PM review (2026-12-04): section 0.67 is accepted as successful initial live Chrono collection evidence.** Accepted within the observed conditions (one A6 session of four victories on 2026-12-04): the accumulated 1,300-token claim, the newly earned 100-token claim, the exact balance reconciliation (1,160 + 1,400 = 2,560), the progress-only card handling (matches 3 and 4) and the normal continuation after each claim.
+
+**Retained as unresolved, not as an established defect cause:** the detector heading score of **0.804 against a 0.800 threshold** (margin 0.004) in every match. **Outstanding:** detector recall over extended operation, varied card positions, defeat-screen behavior, and combined Feature 6 and Feature 7 compatibility.
+
+No correction, rebuild or new candidate is requested. A6 and every accepted baseline are unchanged; no merge, tag or publication.
+
+**Next step (draft, owner approval required):** `docs/CHRONO_EVIDENCE_PROCEDURE.md` section 8 drafts evidence session 2 (about 12 to 15 consecutive matches, same build and settings, whole-session recording, before and after balance screenshots, read-only review). It addresses extended recall and card positions only; defeat behavior and the combined Feature 6 and Feature 7 run are left for separate later decisions. The procedure remains developer-owned subject to the owner's explicit approval; nothing in it is authorized yet.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
