@@ -390,3 +390,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-03 -- A6 designated the v1.5 internal release candidate
 - You designated A6 as the internal v1.5 release candidate. It is internal only: nothing is merged, tagged or published, and each of those still needs your separate decision. The known limits stay as written, and S2 remains the fallback. Section 0.58.
+
+## 2026-12-03 -- Chrono Rush: where things stand
+- Before starting the Chrono work I wrote one summary of everything already known: what was seen live, what was only tested offline, what is just a guess, and what is still open. The bot's Chrono code is identical in the frozen RC3 and in A6. The real evidence is thin (two recordings, one confirmed claim and an archive of 22 claims), the bug is still not proven, and nothing was changed. What is left before the event window are choices for you and the PM, mostly which build to run and whether buying stays off. docs/CHRONO_RUSH_CURRENT_STATE.md.
