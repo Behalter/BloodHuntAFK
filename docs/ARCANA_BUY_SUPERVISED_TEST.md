@@ -21,6 +21,29 @@ B1 is accepted with documented limitations. B2 is partly accepted on A3: on the 
 
 **B3 outcome (2026-12-03, section 0.50): not accepted.** The run ended at the second visit by the overlay abort caused by the bot's own G landing on the Rune controller's cancel tap (defect D-A4-2). Corrected offline in the visit window; the repeat of B3 needs a new candidate and the owner's separate approval.
 
+**B3 on A6 (2026-12-03, section 0.52): accepted by the PM.** The combined Feature 6 and Feature 7 procedure follows; it is drafted only.
+
+## Combined Feature 6 and Feature 7 acceptance on A6 (drafted by the developer; needs the owner's explicit approval and authorizes nothing)
+
+Purpose: the final acceptance requirement named by the owner: the Arcana buyer and the Feature 7 recovery and post-match steps working together, over two consecutive matches, with nothing done by hand between them. It is not an isolated Feature 7 test (that evidence stands) and it does not repeat B3. **Achieving a victory is not the same as completing the automatic post-match sequence; this run is the first to ask for the second.** The build is A6 as installed and verified (`C:\!Games\BloodHuntAFK-A6\BloodHuntAFK`); no rebuild.
+
+**Settings (all other settings off, `WAVE_CHRONO` off):** `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_ARCANA_OBSERVE`, `WAVE_ARCANA_BUY` as at B3, plus the Feature 7 settings `WAVE_STARTUP_ADOPT`, `WAVE_STARTUP_ADVANCE`, `WAVE_STARTUP_HERO` and `WAVE_DEFEAT`. 1920x1080, Thor, solo, the game in front, no window switching, the whole run recorded from before the bot starts, F10 ready.
+
+**What the owner does:** starts the bot from the lobby, starts match 1 by hand (the first match is manual), then **touches nothing**: no G, no click, no key. The bot plays match 1, goes through the victory screens, clicks One More Round, confirms the hero and plays match 2. The owner stops it with F10 when match 2's victory sequence has reached One More Round or the preparation of match 3 has begun, whichever comes first (a defeat in either match is recorded as it happens and is not a failure of this procedure; see the passes list).
+
+**Passes when (the developer reviews logs and recording; the PM reviews the evidence):**
+1. Match 1 and match 2 are each played to the end by the bot with the B3 criteria holding in each: up to five purchases per match and one G per point, the best-ranked card each time, no closing G after a purchase that closed the shop by itself, no overlay abort, the Rune decisions as without the buyer.
+2. **The post-match sequence between the matches is performed by the bot alone**, in order: the progression and results screens advanced, One More Round clicked exactly once per screen appearance, the hero confirmed once, preparation reached and the Rune armed, with no input from the owner. No store key and no card click during any of it.
+3. Match 2 starts with a new budget of five (attribution `screen_only` then `verified`, as in sections 0.37 and 0.52), no purchase is filed under match 1, and no shop visit starts before match 2's first point.
+4. No Arcana key or click is sent on any screen other than the match; no Feature 7 click is sent while the shop is open; the shop is closed whenever a Feature 7 step needs the screen.
+5. Every Feature 7 step is logged with its decision and nothing is retried more than its documented bound.
+
+**Stop with F10 and report when:** any key other than F, X, G (and SPACE in the post-match steps); a click anywhere other than a card, One More Round or the hero confirmation; G on a screen that is not a match; a card click outside the shop; a second One More Round click on the same screen; a purchase count above five in a match; the shop left open at a wave end, at a boss, or when a post-match step begins; a Rune activation missed because the shop was open; or any `ABORTED` line before the stop. A defeat or draw is reported with its screens and the bot's reaction.
+
+**Reported separately and never merged into a verdict:** purchases by outcome class; Rune taps and acknowledgements; each Feature 7 decision; the attribution rows; the unread-balance fallback if it occurs; the timing limitations of D-A4-2 (residual race) and D-A5-1 (2.5 s wait), which stay documented whatever the result. What the run cannot show: a defeat path unless one happens; Chrono Rush (off); more than two matches; a second hero; low-point or multi-point visits.
+
+**Limits of authority:** installing and starting A6 for this run, B4 and every other live stage need the owner's explicit approval (the PM's repository review is complete and the owner holds gameplay acceptance); no merge, tag or publication follows from it.
+
 ## Stage B3 procedure on A4 (drafted by the developer; needs the owner's separate approval and authorizes nothing)
 
 Purpose: one complete match with the bot spending all five points, which also exposes the bot to the whole match's combat for the badge-flicker rejection (defect D-A3-1, still open) and exercises the unread-balance fallback if it occurs. Settings as for the B2 repeat (`WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_ARCANA_OBSERVE`, `WAVE_ARCANA_BUY` on; plan, Chrono and everything else off), A4 folder, 1920x1080, Thor, solo. Record the screen from before the bot starts to after the match results. The owner touches nothing (no G, no mouse, no window switching) and presses F10 only to stop something wrong, or after the results screen. The match ends with the Rune and the usual One More Round behaviour of the bot unchanged.
