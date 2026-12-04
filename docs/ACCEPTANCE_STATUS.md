@@ -803,6 +803,89 @@ The PM verified commit `8ae09d8` as documentation-only and accepted `docs/CHRONO
 
 The owner approved, in answer to the developer's request, **A6 (`f02aa08`, `C:\!Games\BloodHuntAFK-A6\BloodHuntAFK`)** as the build for the Chrono Rush evidence collection and the settings of `docs/CHRONO_EVIDENCE_PROCEDURE.md` section 3 as written: `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_CHRONO` on; every other experimental setting off. The owner edits `settings.py`; the developer changes no build. Procedure notes added (section 7 of that document): the installed A6 file currently has `WAVE_STARTUP_ADOPT`, `WAVE_DEFEAT`, `WAVE_STARTUP_ADVANCE`, `WAVE_STARTUP_HERO`, `WAVE_ARCANA_OBSERVE` and `WAVE_ARCANA_BUY` on from earlier runs and `WAVE_CHRONO` off, so those must be switched before the run. Frozen RC3 stays the alternative if the PM prefers it for formal acceptance. A6, S2 and RC3 are unchanged; no merge, tag or publication.
 
+### 0.64 Extended A6 sessions of 2026-12-04 after the overnight run: read-only investigation (2026-12-04)
+
+**Read-only. No code, recognition reference, setting or package was changed; no correction or candidate was prepared. A6 (`f02aa08`), S2, RC3 and the approved Chrono Rush procedure are unchanged.** For PM review before any development decision. Sources: the session folders `wave_session_20261204_102412_343` (session A) and `wave_session_20261204_143742_142` (session B) and `bot.log` of `C:\!Games\BloodHuntAFK-A6\BloodHuntAFK`. No video exists for either. The installed `settings.py` was last modified 2026-12-03 23:37, before every session in this section, so the file and the log banners agree on the configuration.
+
+**Evidence classes:** VERIFIED (read directly in the session files), INFERRED (a reading of the files that is consistent but not proven), OPEN (unresolved).
+
+#### 1. Session identities and individual findings
+
+| Item | Session A `..._102412_343` | Session B `..._143742_142` |
+|---|---|---|
+| Start, end, duration | 10:24:12 to 12:58:54, 2 h 34 m 42 s | 14:37:42 to 15:03:05, 25 m 23 s |
+| Start condition | lobby (match found at 1.6 s), hero hand-over verified at 17.6 s | a results screen read as a defeat (3 defeat frames), `adopt_closeout`, state `match_found` by 1.6 s with no bot click logged, hero hand-over verified at 20.1 s |
+| End condition | `STOPPED: resume state not verified within 30 seconds` (origin stun), match 39, ability=`blocked` | the same stop text, match 7, ability=`clear` |
+| Configuration (VERIFIED from log and file) | `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_DEFEAT`, `WAVE_STARTUP_ADOPT`, `WAVE_STARTUP_ADVANCE`, `WAVE_STARTUP_HERO`, `WAVE_ARCANA_OBSERVE`, `WAVE_ARCANA_BUY` on; `WAVE_CHRONO`, `WAVE_BOSS_PHASE`, `WAVE_HEAL` off | identical |
+| Matches (labels start at 2) | armed M2 to M39 (38), completed 37, victories 37, defeats 0 | armed M2 to M7 (6), completed 5, victories 5, defeats 0 |
+| Rune taps | 341 attempted, 330 acknowledged; 11 unacknowledged, each the final activation of a match followed by a confirmed victory (terminal interruption, by design) | 53 attempted, 52 acknowledged; 1 unacknowledged, the same kind |
+| Activations per completed match | 5 in every one of the 37 | 5 in every one of the 5 |
+| Arcana transactions | 186 G opens, 186 clicks, 186 outcomes: 170 confirmed, 14 corroborated, 2 unknown; 13 unread-balance fallbacks | 30, 30, 30: 26 confirmed, 4 corroborated, 0 unknown; 3 unread-balance fallbacks |
+| Unknown transactions and buyer stops | 2 (see section 3): the session-start visit (labelled match 1, 40.7 s) and the start visit of match 29 (6672 s) | none |
+| Accounting | 186 = 1 (label 1) + 4 (match 2) + 26 x 5 (matches 3 to 28) + 1 (match 29) + 10 x 5 (matches 30 to 39); the four wave-end purchases of match 29 were not made by design after the stop. Attempts and outcomes agree; the plan file is complete (1357 rows, cap 4000) | 30 = 6 matches x 5; complete (221 rows) |
+| Replay, hero confirmation | replay 37 attempted, 36 acknowledged; the missing one is match 24, whose replay click was taken over by the storage-full sequence (below); hero confirmation 38 of 38 | replay 5 of 5, hero confirmation 6 of 6 |
+| Storage | one storage-full sequence (match 24, 5763 to 5790 s, rating 6500) ended `sequence_done` then `match_found`; the probe summary again reports `first_suspect_no_effect=Start`, as in the overnight session, with `completed=True` | none |
+| Stun events and recoveries | match 15 stun 3517.3 s, recovered 3535.3 s (18.0 s, two streak resets); match 39 stun 9251.1 s, no recovery, stop at 9281.1 s | match 7 stun 1486.4 s, two streak resets (1500.4 s, 1513.4 s), stop at 1516.4 s |
+| Other HUD-uncertain episodes (no stun) | matches 3, 7, 35 (three seconds of uncertain HUD), the run continued | match 6, the run continued |
+| Diagnostic coverage | `detector_trace.csv` capped at 2000 rows (last row 5164.4 s, match 22); `arcana_trace.csv` capped at 1500 rows (last row 7926.3 s, match 34); `samples.csv`, `actions.csv`, `arcana_plan.csv` complete to 9281 s. **The stopping match 39 has no detector trace.** | `detector_trace.csv` 581 rows and `arcana_trace.csv` 285 rows, **no cap reached**: the first terminal stop with full detector coverage |
+
+Between 12:58:54 and 14:37:42 there is no session folder (1 h 38 m 48 s).
+
+#### 2. The three terminations (all three long sessions of the day ended this way)
+
+Reconstructed sequence common to the three (overnight match 54, session A match 39, session B match 7): four Rune activation and cancel pairs acknowledged (8 of 8 taps), the wave-end shop visit completed, the boss preparation recognized with the Rune `ready`, then from the start of the boss fight the phase reads `unknown`, the ability label shows a disabled ability (stun detected about 5 s after the phase turns unknown, 1 s after a three-second HUD suspension), recovery is pending, the fifth activation is never attempted, and the 30 s resume wait ends in the protective stop. The controller and the protective stop behaved as designed.
+
+**Session B match 7 (full detail, VERIFIED).** Fourth cancel acknowledged 1468.9 s; shop visit 1472.6 s (G) to 1473.7 s (click); preparation `ready` from 1479 s; first combat sample 1481.8 s (a single `combat/ready`, then `unknown`); in the boss fight the combat template score is 0.00 and the phase header about 0.70 (against 0.99 and 0.97 in an ordinary combat sample), the boss-bar run reads 410 (57 earlier), the boss objective line scores about 0.85; HUD suspended 1485.4 s; stun detected 1486.4 s (ability disabled 0.92); the ability reads clear again from about 1490 s; the phase stays `unknown` apart from isolated recognized samples (at most two or three in a row, about 1 s); three further ability-disabled readings (1495.3, 1500.3 and 1513.3 s, the last two reset the clear streak); stop at 1516.404 s, 30.02 s after the stun. `route_boss` (the boss-route detector) was true in some samples; `WAVE_BOSS_PHASE` was off.
+
+**Session A match 39 (VERIFIED from samples and actions only).** Last purchase 9238.0 s; preparation `ready` to 9245 s; `unknown` from 9246 s with two isolated recognized samples (9259.0 and 9272.0 s); HUD suspended 9250.1 s; stun detected 9251.1 s (ability disabled 0.856); stop at 9281.096 s with the ability still reading `blocked` at that moment. No detector trace exists, so the ability timeline, the boss features and the possibility of a different disabling state (for example a defeat of the character) **cannot be examined**: OPEN.
+
+**Overnight match 54 (section 0.62):** the same sequence; the first stun recovered (12.5 s) and a second one 1 s later ended in the stop.
+
+**Established failure mechanism (VERIFIED for B7 and 54, partly for A39).** The protective stop needs a recovery gate of three consecutive positively clear and consistent recognized observations; in the boss fight the recognized runs never reached three consecutive clear samples within 30 s. The fifth activation was never proposed, because the controller proposes only from recognized combat/ready states after two consecutive samples and recovery was pending.
+
+**Timing evidence that sharpens the mechanism (VERIFIED, computed over the 97 armed boss waves of the three long sessions).** In 91 of 94 completed matches the fifth activation followed the end of the boss preparation within 3.5 s (median 1.7 s) and the match ended about 3 s later (median 3.5 s after the preparation). The only three completed matches with a late activation (matches 6, 15, 53: 27.8, 23.8 and 18.3 s) all had a stun event and recovered after 21.5, 18.0 and 12.0 s. The three stopped matches had no activation at all. **All six matches with a late or missing activation had a stun event** (match 9 had a stun after an on-time activation). Stun detection came about 4.6 to 5.6 s after the first unrecognized sample in six of the seven stun matches (match 9: 2.6 s), later than the usual activation.
+
+**Suspected root cause (INFERRED, not proven).** The boss-fight HUD is not recognized by the standard phase detector (combat score near 0, boss bar and boss objective present). If the fifth activation is proposed in the first seconds the boss dies before a stun matters; if the activation does not land in that window, a stun follows, input is held for recovery, and recovery depends on a run of three consecutive recognized samples that the boss-fight HUD rarely provides. Why the activation is on time in 91 of 94 matches and not in the other cases is OPEN: the stable-frame requirement against intermittent recognition at the fight start is consistent with the single `combat/ready` sample of match 7, but no experiment tests it. This is the BUG-002 pattern (sections 0.2 and 0.62, `docs/research/bug002_final_engineering_assessment.md`); it is **not** presumed for every anomaly below.
+
+#### 3. Unexpected behaviour not covered by the register (all OPEN, none classified as a defect)
+
+1. **Unknown start-of-match transactions.** Three in 477 transactions over the three long sessions (overnight match 45, session A label 1 and match 29) share one signature: the first visit of a match, attribution `session_start` or `screen_only`, balance unread (persisted badge), a click, no highlight or close evidence in 1.6 s (`unknown;no_evidence`), then `buyer_stop_match`. After the stop in matches 45 and 29 the wave-end purchases (four each) were not made; buying resumed in the next match (five of five in 46; in session A match 2 had its four wave-end visits after the label-1 stop). Whether the click landed or spent a point is unknown (no video). The balance was unread in 32 visits of the three sessions (16, 13 and 3); 3 of them ended `unknown`, so an unreadable balance alone does not produce `unknown`. The readiness limitation that outcomes are never `failed` and the confirmation rule is not formally validated is unchanged.
+2. **Rune on cooldown with the ability disabled during a boss fight in which the bot had sent no F** (session B, 1495.8 s, `combat/cooldown`, ability disabled 0.92, and again at 1500.3 s). Cause unknown (a stun side effect, a manual key press or a classifier reading are all possible; the owner was away).
+3. **Session B started on a results screen read as a defeat** and the state moved to `match_found` within 1.6 s without a logged bot click. The defeat navigation with buying remains unexercised; who advanced the screen is unknown.
+4. **Difficulty is not known.** The bot has no difficulty reader ("Nightmare 1" in a log row is a template label). Section 0.62 classified the overnight terminal stop as inside the Nightmare 1 scope; the difficulty of the overnight and of these two sessions is **not established by any record** and should be confirmed by the owner. If a higher difficulty was in use, the three stops fall in the exploratory region of section 0.61.
+5. **Session A match 39 differs** from the other two stops in that the ability still read `blocked` at the stop and no trace exists (above).
+
+#### 4. Comparison with sections 0.61, 0.62 and the accepted v1.5 limitations
+
+- **0.61 (Nightmare 100 and 101).** The Nightmare 101 run (phase `unknown` at the boss start, no activation, no stun, no stop, victory 14 s later) belongs to the same unrecognized-boss-phase class as these stops; a stop did not follow there because the stun recovery path runs only after a stun. The Nightmare 100 mode (phase recognized, tap sent and ignored, `cause=deadline`) did **not** recur in the new sessions. Neither section 0.61 conclusion is changed; causation by simultaneous bosses remains unproven in both directions.
+- **0.62.** The overnight stop, the 52-match exposure and the three live recoveries are unchanged and now have two further stops in about 2 h 35 m and 25 m of running time.
+- **Accepted v1.5 limitations.** D-A4-2: no overlay abort in either session (no collision observed). D-A5-1: one G per purchase (216 G opens, 216 clicks), no closing-G reopening. D-A3-1: no false opening observed. Unchanged limitations still apply (unread balance, confirmation rule not validated, no video, defeat path with buying not exercised). The 29 Rune taps left unacknowledged across the three long sessions are all terminal interruptions at a victory.
+
+#### 5. Aggregate assessment (the three long sessions of 2026-12-04: overnight, A and B)
+
+| Measure | Value |
+|---|---|
+| Running time | 3 h 42 m 50 s + 2 h 34 m 42 s + 25 m 23 s, about 6 h 43 m |
+| Matches armed, completed, victories, defeats | 97, 94, 94, 0 |
+| Rune taps | 870 attempted, 841 acknowledged; 29 unacknowledged, all terminal interruptions at a victory |
+| Arcana transactions | 477 (261 + 186 + 30): 437 confirmed, 37 corroborated, 3 unknown; clicks equal G opens in every session; card-ranking accuracy **not** verified for any of them |
+| Storage sequences | 3 (matches 2 and 40 overnight, 24 in A), all recovered |
+| Boss waves reached | 97; with a stun event 7 (overnight matches 6, 9, 53, 54; session A matches 15, 39; session B match 7); recovered 4 (overnight 3, session A 1); ended the run 3 |
+| Terminations | 3 of 3 sessions ended at a boss-wave stun-recovery timeout; none ended for any other reason; no focus-loss, overlay, pause or timeout stop |
+
+- **Verified positives:** extended unattended operation with Features 6 and 7 on, correct replay and hero confirmation across 94 matches, storage handling, four live stun recoveries, and 94 of 94 completed matches with a fifth activation.
+- **Verified negatives:** every long unattended session so far ended at the boss-wave recovery timeout. The observed stop frequency is 3 of 97 boss waves (3.1 percent; an exact 95 percent interval is roughly 0.6 to 9 percent). A session of about 30 matches should not be expected to complete; the sample is small and from one machine and one night.
+- **Inferred:** the stops follow a late or missing fifth activation, which follows the boss-fight HUD being unrecognized; with `WAVE_BOSS_PHASE` off, the existing boss route detection is not used.
+- **Unresolved questions:** the difficulty in use; why the activation is on time in 91 of 94 matches; the cause of the unknown start-of-match transactions; the Rune cooldown reading; what disabled the ability at the end of match 39; the effect, if any, of `WAVE_BOSS_PHASE` on these sequences (it has never run on a live boss fight with a stun, register item A3).
+
+#### 6. Evidence limits
+
+No video for either session. Detector trace missing for match 39 and for every match after 22 (session A) and after 21 (overnight); Arcana trace missing after match 34 (session A) and 33 (overnight). Two analysis scripts (read-only, in the developer's temporary folder) produced the counts; they are not part of the repository. One machine, one day.
+
+#### 7. Decisions not made here
+
+Whether BUG-002 (an accepted limitation) should now be reconsidered, whether `WAVE_BOSS_PHASE` should be evaluated, whether the trace caps should be raised, and whether the unknown-transaction signature needs a study are for the PM and owner. **No correction, rebuild or candidate is proposed or authorized. A6, S2, RC3 and every accepted baseline are unchanged. No merge, tag or publication. Chrono Rush follows the approved procedure.**
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
