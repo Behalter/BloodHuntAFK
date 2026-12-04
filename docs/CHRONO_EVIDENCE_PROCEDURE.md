@@ -48,3 +48,9 @@ Three separate lists, never merged:
 - **Outstanding uncertainties:** what the window could not show (recall without a recording of every match, layouts not seen, empty claims or continuation if they did not occur).
 
 **No correction (including C1 and the event-state model) is proposed from this draft.** Any correction, build or configuration change comes only after the evidence is reviewed and needs the PM's approval and the owner's decision. No merge, tag or publication follows.
+
+## 7. Notes added 2026-12-04 after the overnight A6 session (section 0.62)
+
+- **Current A6 settings.** The installed A6 folder was last run with buying, Feature 7 and `WAVE_DEFEAT` on. Section 3 needs every one of them turned **off** before the evidence run; check the file, not memory.
+- **Trace caps.** `detector_trace.csv` stops at 2000 rows and `arcana_trace.csv` at 1500. For Chrono, rely on `actions.csv`, `samples.csv` and the `chrono match_summary` rows (not capped in the overnight session); expect no detector trace after roughly the 20th match of a long session. A review of extended-session coverage is a backlog item, not part of this window.
+- **BUG-002.** A long run can still end at a boss-wave stun (match 54 of the overnight session). A stopped session is not a Chrono finding; note the time of the stop and restart from the lobby.
