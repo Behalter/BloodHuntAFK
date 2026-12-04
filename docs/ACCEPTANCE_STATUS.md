@@ -922,6 +922,45 @@ Whether BUG-002 (an accepted limitation) should now be reconsidered, whether `WA
 
 The approved procedure (section 0.63) is unchanged. A6, S2, RC3 and every accepted baseline are unchanged; no merge, tag or publication.
 
+### 0.67 First Chrono Rush evidence session on A6: read-only review (2026-12-04)
+
+**Read-only review of one owner session plus its recording. No code, setting, reference or package was changed; no correction is proposed.** For PM review. A6 (`f02aa08`), S2, RC3 and the approved procedure (section 0.63) are unchanged; no merge, tag or publication.
+
+**Identity and configuration (VERIFIED).** Session `wave_session_20261204_162825_617`, 16:28:25 to 16:47:29 (1143 s, about 19 minutes), ended by the operator's stop (`ABORTED: operator stop`). Configuration from the log banners and the installed `settings.py`: `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_CHRONO` on (`Chrono Rush collection enabled`), every other experimental setting off; no Arcana rows, no startup or defeat rows, no G or card click. The elevated `wave-check` passed 5 of 5 with exit code 0 (owner report, run before the session after the settings edit). Settings were edited by the developer on the owner's instruction (7 values, backup beside the private evidence, SHA-256 `c516340d...`, restore-able). **Recording** (private, outside Git, 1920x1080, 59.8 fps, 1140.9 s, SHA-256 `4e313243...`) starts about 7.5 s after the session start and ends about 5 s after the bot stopped (offset verified at four screen transitions to within 0.3 s). Six extracted frames and a copy of `actions.csv` are in the private evidence folder `C:\Users\succe\Documents\BloodHuntAFK_private_evidence\chrono_2026-12-04_first_session\` with a SHA-256 list; none is in Git.
+
+**Per match (VERIFIED from the session files and the recording together; times are session seconds):**
+
+| Match | Outcome, completion | Card on screen (recording) | Recognition (diagnostics) | Collection | Visible balances and amounts | Normal progression afterwards |
+|---|---|---|---|---|---|---|
+| 1 | victory (274.8 s); `match_complete` 295.5 s with the Chrono detour | yes, claimable: `CAN CLAIM THE FOLLOWING`, 1300 | `claim_verified`; heading 0.804 and message 0.739; first recognized +1.5 s, `available` 289.8 s (two positive observations) | **yes**: event page `x1300` (progress 1795/2000) then `x0` with a `REWARDS 1300` pop-up at about 303 s; the log says `reward confirmation and zero balance observed` | progress 1795/2000; the balance after the claim is first visible on the next match's progression screen: **2460** | yes: lobby, start, hero confirmation, match 2 armed 340.8 s |
+| 2 | victory (506.4 s); `match_complete` 525.6 s | yes, claimable: reward icon 100 | `claim_verified`; the same scores; `available` 519.9 s | **yes**: `x100` then `x0` with a `REWARDS 100` pop-up at about 532 s | progress 420/2000 after the claim; balance **2560** visible on matches 3 and 4 | yes: match 3 armed 569.5 s |
+| 3 | victory (825.7 s); `match_complete` 844.6 s, ended by the normal replay | **a card with no claim:** `GAIN 955 MORE XP TO CLAIM` (progress 1045/2000, +625) | `not_latched`, `recognized_not_claimable`: heading recognized (0.804) in 6 of 12 eligible samples, message best 0.082 (the claim message absent), longest streak 0 | none (nothing to claim); the bot took the original replay | balance 2560 (the same figure on the progression card) | yes: replay, hero confirmation, match 4 armed 879.2 s |
+| 4 | victory (1121.8 s); **interrupted** by the operator's stop on the final summary (1143.0 s), no `match_complete` | **a card with no claim:** `GAIN 330 MORE XP TO CLAIM` (progress 1670/2000, +625) | `not_latched`, `recognized_not_claimable`, `status=interrupted`; heading 0.804, message 0.083, 19 eligible samples | none | balance 2560 | not applicable (stopped); the recording shows the final summary until its end, with no bot action after the stop |
+
+**Comparison with the section 0.66 baseline (VERIFIED).** Owned 1,160 and unclaimed 1,300 give 2,460 expected after one full claim; the recording shows **2460** on the next progression screen after match 1's claim (the claim page itself does not show the balance). Match 2 then claimed one repeatable reward of 100: **2560** on matches 3 and 4. Cumulative collected 1,400 = 1,300 + 100; owned 2,560 = 1,160 + 1,400 exactly. Event progress 1,170 before the session; every match in the session added **+625** (1,170 to 1,795, 1,795 to 2,420 which crossed 2,000 and gave the 100 repeat with 420 left, 420 to 1,045, 1,045 to 1,670). Unclaimed after the session: 0, with progress 1,670/2,000.
+
+**Verified observations.**
+- Two claimable cards, two recognitions, two latches, two verified collections, 1,400 tokens collected, the balance reconciled to the baseline to the token. All four matches were victories and the bot played them (36 Rune taps, 34 acknowledged, 2 unacknowledged terminal interruptions at a victory; hero confirmation 3 of 3; no key other than F, SPACE, X and the Chrono clicks).
+- The two cards with no claimable reward were classified correctly as not claimable (the progress-only layout: heading present, claim message absent), with no latch and no collection. This is the card the procedure asked to be identified; the recording shows both (`GAIN N MORE XP TO CLAIM`).
+- The reward card appeared on the late results sub-screen in all four matches (claimable in two, progress-only in two); the recorded evidence matches the log times (card on the results screen from about 281.3 s of the recording in match 1, recognized at 288.7 s of the session).
+- Collection ran the designed sequence: results, final summary, lobby, event page, claim, back to the lobby, start. About 12 s from the latch to the claim click in match 1.
+- Chrono summary rows (`match_summary`) were written for all four matches, including the interrupted one.
+- The second SPACE of each flow came after the latch (matches 1 and 2), so no SPACE raced the latch in these matches (`space_vs_first_sighting` was -0.5 and +3.0 s, and -1.0 and +2.5 s).
+
+**Inferred explanations (not proven).**
+- The claimable cards of matches 1 and 2 correspond to the accumulated 1,300 and to the 100 repeatable reward earned when progress crossed 2,000; whether a card is claimable follows the progress rule (`GAIN N MORE XP TO CLAIM` otherwise). This is consistent with all four matches, not tested beyond them.
+- The 1,300 claimed in match 1 was one claim of the whole accumulated amount (the event page showed one `x1300` and one action emptied it).
+
+**Unresolved uncertainties and matters for PM attention (no correction proposed).**
+1. **Heading margin (H1) now has live data: 0.804 against a threshold of 0.80 in every match** (margin 0.004). The Kingpin recording had 0.810. The detection worked in all four matches but sits just above the threshold; a slightly different rendering could hide a card. The identical value in four matches suggests a fixed rendering on this display; whether another day, resolution or overlay lowers it is unknown.
+2. **Recall is not established.** Four matches, two claimable cards, two recognized: sampling of one session says nothing about misses over a long run, and detector recall remains unmeasured.
+3. **Defeat cards remain untested** (the baseline defeat screen showed a card, which the source would not accept without the victory header).
+4. **The balance immediately after a claim is not visible on the claim page;** it was read on the next progression screen. A procedure step to open the battlepass page after a session would give an unambiguous reading.
+5. **One session, one machine, 19 minutes,** event progress of +625 per match here (not a general constant).
+6. The 5.4-second gap between the last bot action and the end of the recording is not a discrepancy; the recording shows no action after the stop.
+
+**Discrepancies between the recording and the logs: none found.** Screen transitions, the claim click, the pop-ups and the replay click agree with the logged times to within 0.3 s after applying the 7.5 s offset.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
