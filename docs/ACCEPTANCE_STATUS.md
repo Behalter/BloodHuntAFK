@@ -902,6 +902,26 @@ Whether BUG-002 (an accepted limitation) should now be reconsidered, whether `WA
    - **Start on a defeat results screen without a logged bot click** (session B), defeat navigation with buying unexercised.
 6. **Chrono Rush** remains P0 and proceeds on the approved procedure (section 0.63, `docs/CHRONO_EVIDENCE_PROCEDURE.md`) under the owner's direction.
 
+### 0.66 Chrono Rush before-state evidence, owner screenshots (2026-12-04)
+
+**Evidence only. No source change, rebuild, setting change or claim.** Four owner screenshots taken 2026-12-04 between 16:13 and 16:14 local time (before any collection; the owner states nothing has been claimed by hand). They are preserved as **private baseline evidence outside the repository** (`C:\Users\succe\Documents\BloodHuntAFK_private_evidence\chrono_2026-12-04_baseline\`, originals untouched in the Screenshots folder, SHA-256 list `SHA256SUMS.txt` beside the copies); no image and no account identifier is recorded here. No bot session is associated with them (the last A6 session ended at 15:03).
+
+**Read from the screenshots (VERIFIED, read by the developer from the images and consistent with the owner's statement):**
+- **Defeat progression screen** (161321): header `DEFEAT`, match clock 00:08:29; two cards. The battlepass card shows `CAN EXCHANGE THE FOLLOWING REWARDS` (two items of 100) and the current balance **1160**; the Chrono Rush card shows `CAN CLAIM THE FOLLOWING` with one reward icon **1300** and the progress line **1170 / 2000 (+460)** (the `+460` is shown on the card and was not in the owner's summary; it is read as this match's contribution, an inference).
+- **Lobby** (161355): Blood Hunt, **Nightmare 1**, team 1/4 (solo), **auto-fill teammates unchecked**, event timer `EVENT ENDS IN: 2d 14h`. The top-bar currency counter in this frame reads `100` beside a different icon; the purple Chrono Token balance is read from the battlepass frame (below) and the defeat card, not from the lobby bar.
+- **Event page** (161415): `CAN CLAIM CHRONO TOKENS x1300`, progress **1170/2000 REPEATABLE**, repeatable reward **x100**, buttons `CLAIM` and `GET XP`, timer `2d 14h`. The accumulated reward is therefore still claimable from the event page after returning to the lobby.
+- **Battlepass page** (161451): Chrono Token balance **1160** (the same figure as the defeat card).
+
+**Before-state, as stated by the owner and matched by the images:** balance 1,160; accumulated unclaimed 1,300; expected balance after collection 2,460 (1,160 + 1,300, excluding other earnings or spending); event progress 1,170/2,000; repeatable reward 100 tokens; 2 days 14 hours remaining (so the event ends about 2026-12-07 early morning local time by this clock, one day later than the 2026-12-06 window in earlier documents: INFERRED from the timer and the screenshot times); Nightmare 1, solo, auto-fill off.
+
+**Relevance to the Chrono investigation:**
+1. **The reward card appeared on a defeat progression screen.** The recorded live evidence so far (two recordings, one claim, the archive) concerned victories. **SOURCE:** in `bloodhunt/wave_runtime.py` the card latch is fed only when the frame carries the `victory_header` marker (`eligible_card`, near line 1002), so a card on a defeat screen would **never be eligible**; the bot would not claim there. Whether the post-defeat card also appears on a late results sub-screen and what the bot does on defeat with `WAVE_CHRONO` on and `WAVE_DEFEAT` off are **UNVERIFIED**; the approved procedure runs with `WAVE_DEFEAT` off.
+2. **The card showed an accumulated total (1300), not a per-match reward**, and the amount remains available through the event page. This is relevant to what a missed card costs: it is not lost for the event (event page), only for the automatic collection, until the event ends. Whether a claim empties the whole accumulated amount in one action is **UNVERIFIED**.
+3. **The expected collected amount, 1,300, is the quantity to compare** against the balance difference after a bot claim (the expected balance after one full claim is 2,460 if no other earnings or spending occur; earnings from further matches will change this).
+4. Keep reward availability, detector recognition and collection distinct (`docs/CHRONO_EVIDENCE_PROCEDURE.md` section 1). These screenshots establish **availability** only.
+
+The approved procedure (section 0.63) is unchanged. A6, S2, RC3 and every accepted baseline are unchanged; no merge, tag or publication.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
