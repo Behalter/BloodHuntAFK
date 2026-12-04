@@ -2,7 +2,7 @@
 
 Prepared by the developer for independent PM review, 2026-12-03. **This is an assessment, not a release.** It authorizes no merge, no tag, no publication and no further live test. Chrono Rush is a separate workstream and gates nothing here. The authoritative register stays `docs/ACCEPTANCE_STATUS.md` (sections 0.43 to 0.55 for this release).
 
-**PM review (2026-12-03): completed; the assessment is accepted within its documented conditions. Formal candidate designation remains the owner's explicit decision and has not been made.**
+**PM review (2026-12-03): completed; the assessment is accepted within its documented conditions. Candidate designation: A6 was designated the v1.5 internal release candidate by the owner on 2026-12-03 (section 0.58); internal only, nothing merged, tagged or published.**
 
 ## 1. Recommendation
 

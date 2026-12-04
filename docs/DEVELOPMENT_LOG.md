@@ -387,3 +387,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-03 -- v1.5 readiness assessment
 - The PM accepted the recovery-path tests, so every gate for the buying feature and its combination with the recovery steps is met. I wrote one document that gathers it for the PM: the exact build to call the v1.5 candidate (A6), what was tested and how often (nine matches, 45 purchases all the best card, 36 wave-end shops without a collision), the limits that remain, and which older builds are safe to fall back to. Nothing is merged, tagged or published. docs/V1_5_RELEASE_READINESS.md.
+
+## 2026-12-03 -- A6 designated the v1.5 internal release candidate
+- You designated A6 as the internal v1.5 release candidate. It is internal only: nothing is merged, tagged or published, and each of those still needs your separate decision. The known limits stay as written, and S2 remains the fallback. Section 0.58.
