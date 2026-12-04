@@ -363,3 +363,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-03 -- Fixing the false shop opening
 - The bot opened an empty shop because a red lightning effect passed over the small HUD icon that says a point is available. I measured that icon on all six recordings: false readings last under half a second, or happen in the red boss arena where the HUD label is missing; real ones last a second or more. The bot now needs the label next to the icon and needs the icon to stay for a full second before it treats it as a point. All false readings are rejected, the planner still names the right card on all ten labelled visits, and the tests pass. Nothing is rebuilt yet; that needs approval. Section 0.47.
+
+## 2026-12-03 -- A4 live test passed
+- The bot bought Lethal Strike at the match start and again after wave 1, both the best card by your order, each after it had read a balance of 1. The recording shows the click landing on the card, the mouse coming back to the middle and the camera staying put. No false opening happened, but no flicker happened either, so that half of the fix is only confirmed by the offline measurements. Section 0.49.
