@@ -410,3 +410,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-04 -- Chrono Rush: next session drafted
 - The PM accepted the first Chrono session. The thin detector margin (0.804 against 0.80) stays on the list as a thing to watch, not a fault. I drafted a longer second session for your approval: about 12 to 15 matches in a row, same build and settings, a whole-session recording, and battlepass balance screenshots before and after. It would show how often a claimable card appears and whether the bot catches every one. Defeat screens and the combined buying-plus-recovery run are left for later. Nothing is approved or started. Sections 0.68 and the procedure's section 8.
+
+## 2026-12-04 -- Chrono session 2 baseline
+- You spent 2,000 tokens on 200 Units before the next test, which takes your balance from 2,560 to 560. Your three screenshots confirm it: 560 owned, nothing unclaimed, progress 1,670 of 2,000, Nightmare 1, solo, auto-fill off. I saved them privately as the new starting point. The next match should create a 100-token claim (progress would reach 2,295). Spending below 1,000 tokens may also remove the Battlepass exchange card from the results screens, which could move the Chrono card; the recording will show it. Section 0.69.

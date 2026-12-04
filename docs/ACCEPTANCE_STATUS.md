@@ -971,6 +971,22 @@ No correction, rebuild or new candidate is requested. A6 and every accepted base
 
 **Next step (draft, owner approval required):** `docs/CHRONO_EVIDENCE_PROCEDURE.md` section 8 drafts evidence session 2 (about 12 to 15 consecutive matches, same build and settings, whole-session recording, before and after balance screenshots, read-only review). It addresses extended recall and card positions only; defeat behavior and the combined Feature 6 and Feature 7 run are left for separate later decisions. The procedure remains developer-owned subject to the owner's explicit approval; nothing in it is authorized yet.
 
+### 0.69 Owner agreement with the secondary review; Chrono session 2 baseline (2026-12-04)
+
+**Owner agreement.** The owner agrees with the secondary review of session 1 (the four cards: two claimable, two progress-only, no missed opportunity) and reports that no additional claimable reward was available on the event page afterwards. The progress-only cards of matches 3 and 4 and the Battlepass `CAN EXCHANGE` card (a different card, not a Chrono claim) are as recorded in the review. Private card screenshots are in the private evidence folder, none in Git.
+
+**Session 2 go-ahead.** The owner asked to be walked through the drafted session 2 (`docs/CHRONO_EVIDENCE_PROCEDURE.md` section 8) step by step; the developer treated this as approval to run it as drafted, with the two additions below (the owner may correct this). No code, setting or package change; A6 and every accepted baseline unchanged; no merge, tag or publication.
+
+**Additions to the procedure.** (1) Any token expenditure is accounted for in the baseline before the session and none is made during it. (2) Any change in the results-screen layout is kept as separate visual evidence (the recording is the record; the Chrono card position is compared with session 1).
+
+**Session 2 baseline (VERIFIED from three owner screenshots, 2026-12-04 17:19 to 17:20, private, outside Git, SHA-256 list beside them):**
+- **Expenditure (owner statement, arithmetic verified):** 2,000 Chrono Tokens spent on 200 Units (two 1,000-token Battlepass rewards of 100 Units each). Previous balance 2,560 minus 2,000 = **560**; the Battlepass page shows **560** (the same figure the top bar shows).
+- **Unclaimed rewards:** the event page shows `CAN CLAIM CHRONO TOKENS x0`. **Event progress 1,670/2,000** (repeatable, reward x100); timer `2d 13h`.
+- **Lobby:** Nightmare 1, team 1/4 (solo), auto-fill teammates unchecked, event timer `2d 13h`.
+- **Expected chain for session 2:** the balance after the session equals 560 plus the claims made (a claim of 100 whenever progress crosses a multiple of 2,000; progress was +625 per match in session 1), with no spending in between. The first expected claim is the next match (1,670 + 625 = 2,295 crosses 2,000: a claimable card of 100, leaving 295).
+
+**Possible layout change (UNVERIFIED, retained as separate evidence).** With 560 tokens, less than the 1,000 price of each Battlepass reward, the `CAN EXCHANGE THE FOLLOWING REWARDS` card seen at the left of every results screen in session 1 may no longer appear, which could change the position of the Chrono card. This is an inference from the owner's expectation and the prices; the recording will show it. The detector's tolerance (measured on synthetic paints only) is about -335 to +560 px horizontally.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
