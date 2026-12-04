@@ -384,3 +384,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-03 -- A6 recovery paths with buying on
 - You started the bot on three different screens, and each time it did exactly the recovery step it should and then played the match and bought five best cards. From the One More Round screen it clicked once. From the victory screen it pressed SPACE once and then clicked once after the summary had been showing for over a second. From hero selection it confirmed Thor once. It never pressed G or clicked a card on any of those screens, and every Rune tap was acknowledged. I still have no video, so I read the clicks from the logs. Defeat screens were not tested. Section 0.55.
+
+## 2026-12-03 -- v1.5 readiness assessment
+- The PM accepted the recovery-path tests, so every gate for the buying feature and its combination with the recovery steps is met. I wrote one document that gathers it for the PM: the exact build to call the v1.5 candidate (A6), what was tested and how often (nine matches, 45 purchases all the best card, 36 wave-end shops without a collision), the limits that remain, and which older builds are safe to fall back to. Nothing is merged, tagged or published. docs/V1_5_RELEASE_READINESS.md.
