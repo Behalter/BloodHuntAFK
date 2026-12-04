@@ -366,3 +366,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-03 -- A4 live test passed
 - The bot bought Lethal Strike at the match start and again after wave 1, both the best card by your order, each after it had read a balance of 1. The recording shows the click landing on the card, the mouse coming back to the middle and the camera staying put. No false opening happened, but no flicker happened either, so that half of the fix is only confirmed by the offline measurements. Section 0.49.
+
+## 2026-12-03 -- A4 live test of a full match failed; corrected offline
+- The bot bought one card at the match start, then at the end of wave 1 it opened the shop at almost the same moment the Rune controller pressed F to cancel the Rune. The controller treats any shop that appears while its F press is unconfirmed as a reason to stop the whole session, so the run ended with the shop open and nothing bought, as you saw. You were right that the shop and the Rune interfere. The bot now will not open the shop while the Rune is in a state where its next F press is due (active at the wave end, ready in combat). It opens after the cancel is confirmed, as in the runs that worked. I did not change the Rune controller and did not add any key press after a stop. Nothing is rebuilt; a new test build needs approval. Section 0.50.

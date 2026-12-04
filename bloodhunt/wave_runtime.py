@@ -11,6 +11,18 @@ from math import isfinite
 
 
 ARCANA_AFTER_F = 5.0          # seconds after any Rune tap before an Arcana visit may start (the wave-end cancel; RC3 finding A)
+# HUD states in which the Rune controller can propose a tap on its own (activate and long_wave_activate: combat/ready; the
+# wave-end cancel: preparation/active). A shop opened by the bot there lands on the controller's tap, and the unchanged
+# controller ends the session on any overlay while a tap is pending (D-A4-2).
+RUNE_TAP_STATES = (("combat", "ready"), ("preparation", "active"))
+
+
+def visit_window_open(screen, rune, since_f):
+    """May an Arcana visit start now? Only on a settled Rune HUD state from which the Rune controller will not tap next, and
+    only `ARCANA_AFTER_F` seconds after the last Rune tap (None: no tap yet). Pure; the runtime passes it the current row."""
+    return (screen in ("preparation", "combat") and rune in ("ready", "cooldown", "active")
+            and (screen, rune) not in RUNE_TAP_STATES
+            and (since_f is None or since_f >= ARCANA_AFTER_F))
 
 
 def run(profile, refit, keys, status, start_delay):
@@ -533,9 +545,10 @@ def run(profile, refit, keys, status, start_delay):
                         arcana_actions_pending = False
                         arcana_planner.press, arcana_planner.click = arcana_press, arcana_click
                     # a visit may start only when the HUD shows a settled Rune state, no Rune tap is awaiting its
-                    # acknowledgement and the last tap (a wave-end cancel) is a few seconds old (RC3 finding A)
-                    arcana_window = (row.screen in ("preparation", "combat") and row.visible_rune in ("ready", "cooldown", "active")
-                                     and (last_f_at is None or time.monotonic() - last_f_at >= ARCANA_AFTER_F))
+                    # acknowledgement, the last tap (a wave-end cancel) is a few seconds old (RC3 finding A) and the HUD is not in
+                    # a state from which the Rune controller is about to tap (D-A4-2)
+                    arcana_window = visit_window_open(row.screen, row.visible_rune,
+                                                        None if last_f_at is None else time.monotonic() - last_f_at)
                     arcana_planner.feed(now, row, image, window_ok=arcana_window, rune_clear=pending is None,
                                         focus_ok=safe_input())
 

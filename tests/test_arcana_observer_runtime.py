@@ -277,5 +277,60 @@ class ArcanaBuyRuntimeTests(unittest.TestCase):
         self.assertEqual(f.click_kwargs, [{"park": (960, 540)}])
 
 
+def badge_frame(f):
+    f.badge = True
+    return f
+
+
+class VisitWindowTests(unittest.TestCase):
+    """D-A4-2: a visit may not start from a HUD state in which the Rune controller is about to tap (B3, stage 3 on A4)."""
+
+    def test_the_states_from_which_the_controller_taps_are_closed_and_the_calm_ones_are_open(self):
+        from bloodhunt.wave_runtime import visit_window_open as window
+        self.assertFalse(window("preparation", "active", None))          # the wave-end cancel is due
+        self.assertFalse(window("combat", "ready", None))                # an activation is due
+        for screen, rune in (("preparation", "ready"), ("preparation", "cooldown"), ("combat", "cooldown"), ("combat", "active")):
+            self.assertTrue(window(screen, rune, None), (screen, rune))
+        for screen, rune in (("preparation", "unknown"), ("combat", "unknown"), ("blessing_shop", "cooldown"), ("unknown", "ready")):
+            self.assertFalse(window(screen, rune, None), (screen, rune))
+
+    def test_the_five_second_rule_still_applies(self):
+        from bloodhunt.wave_runtime import visit_window_open as window
+        self.assertFalse(window("combat", "cooldown", 4.9))
+        self.assertTrue(window("combat", "cooldown", 5.0))
+
+    def g_presses(self, f):
+        return [p for p in f.presses if p[1] == "g"]
+
+    def test_a_badge_at_the_wave_end_opens_the_store_only_after_the_cancel_is_acknowledged(self):
+        from unittest.mock import patch
+        from bloodhunt import wave_runtime
+        wave_end = [badge_frame(frame(Phase.PREPARATION, Rune.ACTIVE, CLEAR)) for _ in range(4)]
+        after = [badge_frame(frame(Phase.PREPARATION, Rune.COOLDOWN, CLEAR)) for _ in range(40)]
+        with patch.object(wave_runtime, "ARCANA_AFTER_F", 0.0):                 # only the new state gate and the pending gate act
+            f = run(ARM + [ACTIVE] * 2 + wave_end + after + [END] * 2, arcana=True, arcana_buy=True)
+        acknowledged = [float(r["seconds"]) for r in f.events if r["intent"] == "cancel" and r["status"] == "acknowledged"]
+        opened = [float(r["seconds"]) for r in f.events if r["intent"] == "arcana"]
+        self.assertTrue(acknowledged and opened)
+        self.assertGreaterEqual(opened[0], acknowledged[0])
+        self.assertFalse([r for r in f.events if "overlay" in r["details"]])
+
+    def stalled_in(self, screen_phase, rune, guarded):
+        """A badge shows while the HUD sits in a state from which the controller would tap; a blocked-ability frame keeps the
+        controller itself from tapping, so only the visit gate is under test."""
+        from unittest.mock import patch
+        from bloodhunt import wave_runtime
+        from tests.test_stun_runtime_integration import BLOCKED
+        flow = ARM[:2] + [badge_frame(frame(screen_phase, rune, BLOCKED)) for _ in range(40)] + [END] * 2
+        extra = patch.object(wave_runtime, "RUNE_TAP_STATES", wave_runtime.RUNE_TAP_STATES if guarded else ())
+        with patch.object(wave_runtime, "ARCANA_AFTER_F", 0.0), extra:
+            return run(flow, arcana=True, arcana_buy=True)
+
+    def test_a_badge_in_a_state_from_which_the_controller_taps_opens_nothing(self):
+        self.assertEqual(self.g_presses(self.stalled_in(Phase.COMBAT, Rune.READY, True)), [])
+
+    def test_the_same_flow_without_the_state_gate_does_open(self):
+        self.assertTrue(self.g_presses(self.stalled_in(Phase.COMBAT, Rune.READY, False)))
+
 if __name__ == "__main__":
     unittest.main()
