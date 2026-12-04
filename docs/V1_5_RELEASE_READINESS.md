@@ -2,6 +2,8 @@
 
 Prepared by the developer for independent PM review, 2026-12-03. **This is an assessment, not a release.** It authorizes no merge, no tag, no publication and no further live test. Chrono Rush is a separate workstream and gates nothing here. The authoritative register stays `docs/ACCEPTANCE_STATUS.md` (sections 0.43 to 0.55 for this release).
 
+**PM review (2026-12-03): completed; the assessment is accepted within its documented conditions. Formal candidate designation remains the owner's explicit decision and has not been made.**
+
 ## 1. Recommendation
 
 A6 is ready to be named the **v1.5 internal release candidate**, subject to the PM's decision and the owner's explicit approval. Every gate set for Feature #6 and for its combination with Feature #7 has been met within the conditions listed in section 5, and the accepted defects are accepted only within those conditions. What remains is decisions (naming, release notes, publication), not development. No rebuild is proposed.
