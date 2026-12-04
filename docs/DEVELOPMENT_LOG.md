@@ -375,3 +375,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-03 -- A6 live test: a full match
 - The bot played a whole match by itself: five purchases at the start and after each wave, every one the best card by your order, and no extra G after the last purchase, so the shop stayed closed. The Rune was acknowledged every time except the last tap, which landed on the victory itself. The video shows each shop opening once and closing once. The three short sessions before it started after the match had begun, so the Rune could not arm; that is not a bot fault. The recovery steps of Feature 7 were off in this run, so they are not tested yet. Section 0.52.
+
+## 2026-12-03 -- A6 unattended run: three matches
+- You started the bot and walked away, and it played three matches in a row, winning all three. It bought the best card at every one of the fifteen points, five per match, with no extra G at the end of any match. It also did the end-of-match screens and clicked One More Round by itself twice. The logs show no abort. I have no video of it, so I could not check clicks on screen. The Feature 7 recovery settings were off, so this was the normal post-match replay, not those recovery steps; the combined test is still open. Section 0.53.
