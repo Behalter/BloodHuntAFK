@@ -378,3 +378,6 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-03 -- A6 unattended run: three matches
 - You started the bot and walked away, and it played three matches in a row, winning all three. It bought the best card at every one of the fifteen points, five per match, with no extra G at the end of any match. It also did the end-of-match screens and clicked One More Round by itself twice. The logs show no abort. I have no video of it, so I could not check clicks on screen. The Feature 7 recovery settings were off, so this was the normal post-match replay, not those recovery steps; the combined test is still open. Section 0.53.
+
+## 2026-12-03 -- A6 combined run: two matches with the recovery settings on
+- With the four Feature 7 settings on next to the buying ones, the bot played two matches, won both, bought the best card at all ten points and had every Rune tap acknowledged. The recovery settings did not get in the way. They also did not do anything in this run: they act when the bot is started on a summary, results or hero screen, and you started it in the lobby, so their clicks were never needed. No video again. To test those clicks with buying on, the bot would have to be started on those screens. Section 0.54.
