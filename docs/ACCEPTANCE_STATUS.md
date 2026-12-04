@@ -752,6 +752,19 @@ The PM verified commit `8ae09d8` as documentation-only and accepted `docs/CHRONO
 - **Scope:** Nightmare 100 (two bosses) remains outside the validated operating scope (Nightmare 1, solo, Thor, 1920x1080). No retry, timing or recognition change is proposed or authorized.
 - **Unchanged:** A6 (designated v1.5 internal candidate), S2, RC3 and every earlier candidate. Chrono Rush is the next priority.
 
+**Addendum, Nightmare 101 (session `wave_session_20261204_002036_053`, A6, same settings, no video).** Second boss-wave failure of the Rune, with a different mechanism:
+
+| | Nightmare 100 (`..._000745_890`) | Nightmare 101 (`..._002036_053`) |
+|---|---|---|
+| Before the boss wave | Waves 1 to 4: 8 of 8 taps acknowledged; five purchases completed; no collision or closing-G failure | Waves 1 to 4: 8 of 8 taps acknowledged; five shop visits (match start plus four wave ends) completed; no collision or closing-G failure |
+| Boss-wave phase | Recognized (`combat/ready`, ability label `clear`) | Preparation recognized until about 251 s; every sample from 252.6 s `unknown` (ability label `clear`) |
+| Activation | Attempted at 246.982 s, not acknowledged for 3.35 s | Not attempted (no recognized combat phase to act on) |
+| Ending | Protective abort, `cause=deadline` | No controller fault; match ending evidence at 261.7 s, victory at 275.7 s; operator stop at 287.6 s |
+
+- **Relationship to simultaneous bosses:** unproven for either mechanism. Both runs lack video; the owner saw no stun in the first run. Why the first tap was ignored, why the second phase was unreadable, and how the second boss fight ended about 14 s after the phase went unknown are all unknown.
+- **Resemblance:** the second mechanism resembles the 2026-11-29 boss-fight `unknown` phase (BUG-002 family) only as a pattern; **BUG-002 is not reopened** and no link is established.
+- **Scope:** Nightmare 100 and 101 are outside the validated operating scope. No development cycle is opened. A6 and all accepted baselines are unchanged. Chrono Rush remains the next development priority.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
