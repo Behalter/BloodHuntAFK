@@ -791,6 +791,14 @@ The PM verified commit `8ae09d8` as documentation-only and accepted `docs/CHRONO
 
 **Decisions not made here.** No runtime correction (BUG-002 stays an accepted limitation of RC3 and later builds), no new candidate, no merge, tag or publication. Chrono Rush remains the immediate priority; build selection and configuration remain developer-owned subject to explicit owner approval.
 
+**PM review (2026-12-04): the reconciled section 0.62 findings are accepted.** Recorded consequences:
+
+- **Transactions versus outcomes.** The 261 transaction attempts and their 261 logged outcome classes (241 confirmed, 19 corroborated, 1 unknown) are kept as two distinct facts. **Card-ranking accuracy is not represented as verified for this session** (no comparison with the owner's order was made).
+- **Match 45: unresolved transaction observation.** Start-of-match visit, attribution `screen_only`, one click on `lethal_strike`, outcome `unknown;no_evidence`, buyer stopped for the match by design, four wave-end purchases not made; resumption confirmed in match 46 (five of five, first visit `corroborated`). Cause unknown, no video, not classified as a defect, no correction requested.
+- **Diagnostic limitations backlog (new, not scheduled).** (1) `detector_trace.csv` stops at `max_rows=2000` (match 21 of 53 in this session); (2) `arcana_trace.csv` stops at `MAX_ROWS=1500` (match 33). Extended-session diagnostic coverage is to receive its own future review; nothing is changed now.
+- **BUG-002 stays a known limitation**, now with live recurrence and live recovery evidence (three recoveries, one terminal stop) from this session.
+- No correction, rebuild or change to A6 is requested. All accepted candidates are unchanged. No merge, tag or publication is authorized. Chrono Rush takes priority because the event is active; build selection and configuration stay developer-owned subject to explicit owner approval.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
