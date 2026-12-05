@@ -461,3 +461,7 @@ The first live A7 match recognised the Chrono card and opened the event page, bu
 ## 2026-12-05 - BUG-007 correction, local only
 
 With the owner's approval the amount test on the Chrono event page was made stricter (one number, 0.80 to 0.88) so that x800 is no longer read as zero. Eight real event-page pictures were added as tests (cropped, no account number). All local tests pass (1656). Nothing built, pushed or run on the game; hosted CI deferred. The 800 tokens stay unclaimed as the live check for a later candidate.
+
+## 2026-12-05 - A8 built and installed
+
+The A8 candidate (A7 plus the one-number BUG-007 fix) was built by one hosted run (47482902935, all steps passed) and installed beside A7 and A6 in its own folder. Package checks passed: file hashes, all experimental settings off, recognition files identical to A7, elevated self-check 5 of 5. These checks show the install is intact, not that the fix works on the real game. No settings were changed and nothing was run on the game. A repeat of the live test needs the owner's approval.
