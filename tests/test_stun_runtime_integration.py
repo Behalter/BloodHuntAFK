@@ -59,7 +59,12 @@ class RuntimeFixture:
                  replay=False, trace=None, storage=False, pause_seconds=1., boss=None, chrono=False,
                  startup_shadow=None, startup_adopt=None, mouse_down=False,
                  defeat=None, startup_advance=None, startup_hero=None, space_held=False, arcana=None, arcana_reader=None,
-                 arcana_plan=None, arcana_buy=None, arcana_key=None, held_keys=()):
+                 arcana_plan=None, arcana_buy=None, arcana_key=None, held_keys=(), lobby=None):
+        # lobby: None = WAVE_CHRONO_LOBBY_SMELT unset (default off). A dict turns it on with the real 16x9 routine
+        # and lobby entry; keys: gates (False = the screen images are missing), routine_ok (what run_guarded returns).
+        self.lobby = lobby
+        self.verifiers = []
+        self.routine_steps = []
         self.trace = trace  # None = leave WAVE_TRACE unset (runtime default)
         self.boss = boss    # None = leave WAVE_BOSS_PHASE unset (runtime default: off)
         self.startup_shadow = startup_shadow   # None = leave WAVE_STARTUP_SHADOW unset (runtime default: off)
@@ -145,6 +150,8 @@ class RuntimeFixture:
                           ABILITY_KEY="f", WAVE_CHRONO=False, RUN_ROUTINES=False,
                           WAVE_HEAL=False, BACKUP_ROUTINE_AFTER=3, REPEAT_CLICK_AFTER=5)
             settings.RUN_ROUTINES = bool(self.storage)
+            if self.lobby is not None:
+                settings.WAVE_CHRONO_LOBBY_SMELT = True
             settings.SMELT_RATING = 6700
             settings.ARCANA_KEY = "g"
             if self.trace is not None:
@@ -177,6 +184,12 @@ class RuntimeFixture:
                          ("click_skip", "click_one_more_round", "routine_storage_full")]
             profile = NS(screen=(1920, 1080), templates=lambda: templates, click_at={},
                          routines={"storage_full": [{"name": "Prepare", "click": [1, 1], "wait": 0}]})
+            if self.lobby is not None:
+                from bloodhunt.profiles import Profile
+                real = Profile("16x9")
+                profile = NS(name="16x9", screen=(1920, 1080), templates=lambda: templates, click_at={},
+                             routines={"storage_full": real.routines["storage_full"]},
+                             lobby_entry=real.lobby_entry)
             device = NS(size=(1920, 1080), mon={"left":0,"top":0},
                         refresh=lambda: None, grab=self.grab,
                         to_screen=lambda pt: pt, sct=NS(close=lambda: None))
@@ -202,17 +215,25 @@ class RuntimeFixture:
                         game_area=lambda:(0,0,1920,1080), mouse_down=lambda:self.mouse_down)
             inputs = NS(press=lambda key:self.presses.append((self.index,key)),
                         click=lambda *pt, **kw:(self.clicks.append((self.index,pt)), self.click_kwargs.append(kw)))
-            def run_guarded(name, steps, screen, guard, observer=None):
+            def run_guarded(name, steps, screen, guard, observer=None, verifier=None):
                 self.routine_calls.append((name, observer is not None))
                 self.observers.append(observer)
+                self.verifiers.append(verifier)
+                self.routine_steps.append(steps)
                 if observer is not None:
                     observer.begin(name, steps)
                     observer.end(True)
-                return True
+                return True if self.lobby is None else self.lobby.get("routine_ok", True)
             for name, value in {"settings":settings, "inputs":inputs, "vision":vision,
-                                "winapi":winapi, "routines":NS(run_guarded=run_guarded)}.items():
+                                "winapi":winapi, "routines":NS(run_guarded=run_guarded,
+                                                               typed=lambda text: str(settings.SMELT_RATING))}.items():
                 stack.enter_context(patch.object(bloodhunt, name, value, create=True))
             stack.enter_context(patch.dict(sys.modules, {"bloodhunt.common":common}))
+            if self.lobby is not None:
+                from scripts import lobby_smelt
+                stack.enter_context(patch.object(
+                    lobby_smelt.LobbyGates, "load",
+                    classmethod(lambda cls, path: NS() if self.lobby.get("gates", True) else None)))
             stack.enter_context(patch.object(wave_runtime, "time", self.clock))
             stack.enter_context(patch.object(analyze_video, "normalize", lambda x:x))
             stack.enter_context(patch.object(analyze_video, "detect", lambda x,_:x.d))

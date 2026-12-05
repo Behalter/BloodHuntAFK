@@ -19,5 +19,8 @@
       {"name": "Play now",         "click": [1377, 970], "wait": 2.5, "shot": "09_overview.png",      "hint": "PLAY NOW"},
       {"name": "Start",            "click": [1689, 893], "wait": 0,   "shot": "10_play.png",          "hint": "START"}
     ]
-  }
+  },
+  "lobby_smelt_entry": [
+    {"name": "Lobby PREPARE",        "click": [1600, 641],       "wait": 0,  "hint": "PREPARE on the lobby's Blood Hunt panel, right side; opens the HERO tab"}
+  ]
 }

@@ -21,6 +21,7 @@ if (-not (Test-Path $waveBundle -PathType Leaf)) { throw "Missing required wave 
 $chronoBundle = "profiles\16x9\chrono_templates.npz"
 if (-not (Test-Path $chronoBundle -PathType Leaf)) { throw "Missing required Chrono Rush recognition bundle: $chronoBundle" }
 $arcanaBundle = "profiles\16x9\arcana_templates.npz"      # optional: only the Arcana observer reads it
+$lobbySmeltBundle = "profiles\16x9\lobby_smelt_templates.npz"   # optional: only the experimental lobby smelting reads it
 $cardsBundle = "profiles\16x9\arcana_cards.npz"           # optional: only the Arcana buyer reads it
 $orderFile = "data\arcana\thor_preference_order.json"  # optional: the owner-approved Thor order
 $py = ".venv\Scripts\python.exe"
@@ -67,6 +68,13 @@ if (Test-Path $arcanaBundle -PathType Leaf) {
     Copy-Item $arcanaBundle "$out\profiles\16x9\arcana_templates.npz" -ErrorAction Stop
     if ((Get-FileHash $arcanaBundle -Algorithm SHA256).Hash -ne (Get-FileHash "$out\profiles\16x9\arcana_templates.npz" -Algorithm SHA256).Hash) {
         throw "Packaged Arcana reference digits differ from the source"
+    }
+}
+
+if (Test-Path $lobbySmeltBundle -PathType Leaf) {
+    Copy-Item $lobbySmeltBundle "$out\profiles\16x9\lobby_smelt_templates.npz" -ErrorAction Stop
+    if ((Get-FileHash $lobbySmeltBundle -Algorithm SHA256).Hash -ne (Get-FileHash "$out\profiles\16x9\lobby_smelt_templates.npz" -Algorithm SHA256).Hash) {
+        throw "Packaged lobby smelting screen images differ from the source"
     }
 }
 

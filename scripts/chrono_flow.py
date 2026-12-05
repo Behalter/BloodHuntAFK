@@ -21,12 +21,18 @@ class RewardLatch:
 
 class ChronoFlow:
     """One claim attempt per verified match; no input during uncertainty."""
-    def __init__(self, now):
+    def __init__(self, now, storage_handoff=False):
         if not isfinite(now):
             raise ValueError('Invalid clock')
         self.started = self.since = self.last = now
         self.stage = 'summary'
         self.streak = 0
+        # BUG-008, experimental and default off: after a VERIFIED claim, two consecutive storage-warning
+        # observations at the start / await_match stages end the flow with the 'storage_handoff' stage (no abort),
+        # so the caller can run the guarded storage routine. Every other stage, and every flow built without the
+        # flag, aborts on a single warning exactly as before.
+        self.storage_handoff = bool(storage_handoff)
+        self.storage_streak = 0
         self.popup_seen = False
         self.claim_verified = False
         self.error = None
@@ -41,7 +47,7 @@ class ChronoFlow:
 
     def observe(self, now, observation, *, summary=False, next_match=False,
                 storage_warning=False, solo_verified=False):
-        if self.stage in ('done', 'stopped'):
+        if self.stage in ('done', 'stopped', 'storage_handoff'):
             return None
         if not isfinite(now) or now < self.last:
             self.abort('invalid observation clock')
@@ -56,8 +62,15 @@ class ChronoFlow:
             self.abort('timeout in ' + self.stage)
             return None
         if storage_warning:
+            if (self.storage_handoff and self.claim_verified and observation.lobby
+                    and self.stage in ('start', 'await_match')):
+                self.storage_streak += 1
+                if self.storage_streak >= 2:
+                    self.stage = 'storage_handoff'
+                return None
             self.abort('storage warning; lobby smelting path not verified')
             return None
+        self.storage_streak = 0
         if next_match:
             if self.stage == 'await_match':
                 self._advance('done', now)

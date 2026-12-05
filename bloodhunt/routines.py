@@ -107,13 +107,18 @@ def run(name, steps, screen, keys):
     return True
 
 
-def run_guarded(name, steps, screen, guard, observer=None):
+def run_guarded(name, steps, screen, guard, observer=None, verifier=None):
     """Run the guarded sequence, optionally with an observation-only recorder.
 
     observer (scripts.storage_trace.StorageObserver or None) only watches: it is told when the
     routine begins and ends and is asked to look at the screen inside each step's existing wait.
     It cannot send input, change a step, a wait or a guard, or alter the result; any error in it
     switches it off for the rest of the run. With observer=None this is exactly _run_guarded.
+
+    verifier (scripts.lobby_smelt.GateVerifier or None) is used only by steps that carry "before" / "after" screen
+    names (the lobby-origin plan): the named screens must be positively recognised before the step's action, or
+    within "within" seconds after its wait, otherwise the routine stops. A step with those keys and no verifier
+    stops the routine. Steps without the keys (every profile routine) behave exactly as before.
     """
     state = {"observer": observer}
 
@@ -129,13 +134,13 @@ def run_guarded(name, steps, screen, guard, observer=None):
     observe("begin", name, steps)
     result = False
     try:
-        result = _run_guarded(name, steps, screen, guard, observe if observer is not None else None)
+        result = _run_guarded(name, steps, screen, guard, observe if observer is not None else None, verifier)
     finally:
         observe("end", result)
     return result
 
 
-def _run_guarded(name, steps, screen, guard, observe=None):
+def _run_guarded(name, steps, screen, guard, observe=None, verifier=None):
     """Reuse the original profile sequence without refocus or blind resume.
 
     guard() checks operator stop/pause, exact window and capture geometry,
@@ -168,8 +173,22 @@ def _run_guarded(name, steps, screen, guard, observe=None):
             time.sleep(min(0.05, remaining))
 
     log(f"guarded routine {name}: {len(steps)} steps")
+    def expect(i, step, names, within):
+        """Screens a lobby-plan step needs recognised; False (after logging why) if they are not."""
+        if verifier is None:
+            log(f"  {i}/{len(steps)} {step['name']}: needs screen verification but none is available; stopping")
+            return False
+        from scripts import lobby_smelt
+        if lobby_smelt.wait_for(verifier, names, within, guard, clock=time):
+            return True
+        log(f"  {i}/{len(steps)} {step['name']}: expected screen not confirmed ({verifier.reason or 'stopped'}); "
+            "stopping without further clicks")
+        return False
+
     for i, step in enumerate(steps, 1):
         if not guard():
+            return False
+        if step.get("before") and not expect(i, step, step["before"], 1.5):
             return False
         if "click" in step:
             if winapi.mouse_down():
@@ -198,6 +217,8 @@ def _run_guarded(name, steps, screen, guard, observe=None):
             return False
         if probe is not None and not looked:
             probe()                    # a wait too short to look inside (e.g. the final START)
+        if step.get("after") and not expect(i, step, step["after"], float(step.get("within", 5.0))):
+            return False
     log(f"guarded routine {name} done")
     return True
 

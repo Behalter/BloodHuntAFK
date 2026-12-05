@@ -25,6 +25,9 @@ def visit_window_open(screen, rune, since_f):
             and (since_f is None or since_f >= ARCANA_AFTER_F))
 
 
+LOBBY_SMELT_SESSION_CAP = 1       # lobby-origin storage routines per session (BUG-008, owner decision)
+
+
 def run(profile, refit, keys, status, start_delay):
     from bloodhunt import settings
     from bloodhunt.common import DEBUG, HERE, stamp, log as app_log
@@ -252,6 +255,44 @@ def run(profile, refit, keys, status, start_delay):
     launch_intent = "replay"
     chrono_latch = RewardLatch()
     chrono_flow = None
+    # BUG-008, experimental, default OFF (WAVE_CHRONO_LOBBY_SMELT): the lobby-origin storage plan. Built once, the
+    # first time a Chrono flow is created; with the setting off nothing here is ever evaluated.
+    lobby_state = {"checked": False, "plan": None, "gates": None, "done": 0}
+
+    def lobby_smelt_plan():
+        """The verified lobby-origin step list, or None. The reason is logged once; the protective stop applies."""
+        if not (getattr(settings, "WAVE_CHRONO_LOBBY_SMELT", False) and settings.RUN_ROUTINES
+                and chrono is not None):
+            return None
+        if lobby_state["checked"]:
+            return lobby_state["plan"]
+        lobby_state["checked"] = True
+        reason = None
+        try:
+            from scripts import lobby_smelt
+            gates = lobby_smelt.LobbyGates.load(HERE / "profiles" / "16x9" / "lobby_smelt_templates.npz")
+            shared = profile.routines.get("storage_full") if profile is not None else None
+            if gates is None:
+                reason = "the lobby screen images (lobby_smelt_templates.npz) are missing or invalid"
+            elif not shared or not getattr(profile, "lobby_entry", None):
+                reason = "the profile has no storage_full routine or no lobby entry step"
+            elif profile.name != "16x9":
+                reason = "only the 16x9 profile has lobby screen images"
+            else:
+                plan = lobby_smelt.compose(profile.lobby_entry, shared, routines.typed("{SMELT_RATING}"))
+                if plan is None:
+                    reason = ("the routine steps don't match the verified plan, or SMELT_RATING can't be "
+                              "read back (digits only, at most four)")
+                else:
+                    lobby_state["plan"], lobby_state["gates"] = plan, gates
+        except Exception as exc:                                    # never let an optional path break the loop
+            reason = f"{type(exc).__name__}: {exc}"
+        if lobby_state["plan"] is None:
+            app_log(f"WAVE_CHRONO_LOBBY_SMELT is on but unavailable: {reason}. The protective stop is unchanged.")
+        else:
+            app_log("EXPERIMENTAL lobby smelting after a Chrono claim is ON (WAVE_CHRONO_LOBBY_SMELT); "
+                    "supervised testing only. At most one per session; any unrecognised screen stops the run.")
+        return lobby_state["plan"]
     chrono_diag = ChronoMatchDiagnostics(match) if chrono is not None else None   # D1/D2: observation only
     outcome = "STOPPED: MAX_HOURS reached."
     trace = storage_observer = boss_cue = startup_shadow = startup_adopter = arcana_observer = arcana_planner = None
@@ -573,25 +614,38 @@ def run(profile, refit, keys, status, start_delay):
                     inputs.click(*screen.to_screen(point))
                     return True
 
-                def guarded_smelt():
+                def guarded_smelt(origin="results"):
                     # The storage warning is checked by the caller on fresh
                     # frames. The original sequence is not screen-verified
-                    # step by step; stop on any interruption.
+                    # step by step; stop on any interruption. The lobby
+                    # origin (BUG-008, experimental) runs the same routine
+                    # through a verified plan: see scripts/lobby_smelt.py.
                     if not settings.RUN_ROUTINES or smelt_used:
                         return False
-                    steps = profile.routines.get("storage_full")
+                    verifier = None
+                    if origin == "lobby":
+                        steps = lobby_smelt_plan()
+                        if steps is not None:
+                            from scripts import lobby_smelt
+                            verifier = lobby_smelt.GateVerifier(lobby_state["gates"], screen,
+                                                                routines.typed("{SMELT_RATING}"))
+                    else:
+                        steps = profile.routines.get("storage_full")
                     if not steps or not safe_input():
                         return False
                     status.state = "running guarded storage-full routine"
-                    log("storage_full", "attempt", "original profile sequence; rating=" + str(settings.SMELT_RATING))
+                    log("storage_full", "attempt",
+                        ("lobby origin, screens verified; " if verifier else "original profile sequence; ")
+                        + "rating=" + str(settings.SMELT_RATING))
                     def guard():
                         return (not stop_requested() and not keys.paused
                                 and not time_limit() and foreground()
                                 and winapi.game_area() == area and winapi._game_hwnd == hwnd)
                     if storage_observer is not None:
                         storage_observer.arm(frame)      # observation only; no decision uses it
+                    extra = {"verifier": verifier} if verifier is not None else {}
                     if not routines.run_guarded("storage_full", steps, screen, guard,
-                                                observer=storage_observer):
+                                                observer=storage_observer, **extra):
                         return False
                     status.stats["storage_full routines"] += 1
                     log("storage_full", "sequence_done", "waiting for next-match recognition")
@@ -625,6 +679,41 @@ def run(profile, refit, keys, status, start_delay):
                             next_match=row.screen in {"match_found", "map_loading", "hero_selection"},
                             storage_warning=bool(storage_hit), solo_verified=obs.solo_verified)
                         status.state = f"Chrono Rush: {chrono_flow.stage}"
+                        if chrono_flow.stage == "storage_handoff":
+                            # Verified claim, then the storage warning in two samples (WAVE_CHRONO_LOBBY_SMELT).
+                            log("chrono", "storage_handoff", "claim verified; storage warning in two samples; "
+                                "lobby smelt, once")
+                            chrono_summarize("storage_handoff")
+                            if smelt_used or lobby_state["done"] >= LOBBY_SMELT_SESSION_CAP:
+                                handoff_stop = ("STOPPED: Chrono Rush storage warning; lobby smelting was already "
+                                            "used this session.")
+                            elif not guarded_smelt("lobby"):
+                                handoff_stop = ("STOPPED: Chrono Rush lobby smelting stopped at a safety check or an "
+                                            "interruption; inspect the Hero or Forge screen.")
+                            else:
+                                handoff_stop = None
+                            if handoff_stop is not None:
+                                outcome = handoff_stop
+                                try:
+                                    ok, encoded = cv2.imencode(".png", screen.grab())
+                                    if ok:
+                                        (args.output / "chrono_stop.png").write_bytes(encoded.tobytes())
+                                except Exception:
+                                    pass
+                                break
+                            smelt_used = True
+                            lobby_state["done"] += 1
+                            chrono_flow = None
+                            launch_intent = "storage_full"
+                            waiting_next = True
+                            next_since = time.monotonic()
+                            replay_seen = hero_verified = hero_attempted = False
+                            hero_streak = cancel_streak = prep_streak = storage_streak = 0
+                            last_replay_at = None
+                            if not wait(max(0, 0.5 - (time.monotonic() - tick))):
+                                outcome = "ABORTED: operator stop."
+                                break
+                            continue
                         if chrono_flow.error:
                             outcome = f"STOPPED: Chrono Rush {chrono_flow.error}."
                             try:
@@ -1096,7 +1185,7 @@ def run(profile, refit, keys, status, start_delay):
                             outcome = "STOPPED: victory observed but nonterminal Rune attempt unacknowledged."
                             break
                         if chrono is not None and chrono_latch.available:
-                            chrono_flow = ChronoFlow(tick)
+                            chrono_flow = ChronoFlow(tick, storage_handoff=lobby_smelt_plan() is not None)
                             log("chrono", "begin", "verified summary; exclusive collection sequence")
                             chrono_diag.note_begin(now)
                             if not wait(max(0, 0.5 - (time.monotonic() - tick))):

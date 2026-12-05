@@ -43,6 +43,10 @@ class Profile:
                              for k, v in data.get("click_at", {}).items()}
             self.routines = {str(r).lower(): [_step(r, i, s) for i, s in enumerate(steps, 1)]
                              for r, steps in data.get("routines", {}).items()}
+            # BUG-008: the one step that enters the storage routine from the lobby. Kept apart from `routines` so
+            # nothing that walks the routines (routine record / check, the startup log, the backup) sees it.
+            self.lobby_entry = [_step("lobby_smelt_entry", i, st)
+                                for i, st in enumerate(data.get("lobby_smelt_entry", []), 1)]
         except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
             sys.exit(f"Can't read {rel(path)}: {e}")
         self.base = self.screen    # the size it was cropped at; fit() changes screen, not base
@@ -75,6 +79,8 @@ class Profile:
         q.routines = {r: [dict(s, click=(round(s["click"][0] * sx), round(s["click"][1] * sy)))
                           if "click" in s else dict(s) for s in steps]
                       for r, steps in src.routines.items()}
+        q.lobby_entry = [dict(st, click=(round(st["click"][0] * sx), round(st["click"][1] * sy)))
+                         if "click" in st else dict(st) for st in src.lobby_entry]
         return q
 
     def routine_for(self, template_name):
@@ -106,7 +112,11 @@ class Profile:
         out.append('  "click_at": {' + ("\n" + ",\n".join(spots) + "\n  " if spots else "") + "},")
         blocks = [f"    {json.dumps(r)}: [\n" + ",\n".join(f"      {_step_line(s)}" for s in steps) + "\n    ]"
                   for r, steps in self.routines.items()]
-        out.append('  "routines": {' + ("\n" + ",\n".join(blocks) + "\n  " if blocks else "") + "}")
+        out.append('  "routines": {' + ("\n" + ",\n".join(blocks) + "\n  " if blocks else "") + "}"
+                   + ("," if self.lobby_entry else ""))
+        if self.lobby_entry:
+            out.append('  "lobby_smelt_entry": [\n' + ",\n".join(f"    {_step_line(st)}" for st in self.lobby_entry)
+                       + "\n  ]")
         out.append("}")
         (self.dir / "profile.json").write_text("\n".join(out) + "\n", encoding="utf-8")
 
