@@ -1081,6 +1081,16 @@ The PM accepts the section 0.71 assessment and corrections. Retained: 18 visuall
 
 **Status.** Established: the unchanged detector scores the live card 0.789 at its post-spending position and rejects it; the live and recorded renderings differ slightly in the heading's pixels. Not established: the full root cause of the 0.789 (template phase against live crispness, with the recording's smoothing), and how the score behaves at other card positions. Candidate A: not supported (sections 0.73, 0.74). Candidate C: supported in kind. No correction, threshold change, reference change or candidate is proposed or authorized; A6 and all baselines unchanged. The 800 unclaimed tokens are unclaimed.
 
+### 0.75 PM acceptance of section 0.74; offline engineering assessment (2026-12-04)
+
+The PM accepts section 0.74: the direct capture reproduces the live heading score of 0.789 seen in all 22 failed cycles, and the immediate recognition-failure mechanism is established. The distinction between that established mechanism and the unproven underlying explanation of the scoring sensitivity is retained. The narrow claim-message margin is recorded as an additional observation. The live diagnostic phase is complete; no further live reproduction is requested. Nothing authorizes runtime, threshold, reference, build or candidate changes; A6 and all accepted baselines unchanged; private evidence preserved.
+
+**Assessment:** `docs/research/chrono_session2_offline_assessment.md` (reproducibility, evidence limitations, regression coverage, false-positive risks). Key numbers (all OFFLINE, unchanged detector):
+- **Phase grid.** Over the nine sub-pixel phases of the card's position the heading scores 0.748 to 0.938 on the live snapshot (4 of 9 at or above 0.80), 0.752 to 0.954 on the recorded frame (4 of 9) and 0.741 to 0.972 on the session 1 frame (5 of 9). Session 1 passed by 0.002 to 0.010; session 2 failed at 0.789.
+- **Message margin (observation).** Live claim-message scores 0.706 to 0.767 against 0.70; across about 290 claimable-card frames in four recordings it fell below 0.70 in three (0.683, 0.693, 0.699); real progress-only cards scored 0.074 to 0.079.
+- **Regression coverage.** The 12 detector tests use synthetic paints of the templates' own masks at 1280x720 and pin the thresholds by source text; none uses real 1080p pixels, a sub-pixel phase or a layout offset, so none could have caught this. A phase sweep and real-crop fixtures are the gap; nothing is built or requested.
+- **False positives.** Over about 25,400 sampled frames in four recordings the highest heading on any non-card frame was 0.569 (the lowest card heading in any phase 0.748); the detector's separation from the observed negatives is wide; defeat cards, other events' cards and other resolutions are not covered.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
