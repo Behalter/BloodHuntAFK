@@ -1,4 +1,4 @@
-# Chrono Rush Phase D: live acceptance proposal for A7 (DRAFT, 2026-12-04)
+# Chrono Rush Phase D: live acceptance proposal for A7 (DRAFT v2, 2026-12-04; PM amendments 1 and 2 applied)
 
 **Draft for owner review. It authorizes nothing: no live run, no merge, tag or publication. A6 stays the designated v1.5 internal candidate until a later acceptance decision.** Written by the developer from existing evidence; no new research, no hosted CI.
 
@@ -30,16 +30,32 @@ Counted from the **recording**, not the logs. A card is *eligible* if it is clai
 **Pass (all required):**
 1. Every eligible claimable card is latched and claimed (0 misses), balance rises as expected.
 2. 0 latches on a progress-only card or any non-card screen (0 false claims).
-3. No stop condition from procedure section 4 (no key other than F, X, SPACE; no unexpected click; no `ABORTED` other than the operator's).
+3. No Chrono-caused stop condition (no key other than F, X, SPACE; no unexpected click; no `ABORTED` caused by the Chrono path). Terminations are classified by cause, see 4a.
 4. At least 8 eligible claimable cards observed.
+5. The token reconciliation in 4b closes exactly.
 
-**Fail:** any eligible miss, any false claim, or a stop condition. A failure is investigated offline first; nothing is tuned live, and no rerun is started without a new approval. **Inconclusive:** fewer than 8 eligible cards or a recording gap; reported as such, never as a pass.
+**Fail:** any eligible miss, any false claim, or a Chrono-caused stop condition. A failure is investigated offline first; nothing is tuned live, and no rerun is started without a new approval. **Inconclusive:** fewer than 8 eligible cards or a recording gap; reported as such, never as a pass.
 
 **Limit stated up front:** 0 misses in about 10 to 15 cards bounds the miss rate only loosely (for 10 cards the 95% upper bound is about 26%). A pass shows the observed failure mode is gone on the observed layouts, not that recall is proven.
 
+### 4a. Classification of unexpected terminations (PM amendment 1)
+
+Each unexpected stop is classified by cause from the session files and recording, not by its timing:
+- **Inherited and unrelated to Chrono:** e.g. the BUG-002 boss-wave stun and its protective termination, the BUG-005 closeout timeout, the inherited storage-warning stop, focus loss, the operator's F10. **Not a Chrono failure.** It is not a failure of this phase, but it may leave the evidence **insufficient** (fewer than 8 eligible cards, or a coverage gap), and is then reported as inconclusive, with the matches before and after the stop counted separately. Restart from the lobby only; a stop mid post-match is not restarted in place.
+- **Chrono-caused:** a stop, abort or wrong input arising in the card detector, the latch or the claim sequence. Counts as a failure.
+- **Unattributable:** reported as such; neither a pass nor a Chrono failure until the cause is shown.
+
+### 4b. Exact Chrono Token reconciliation (PM amendment 2)
+
+Reported per session and per match, all from screenshots and the recording, never from logs alone:
+`start balance + tokens earned (card amounts shown on the claim pop-ups and the event page) - tokens claimed by hand = end balance`, with the event page's unclaimed amount before and after.
+- Each observed collection outcome is tied to a match: claimed (pop-up and balance step), visible and not claimed, progress-only (no tokens), not visible.
+- Any difference between the computed and the observed end balance is listed with the matches it could belong to; an unexplained difference is an open uncertainty and blocks a pass until explained (a pre-existing unclaimed amount, such as the 800, is carried as its own line, not folded in).
+- Outcomes are kept apart: **recognition** (latched), **collection** (balance rose), **continuation** (the next match started and the flow continued without a stop). A card can pass one and fail another; each is reported on its own.
+
 ## 5. Outside this scope (kept separate)
 
-The SPACE observation-window question (correction C1), event awareness, defeat cards, combination with Arcana buying and Feature 7, unseen card layouts, other events. If the session shows a card removed by the second SPACE, it is recorded as an observation only.
+The SPACE timing and observation-window question (correction C1), event awareness, defeat handling, combined feature compatibility (Arcana buying and Feature 7), unseen card layouts, other events. If the session shows a card removed by the second SPACE, it is recorded as an observation only.
 
 ## 6. What comes back and how it is reported
 
@@ -47,7 +63,7 @@ Private (never committed): recording, screenshots, session folder via `scripts/c
 
 ## 7. Owner decisions needed
 
-1. Approve or amend the session (length, window, criteria).
+1. Approve the session as amended (length, window, criteria, 4a and 4b). The PM leaves the gameplay-specific configuration and the execution to your explicit approval.
 2. `SMELT_RATING` and `MAX_HOURS` for the run.
 3. Whether the 800 unclaimed tokens stay unclaimed.
 4. Who edits A7's settings (I give the exact lines; you apply them).
