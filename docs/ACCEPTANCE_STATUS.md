@@ -1101,6 +1101,16 @@ The PM accepts the section 0.75 assessment: the reproducible recognition failure
 
 **Draft proposal:** `docs/research/chrono_detector_margin_proposal_DRAFT.md`. Phase A (offline tests and fixtures, no runtime), B (offline candidate evaluation), C (one narrow change and an internal candidate build), D (one live validation); each needs separate approval and none is started. Acceptance criteria proposed for the PM: all nine phases of both layouts recognized, all non-card and progress-only fixtures rejected, everything else unchanged, then a recorded live session with recall counted from the recording.
 
+### 0.77 Phase A: real-pixel regression characterization (2026-12-04, offline)
+
+The PM accepted the four-phase structure and the corrected latch assessment and directed Phase A as offline, non-actuating regression characterization, with the fixture crops reviewed for privacy before commit; Phases B, C and D keep separate approval gates; the owner's two broader considerations are retained as separate engineering considerations; the developer keeps ownership of the correction design and implementation, subject to the owner's approval. No runtime, threshold, reference, build, merge, tag or publication change; A6 and every baseline unchanged.
+
+**Result (details in `docs/research/chrono_phase_a_findings.md`).** `tests/test_chrono_real_card_fixtures.py` (15 tests) with 19 real-pixel crops in `tests/fixtures/chrono_real/`; the suite runs 1,633 tests, OK (1 skipped, 2 expected failures). The session 2 failure is reproduced as a test: live-grab fixtures score 0.789 and are `absent`; the same card on the recording scores 0.812 to 0.82. Over the nine sub-pixel phases the heading passes 0.80 in 4 of 9 (7 of 8 claimable fixtures) or 5 of 9 (session 1), range 0.741 to 0.972. Non-card and progress-only fixtures are rejected at every phase. A target test (every claimable card recognized at all nine phases) is an `expectedFailure`. A mutation check (threshold 0.74, in memory) flips the `current_*` tests and leaves the target failing. **Existing coverage against the new failure:** the 12 existing detector tests paint the template itself (score 1.00 at every offset, now proven by a test) and could not express it.
+
+**Privacy.** The crops were reviewed by the developer for UID, account name, friends, chat and level text; none appears (one crop with a level text was dropped). The owner viewed the review sheet and confirmed the crops; fixtures and tests are committed.
+
+**Retained separately (not conflated with the recognition failure):** (1) whether the post-match observation window before SPACE is sufficient (the card is visible about 3.3 s in bot runs and about 8 s in manual play; correction C1); (2) whether Chrono Rush event availability should influence post-match behaviour (the unwired event-state model, item D8). Each needs its own review.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
