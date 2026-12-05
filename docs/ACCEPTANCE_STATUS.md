@@ -1111,6 +1111,17 @@ The PM accepted the four-phase structure and the corrected latch assessment and 
 
 **Retained separately (not conflated with the recognition failure):** (1) whether the post-match observation window before SPACE is sufficient (the card is visible about 3.3 s in bot runs and about 8 s in manual play; correction C1); (2) whether Chrono Rush event availability should influence post-match behaviour (the unwired event-state model, item D8). Each needs its own review.
 
+### 0.78 Phase B: offline candidate comparison (2026-12-04, owner-approved)
+
+The PM accepted Phase A (the real-image regression characterization, the deliberate expected failure, the negative evidence, the latch characterization and the privacy-reviewed fixtures), retained the evidence limitations, directed the distinction between synthetic perturbation coverage and independently observed layouts, and asked for the Phase B comparison under the owner's explicit approval (given). The SPACE observation window and the event-awareness model stay outside this scope. Frozen A6 and all baselines unchanged; no merge, tag or publication; Phases C and D need separate approval.
+
+**Report:** `docs/research/chrono_phase_b_candidate_comparison.md` (offline, stored frames only; scripts private). Summary:
+- **New finding:** the claim-message score is also phase dependent (0.645 to 0.972 across the nine phases; below 0.70 in 14 of 72 claimable fixture-phases), so a heading-only change (K1, thresholds 0.70 to 0.74) reaches only 58 of 72.
+- **Candidates:** K0 current (32 of 72), K1 heading threshold (58), K1m two thresholds (72, margins 0.001 and 0.005), **K2 phase-tolerant evaluation of the unchanged classifier over the nine sub-pixel phases (72 of 72)**, K3 continuous matching (rejected: non-card up to 0.842 against a card minimum 0.809), K5 derived reference (rejected: still phase dependent).
+- **K2 specificity:** 0 of 12,555 non-card recording frames and 0 of 81 negative fixture-phases accepted; the two progress-only cards never latch; non-card heading at most 0.496 against the 0.80 threshold; 21 of 21 claimable cards latch on the recordings with 6 `available` samples each; about 24 ms per eligible sample.
+- **Evidence distinction:** the nine phases are synthetic translations (K2's 72 of 72 is partly by construction); the independent content is two observed layouts (A recorded only, B also live in three snapshots), the non-card corpus and the progress-only cards.
+- **Recommended disposition:** K2 for a Phase C proposal (thresholds and references unchanged, one narrow change to the Chrono detector's classification for 1920x1080 frames, current behaviour otherwise; the Phase A target test converted; A7 beside A6), subject to the PM's selection and the owner's approval; K1m a fallback only. Limits: one resolution phase structure (1.5x), unseen layouts, other events and defeat cards unevaluated; a ninefold chance for false peaks on unseen screens; thresholds retained, not shown optimal.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
