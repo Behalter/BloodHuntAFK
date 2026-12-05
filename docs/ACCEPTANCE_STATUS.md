@@ -1091,6 +1091,16 @@ The PM accepts section 0.74: the direct capture reproduces the live heading scor
 - **Regression coverage.** The 12 detector tests use synthetic paints of the templates' own masks at 1280x720 and pin the thresholds by source text; none uses real 1080p pixels, a sub-pixel phase or a layout offset, so none could have caught this. A phase sweep and real-crop fixtures are the gap; nothing is built or requested.
 - **False positives.** Over about 25,400 sampled frames in four recordings the highest heading on any non-card frame was 0.569 (the lowest card heading in any phase 0.748); the detector's separation from the observed negatives is wide; defeat cards, other events' cards and other resolutions are not covered.
 
+### 0.76 PM acceptance of section 0.75; qualification; next proposal drafted (2026-12-04)
+
+The PM accepts the section 0.75 assessment: the reproducible recognition failure, the image sensitivity, the narrow recognition margins and the regression coverage gaps are accepted findings. The investigation and characterization phase is complete; no further live reproduction or diagnostic capture is requested. The developer owns the next engineering proposal (scope, regression evidence and limitations), subject to the owner's explicit approval. A6 and all accepted baselines unchanged; no runtime modification, build, merge, tag or publication is authorized.
+
+**Qualification of the latch statement (accepted correction).** The assessment said a single dip is absorbed because the latch needs two consecutive samples. That is not generally true: the latch resets its streak on any non-`available` sample (`RewardLatch.observe`), so an early dip only postpones the latch and a late one can lose it. Replaying the recorded session 2 scores through the same rule at both 0.5 s sampling phases (36 cases, assuming the heading passes): all 36 latch (29 at the second sample, 6 at the third, 1 at the fourth); the two mid-card dips (matches 4 and 14) fell after the latch. The effect depends on where a dip falls. The assessment document is corrected.
+
+**Limits of the false-positive evidence (retained).** The corpus is four recordings of one account, resolution and build with two card layouts. It does not establish behaviour across unseen layouts, other events' cards or future events.
+
+**Draft proposal:** `docs/research/chrono_detector_margin_proposal_DRAFT.md`. Phase A (offline tests and fixtures, no runtime), B (offline candidate evaluation), C (one narrow change and an internal candidate build), D (one live validation); each needs separate approval and none is started. Acceptance criteria proposed for the PM: all nine phases of both layouts recognized, all non-card and progress-only fixtures rejected, everything else unchanged, then a recorded live session with recall counted from the recording.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
