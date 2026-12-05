@@ -1148,6 +1148,12 @@ The PM accepts the Phase C offline results (section 0.80) and retains the regres
 
 **Draft:** `docs/research/chrono_a7_candidate_build_proposal_DRAFT.md`: an A7 test candidate built beside A6 from a new branch `candidate/a7` with its own workflow, a difference gate against A6 (only `scripts/chrono_detector.py`, tests, docs and its own workflow; runtime, build script, spec, references, data and requirements byte-identical), the full regressions and the frozen-build checks, the reference hash and a shipped-detector check, unpublished artifacts with a manifest and README. Installation (a new folder, `wave-check`) and Phase D are separate. Nothing is built.
 
+### 0.82 A7 candidate build result; CI cost policy adopted (2026-12-04)
+
+**A7 build (owner-approved, GitHub-hosted CI completed):** branch `candidate/a7`, source `8e1cdf98553c3b8cebbcd1588d6937f296a5b7bb`, run 47472998123, success on every step (A6 ancestor and difference gate, offline regressions, frozen checks, default-OFF check, archive check). Elevated artifact `BloodHuntAFK-v1.5-A7-8e1cdf9-admin`, id 15913056113, 63,090,510 bytes, digest `sha256:6d9ccb01b653a05eaddbfde1e65c04dfd5f1cd27d32eef66ba55f029f430973b`; validation artifact `...-validation-no-admin`, id 15912297923, digest `sha256:3e062ab0e13397d70e25763d4619939c4c6fe79f47cda9e27dfd4e4d33661656`. Local validation before the push: 1640 tests OK (1 skipped, 1 expected failure). A7 is not installed, not run live, not merged, tagged or published; A6 and the other baselines are unchanged. Installation and Phase D need separate owner approval.
+
+**CI cost policy (owner directive, standing):** recorded in AGENTS.md (section 'CI and compute cost policy'): local-first validation, restricted hosted CI, reports that separate local validation, completed hosted CI and deferred CI, workflow trigger changes only after PM review, no self-hosted runner without explicit owner approval. This documentation update itself is committed locally; **hosted CI for it is intentionally deferred (not run, not passed).**
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.

@@ -10,6 +10,14 @@ Onboarding order: this file, then PROJECT_STATE.md, DEVELOPMENT_LOG.md and secti
 - Verify actual results. Distinguish reported historical evidence, independently executed checks, hypotheses, unintegrated experiments, committed code, CI and Windows acceptance. Never invent results or count an unexecuted test as passing.
 - No raw recordings, full screenshots, debug logs containing identifiers, credentials, personal paths or private data in Git. Public-safe synthetic fixtures, small cropped references and sanitized summaries only. The repository is public.
 
+## CI and compute cost policy (owner directive, 2026-12-04; standing)
+- The GitHub Actions allowance and a $10/month hard-capped paid budget are shared with GhostworksArcade. The December 2026 included compute was exhausted in four days.
+- Local first: targeted local tests for routine changes; broader local suites only when scope or risk justifies; favour real integration boundaries and reproducible defect coverage over test counts; reuse valid evidence; no repeated full regression or mutation campaigns without a stated reason.
+- Hosted CI: do not trigger it for documentation-only changes where practical; consolidate related changes before pushing; reserve full matrices for integration, acceptance-candidate and release-candidate milestones; no redundant runs; investigate a failed job before rerunning; rerun only affected jobs where supported; never retry billing-blocked workflows.
+- Reports must separate: local validation completed; GitHub-hosted CI completed; CI outstanding or intentionally deferred (and why more hosted CI is needed, if so). Never present deferred CI as passed.
+- Workflow trigger changes are proposed to the PM first, never edited unprompted. Self-hosted runners may be considered later, but nothing is installed, registered or configured, and no service or system setting is touched, without explicit owner approval.
+- This does not weaken acceptance criteria, protective controls, release gates, source verification or evidence requirements, and the owner and PM authorization boundaries are unchanged.
+
 ## Durable checkpoint protocol
 1. At session start, read these three documents, inspect current HEAD, issues, relevant source and latest CI. Reconcile discrepancies.
 2. Before substantial changes, record the next work unit and baseline in PROJECT_STATE.md. During development preserve reproducible work in small commits or clearly labeled non-runtime research checkpoints; never silently leave the only copy in a chat or temporary execution environment.

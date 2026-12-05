@@ -449,3 +449,7 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 
 ## 2026-12-04 -- Chrono: CI check and the build plan
 - The PM accepted the offline results. I checked GitHub: the build checks on the latest push passed, including the corrected privacy test; the three earlier pushes that failed were the ones carrying my mistake, so the branch is green again. I wrote down the two limits the PM asked about (one kind of threshold change that the tests would not catch on their own, and that the speed figures are offline only). I also drafted the plan to build the new test version (A7) beside A6: it would be built only from a separate branch, with a check that nothing but the card-detection file differs from A6. Nothing is built; I need your approval. Section 0.81.
+
+## 2026-12-04 — A7 candidate built; CI cost policy
+
+The A7 candidate (A6 plus the Chrono nine-phase detector change) was built by hosted CI and succeeded (run 47472998123, artifacts 15913056113 and 15912297923; details in register section 0.82). Not installed or run live. The owner set a standing CI cost policy (local-first validation, restricted hosted CI, honest reporting of deferred CI); it is recorded in AGENTS.md. Hosted CI for that documentation update is deferred on purpose.
