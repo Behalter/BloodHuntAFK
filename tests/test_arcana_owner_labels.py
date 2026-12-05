@@ -84,6 +84,9 @@ class OwnerLabelManifest(unittest.TestCase):
         # test_chrono_real_card_fixtures also bounds their size so a full frame cannot be added under this exception.
         chrono = json.loads((ROOT / "tests" / "fixtures" / "chrono_real" / "manifest.json").read_text(encoding="utf-8"))
         allowed = {f"tests/fixtures/chrono_real/{m['name']}.png" for m in chrono}
+        # BUG-007 (section 0.83): the small Chrono event-page crops (title and amount panel, no UID strip), same review.
+        event = json.loads((ROOT / "tests" / "fixtures" / "chrono_real" / "event_page" / "manifest.json").read_text(encoding="utf-8"))
+        allowed |= {f"tests/fixtures/chrono_real/event_page/{m['name']}_{t}.png" for m in event for t in ("title", "panel")}
         self.assertEqual(sorted(set(images) - allowed), [])
 
     def test_tags_are_a_fixed_vocabulary_with_the_counted_totals(self):

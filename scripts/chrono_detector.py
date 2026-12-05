@@ -156,7 +156,8 @@ class ChronoDetector:
         event = 'absent'
         popup = False
         if fixed('event_title') >= .80 and fixed('claim_label') >= .80:
-            zero = fixed('zero') >= .80
+            # BUG-007 (register 0.83): the x0 glyphs matched the 'x8' of x800 at 0.78 to 0.83, true x0 at 0.93 and above.
+            zero = fixed('zero') >= .88
             h, s, v = cv2.split(cv2.cvtColor(image[556:586, 90:350], cv2.COLOR_BGR2HSV))
             bright = float(np.mean((h >= 15) & (h <= 40) & (s >= 130) & (v >= 245)))
             scores['claim_bright'] = bright

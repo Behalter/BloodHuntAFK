@@ -457,3 +457,7 @@ The A7 candidate (A6 plus the Chrono nine-phase detector change) was built by ho
 ## 2026-12-04 — Phase D match 1 and BUG-007
 
 The first live A7 match recognised the Chrono card and opened the event page, but the page showing the unclaimed x800 was misread as empty (the amount template matched the 8), so the claim step timed out and the bot stopped itself. Phase D is stopped. Registered as BUG-007; offline assessment written; nothing changed in the program, no new build, no hosted CI. The 800 tokens stay unclaimed.
+
+## 2026-12-05 - BUG-007 correction, local only
+
+With the owner's approval the amount test on the Chrono event page was made stricter (one number, 0.80 to 0.88) so that x800 is no longer read as zero. Eight real event-page pictures were added as tests (cropped, no account number). All local tests pass (1656). Nothing built, pushed or run on the game; hosted CI deferred. The 800 tokens stay unclaimed as the live check for a later candidate.

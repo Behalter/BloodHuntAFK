@@ -1,0 +1,178 @@
+[
+ {
+  "name": "ev_x800_live_1",
+  "amount": "x800",
+  "expected": "claim_candidate",
+  "source": "bot live grab at the Phase D stop (match 1)",
+  "frame": [
+   1920,
+   1080
+  ],
+  "title": [
+   114,
+   141,
+   684,
+   252
+  ],
+  "panel": [
+   120,
+   645,
+   1011,
+   885
+  ]
+ },
+ {
+  "name": "ev_x800_live_2",
+  "amount": "x800",
+  "expected": "claim_candidate",
+  "source": "bot live grab (snap), live-path diagnostic",
+  "frame": [
+   1920,
+   1080
+  ],
+  "title": [
+   114,
+   141,
+   684,
+   252
+  ],
+  "panel": [
+   120,
+   645,
+   1011,
+   885
+  ]
+ },
+ {
+  "name": "ev_x800_rec",
+  "amount": "x800",
+  "expected": "claim_candidate",
+  "source": "screen recording frame, live-path diagnostic",
+  "frame": [
+   1920,
+   1080
+  ],
+  "title": [
+   114,
+   141,
+   684,
+   252
+  ],
+  "panel": [
+   120,
+   645,
+   1011,
+   885
+  ]
+ },
+ {
+  "name": "ev_x800_shot",
+  "amount": "x800",
+  "expected": "claim_candidate",
+  "source": "owner screenshot before Phase D (screenshot tool, 1919x1079)",
+  "frame": [
+   1919,
+   1079
+  ],
+  "title": [
+   114,
+   141,
+   684,
+   252
+  ],
+  "panel": [
+   120,
+   645,
+   1011,
+   885
+  ]
+ },
+ {
+  "name": "ev_x1300_rec",
+  "amount": "x1300",
+  "expected": "claim_candidate",
+  "source": "screen recording, session 1 (claim before)",
+  "frame": [
+   1920,
+   1080
+  ],
+  "title": [
+   114,
+   141,
+   684,
+   252
+  ],
+  "panel": [
+   120,
+   645,
+   1011,
+   885
+  ]
+ },
+ {
+  "name": "ev_x100_rec",
+  "amount": "x100",
+  "expected": "claim_candidate",
+  "source": "screen recording, session 1 (claim before)",
+  "frame": [
+   1920,
+   1080
+  ],
+  "title": [
+   114,
+   141,
+   684,
+   252
+  ],
+  "panel": [
+   120,
+   645,
+   1011,
+   885
+  ]
+ },
+ {
+  "name": "ev_x0_popup_rec",
+  "amount": "x0",
+  "expected": "empty",
+  "source": "screen recording, session 1, after a claim (reward pop-up shown)",
+  "frame": [
+   1920,
+   1080
+  ],
+  "title": [
+   114,
+   141,
+   684,
+   252
+  ],
+  "panel": [
+   120,
+   645,
+   1011,
+   885
+  ]
+ },
+ {
+  "name": "ev_x0_idle_shot",
+  "amount": "x0",
+  "expected": "uncertain",
+  "source": "owner screenshot, idle x0 page, CLAIM text dimmed (observation only, screenshot tool 1919x1079)",
+  "frame": [
+   1919,
+   1079
+  ],
+  "title": [
+   114,
+   141,
+   684,
+   252
+  ],
+  "panel": [
+   120,
+   645,
+   1011,
+   885
+  ]
+ }
+]
