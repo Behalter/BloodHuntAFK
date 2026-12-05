@@ -453,3 +453,7 @@ Append dated entries with work completed, evidence, exact tested commit or artif
 ## 2026-12-04 — A7 candidate built; CI cost policy
 
 The A7 candidate (A6 plus the Chrono nine-phase detector change) was built by hosted CI and succeeded (run 47472998123, artifacts 15913056113 and 15912297923; details in register section 0.82). Not installed or run live. The owner set a standing CI cost policy (local-first validation, restricted hosted CI, honest reporting of deferred CI); it is recorded in AGENTS.md. Hosted CI for that documentation update is deferred on purpose.
+
+## 2026-12-04 — Phase D match 1 and BUG-007
+
+The first live A7 match recognised the Chrono card and opened the event page, but the page showing the unclaimed x800 was misread as empty (the amount template matched the 8), so the claim step timed out and the bot stopped itself. Phase D is stopped. Registered as BUG-007; offline assessment written; nothing changed in the program, no new build, no hosted CI. The 800 tokens stay unclaimed.

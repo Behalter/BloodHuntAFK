@@ -1154,6 +1154,12 @@ The PM accepts the Phase C offline results (section 0.80) and retains the regres
 
 **CI cost policy (owner directive, standing):** recorded in AGENTS.md (section 'CI and compute cost policy'): local-first validation, restricted hosted CI, reports that separate local validation, completed hosted CI and deferred CI, workflow trigger changes only after PM review, no self-hosted runner without explicit owner approval. This documentation update itself is committed locally; **hosted CI for it is intentionally deferred (not run, not passed).**
 
+### 0.83 Phase D match 1: collection failure, BUG-007 registered (2026-12-04)
+
+Gaming-PC session on A7 (settings: `WAVE_AWARE`, `WAVE_AUTHORIZED_TEST`, `WAVE_CHRONO` on, `SMELT_RATING` 6500, `MAX_HOURS` 0; backed up original in private evidence). **Match 1:** recognition worked (latched, heading 0.938), navigation worked (summary left, event page opened), **collection failed**: the event page showing the carried-over x800 was classified `uncertain` (the `zero` template scored 0.826 on x8), so the claim stage timed out after 30 s and the bot stopped itself (`STOPPED: Chrono Rush timeout in claim`). No wrong input; nothing claimed; the 800 stay unclaimed. **Phase D is stopped.** Recorded as a Chrono-caused collection failure, distinct from the BUG-001 recognition failure. The A7 recognition correction is **neither failed nor live-accepted** on this evidence (one match; the first-phase heading may have passed anyway).
+
+**BUG-007 (open; no issue number): event-page claim-amount misclassification** (amount with first digit 8 read as zero). Pre-existing in RC3, A6 and A7 (identical code). Offline assessment: `docs/research/chrono_bug007_event_page_amount_assessment.md` (4 of 4 real x800 frames misclassified; x100 and x1300 correct; x0 correct; no real-pixel test covers it; other leading digits unmeasured). No runtime change, no A8, no hosted CI. Any correction is the developer's proposal, subject to explicit owner approval. Evidence: `chrono_2026-12-04_phaseD_run1` and `_phaseD_before` (private).
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
@@ -1273,6 +1279,7 @@ Full digests are in the build records. All five were re-read through the API on 
 | BUG-004 | Smelt outcome not verified (issue #4)                  | Open. RC3 adds observation-only storage diagnostics; no gaming-PC result is recorded.                                                                                          |
 | BUG-005 | Closeout timeout                                       | Open. Existing evidence retained; tracked as GitHub Issue #5 (mapping corrected 2026-12-02; the earlier statement that no number was recorded was stale).                                                                                        |
 | BUG-006 | Unresolved Arcana transaction bypasses purchase limits | Open. A defect designation, not a GitHub issue number. The legacy controller still has the defect; the isolated accounting model is validated offline and not connected to it. |
+| BUG-007 | Chrono event-page claim amount misread (x8xx read as zero; claim stage times out) | Open (2026-12-04). Seen live in Phase D match 1; pre-existing in RC3, A6, A7; offline assessment done, no correction proposed or built. |
 
 ## 7. Feature status
 
