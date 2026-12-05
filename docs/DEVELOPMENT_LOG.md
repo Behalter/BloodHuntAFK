@@ -465,3 +465,7 @@ With the owner's approval the amount test on the Chrono event page was made stri
 ## 2026-12-05 - A8 built and installed
 
 The A8 candidate (A7 plus the one-number BUG-007 fix) was built by one hosted run (47482902935, all steps passed) and installed beside A7 and A6 in its own folder. Package checks passed: file hashes, all experimental settings off, recognition files identical to A7, elevated self-check 5 of 5. These checks show the install is intact, not that the fix works on the real game. No settings were changed and nothing was run on the game. A repeat of the live test needs the owner's approval.
+
+## 2026-12-05 - Phase D run 2 on A8 (partially established)
+
+The owner ran A8 for 24 matches (about 1 hour 42 minutes, no video). All 24 were victories. The bot collected the Chrono tokens nine times, including the original 800 on the first match, and never stalled on the amount page, so the BUG-007 correction worked on the real game for the case that failed before. Event progress and both token balances match the expected arithmetic exactly (1295 + 24 x 625 = 16295, eight full cycles, 800 new tokens, 295 left; owned 760 to 2360). The bot then stopped itself with an observation gap at the start of match 25; the log does not say why, so it is recorded as unattributable, and nothing is being investigated for now. Without a recording, the counts of missed and false claims cannot be established, so Phase D is partially established, not accepted. Nothing in the program changed; no build, push or hosted CI.
