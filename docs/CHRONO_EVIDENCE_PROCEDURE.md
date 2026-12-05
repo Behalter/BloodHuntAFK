@@ -76,3 +76,22 @@ Three separate lists, never merged:
 **What this session cannot answer.** Defeat-card behavior (with `WAVE_DEFEAT` off the bot's defeat handling is not under test; a deliberate defeat is not requested), the combined Feature 6 and Feature 7 operation, varied card positions beyond what appears, and recall over many hours. The event ends about early Monday 2026-12-07 by the on-screen timer.
 
 **No correction** is proposed, and none is considered before this evidence is reviewed and the PM approves.
+
+## 9. Draft: live-path diagnostic capture (2026-12-04; needs explicit owner approval; authorizes nothing)
+
+**Question.** Why did the live detector score the Chrono card heading 0.789 in every match of session 2 when the same detector scores the recorded frames 0.803 to 0.825 (section 0.71)? The leading candidate (A) is a small sub-pixel position or scale difference between the bot's live screen grab and the recording; another (C) is the recording's encoding. A live frame of the same moment as a recorded frame separates them. **Observation only: no runtime, setting, threshold, reference, package or build change; the bot is not run.**
+
+**Tool.** The existing `snap` command of the installed A6 (`BloodHuntAFK-console.exe snap`). F8 saves one PNG of `Screen.grab()`, the same grab the bot uses; F10 quits. It adds a data folder `profilesx9\shots` inside the A6 folder (no program, setting or reference file is touched). Alternative if the owner prefers the A6 folder untouched: run `snap` from the source checkout (same code), whose `shots` folder is outside Git tracking. The PNGs show the owner's UID: private, never committed.
+
+**Part 1: static comparison (about 5 minutes, no match, no card needed).**
+1. Close the bot. Open the game at the lobby, 1920x1080, the same display mode and monitor as the sessions. Do not move or resize the game window afterwards.
+2. Start the same whole-screen recording as before (1920x1080, same settings).
+3. Start `snap`; keep the mouse still. Press F8 once on the lobby, once on the Battlepass or event page (any screen with fine text), once on the lobby again; wait about 2 seconds between presses and note the clock time of each. Screens must be static (no animation or mouse movement) so a recorded frame at that time is the same picture.
+4. F10 to quit snap; stop the recording.
+5. Tell the developer: the snap folder, the recording filename, the approximate recording-clock time of each press, the game's display mode (fullscreen, borderless or windowed) and monitor.
+
+**Developer's offline analysis of Part 1 (read-only).** For each snap, find the matching recording frame; measure the sub-pixel offset and scale between them (phase correlation and registration), the brightness and colour difference, and the effect of the encoding (the same snap re-encoded). Apply the measured transform to the recorded session 2 card frames and compare the predicted heading with the live 0.789. Report: transform found or not, predicted against observed, and whether A, C or neither is supported. Nothing is concluded as a root cause unless the prediction reproduces the live value and a second observation agrees.
+
+**Part 2: a card (optional; only if Part 1 does not settle it).** Play one Blood Hunt match by hand with the recording on, the bot closed and `snap` running; when the Chrono card shows after the victory (about 3 seconds), press F8 two or three times, then continue. The developer compares each snap with the recording frame of the same moment and scores both with the unchanged detector. Needs a card to be available (unclaimed rewards exist; the owner currently has about 800 unclaimed).
+
+**Not requested and not part of this draft:** any bot run, any change to the detector, thresholds or references, any rebuild, a recording of defeat cards, matches beyond one. The 800 unclaimed tokens stay unclaimed unless the owner decides otherwise; a screenshot of the event page (progress and unclaimed) before and after Part 2, if done, also settles the section 0.71 reconciliation.

@@ -1043,6 +1043,12 @@ The sensitivity in finding 3 supports the earlier concern that a 0.80 threshold 
 
 **Preserved privately (outside Git):** the recording (SHA-256 in the list), 18 full frames, the contact sheet, a copy of actions.csv, the scan and replay outputs and the analysis scripts, in `chrono_2026-12-04_session2_review` with `SHA256SUMS.txt`; the session folder and `bot.log` are untouched.
 
+### 0.72 PM acceptance of the section 0.71 assessment; diagnostic capture drafted (2026-12-04)
+
+The PM accepts the section 0.71 assessment and corrections. Retained: 18 visually verified misses, 22 completed cycles with no recognition or collection, and the distinction between verified and inferred reward accounting. The live-versus-recorded image discrepancy is the principal unresolved technical question; none of the competing explanations (A to E) is accepted as the root cause. Additional read-only visual evidence is warranted; the developer drafts the diagnostic capture procedure and the owner must approve it explicitly. Not authorized: runtime changes, threshold adjustments, recognition-reference changes, rebuilds, new candidates. A6 and all accepted baselines unchanged; all private evidence preserved.
+
+**Draft (nothing approved or run):** `docs/CHRONO_EVIDENCE_PROCEDURE.md` section 9. Part 1 is a static comparison with the existing `snap` command (the bot's own live grab) and a recording of the same screens, with no match and no card; the developer measures the offset, scale and colour difference between a live frame and the recorded frame and tests whether applying it to the recorded card frames reproduces the live 0.789. Part 2 (optional) pairs live and recorded frames of a real card in one manual match. Open point for the owner: whether `snap` may write its `shots` data folder inside the A6 folder or should run from the source checkout instead.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
