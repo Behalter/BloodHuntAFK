@@ -78,7 +78,13 @@ class OwnerLabelManifest(unittest.TestCase):
         self.assertIsNone(re.search(r"\d{8,}", text))                         # no account or session number
         self.assertIsNone(re.search(r"[A-Za-z]:\\|/Users/|@|\buid\b", text, re.IGNORECASE))
         tracked = subprocess.run(["git", "ls-files", "tests/fixtures"], cwd=ROOT, capture_output=True, text=True).stdout
-        self.assertEqual([l for l in tracked.splitlines() if l.lower().endswith((".png", ".jpg", ".jpeg", ".mp4"))], [])
+        images = [l for l in tracked.splitlines() if l.lower().endswith((".png", ".jpg", ".jpeg", ".mp4"))]
+        # The one exception: the small Chrono card crops the owner reviewed for privacy (docs/ACCEPTANCE_STATUS.md
+        # section 0.77, tests/fixtures/chrono_real/README.md). Only files named in that folder's manifest are allowed;
+        # test_chrono_real_card_fixtures also bounds their size so a full frame cannot be added under this exception.
+        chrono = json.loads((ROOT / "tests" / "fixtures" / "chrono_real" / "manifest.json").read_text(encoding="utf-8"))
+        allowed = {f"tests/fixtures/chrono_real/{m['name']}.png" for m in chrono}
+        self.assertEqual(sorted(set(images) - allowed), [])
 
     def test_tags_are_a_fixed_vocabulary_with_the_counted_totals(self):
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))

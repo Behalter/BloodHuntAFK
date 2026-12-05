@@ -56,6 +56,27 @@ def find(image, template, box, kind):
     return float(score), (x + i, y + j)
 
 
+# A 1920x1080 frame is normalized to 1280x720 by a 1.5x downscale, so a card rendered 1 or 2 px (at 1920) to the
+# side lands on the reference grid at a different sub-pixel phase and its heading and claim-message scores change
+# by up to about 0.2 (section 0.71 to 0.78 of docs/ACCEPTANCE_STATUS.md). The card verdict is therefore also
+# evaluated at the other eight phases of that downscale. Only the card is: the event page, the popup and the
+# lobby checks stay on the normal phase.
+PHASE_SIZE = (1080, 1920)
+PHASE_CROP = (60, 132, 1740, 444)      # x0, y0, x1, y1 at 1920 scale, multiples of 3; covers the heading and message search boxes
+PHASES = tuple((dx, dy) for dy in range(3) for dx in range(3))
+
+
+def phase_image(frame, dx, dy):
+    """The 1280x720 image the detector would see if the card sat dx, dy px further right and down at 1920 scale.
+    Only the card's region is filled; everything else is black."""
+    x0, y0, x1, y1 = PHASE_CROP
+    crop = frame[y0 - dy:y1 - dy, x0 - dx:x1 - dx]
+    small = cv2.resize(crop, ((x1 - x0) * 2 // 3, (y1 - y0) * 2 // 3), interpolation=cv2.INTER_AREA)
+    image = np.zeros((720, 1280, 3), dtype=np.uint8)
+    image[y0 * 2 // 3:y1 * 2 // 3, x0 * 2 // 3:x1 * 2 // 3] = small
+    return image
+
+
 @dataclass(frozen=True)
 class Observation:
     card: str
@@ -90,6 +111,27 @@ class ChronoDetector:
         return cls({name: mask(images[t][y:y2, x:x2], kind)
                     for name, (t, (x, y, x2, y2), kind) in REFERENCES.items()})
 
+    def _card_at_other_phases(self, frame, card, heading, scores):
+        """Best card verdict over the eight other phases. `available` beats `not_confirmed` beats `absent`; ties go to
+        the higher heading score. Returns the verdict and updates scores['card'] (the best heading seen) and
+        scores['available'] (the claim message at the winning phase). Same templates and thresholds as classify."""
+        rank = {'absent': 0, 'not_confirmed': 1, 'available': 2}
+        best = (rank[card], heading, card, scores.get('available'))
+        for dx, dy in PHASES[1:]:
+            image = phase_image(frame, dx, dy)
+            h, (x, y) = find(image, self.templates['card'], (150, 90, 1130, 165), 'light')
+            verdict, claim = 'absent', None
+            if h >= .80:
+                claim, _ = find(image, self.templates['available'], (max(0, x-109), y+96,
+                                                                        min(1280, x+71), y+126), 'yellow')
+                verdict = 'available' if claim >= .70 else 'not_confirmed'
+            if (rank[verdict], h) > best[:2]:
+                best = (rank[verdict], h, verdict, claim)
+        scores['card'] = best[1]
+        if best[3] is not None:
+            scores['available'] = best[3]
+        return best[2]
+
     def classify(self, frame):
         image = normalize(frame)
         scores = {}
@@ -109,6 +151,8 @@ class ChronoDetector:
             claim, _ = search('available', (max(0, x-109), y+96,
                                              min(1280, x+71), y+126))
             card = 'available' if claim >= .70 else 'not_confirmed'
+        if card != 'available' and frame.shape[:2] == PHASE_SIZE:
+            card = self._card_at_other_phases(frame, card, heading, scores)
         event = 'absent'
         popup = False
         if fixed('event_title') >= .80 and fixed('claim_label') >= .80:

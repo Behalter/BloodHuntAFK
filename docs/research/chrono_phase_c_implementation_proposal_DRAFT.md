@@ -1,5 +1,7 @@
 # Chrono card detection: Phase C implementation proposal (DRAFT, 2026-12-04)
 
+**Status update (2026-12-04): the owner approved implementation and offline testing only (no build). Done; see `docs/research/chrono_phase_c_offline_results.md` and register section 0.80. The build and installation sections below remain unapproved.**
+
 Written by the developer, who owns it; **a draft for the owner's explicit approval and the PM's review. It authorizes and changes nothing**: no runtime edit, build, merge, tag or publication. The frozen A6 (f02aa08) and every accepted baseline stay unchanged. Basis: register sections 0.70 to 0.78, `docs/research/chrono_phase_b_candidate_comparison.md`. Out of scope and not combined: the SPACE observation window (correction C1) and the event-awareness model.
 
 ## 1. The change (candidate K2, nothing else)

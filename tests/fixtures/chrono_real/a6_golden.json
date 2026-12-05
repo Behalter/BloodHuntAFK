@@ -1,0 +1,857 @@
+{
+"live_B_1@0,0": {
+"card": "absent",
+"heading": 0.789393,
+"message": null
+},
+"live_B_1@0,1": {
+"card": "absent",
+"heading": 0.756208,
+"message": null
+},
+"live_B_1@0,2": {
+"card": "absent",
+"heading": 0.747563,
+"message": null
+},
+"live_B_1@1,0": {
+"card": "available",
+"heading": 0.804225,
+"message": 0.795357
+},
+"live_B_1@1,1": {
+"card": "absent",
+"heading": 0.794339,
+"message": null
+},
+"live_B_1@1,2": {
+"card": "absent",
+"heading": 0.797506,
+"message": null
+},
+"live_B_1@2,0": {
+"card": "available",
+"heading": 0.937628,
+"message": 0.927634
+},
+"live_B_1@2,1": {
+"card": "available",
+"heading": 0.88258,
+"message": 0.79872
+},
+"live_B_1@2,2": {
+"card": "available",
+"heading": 0.848545,
+"message": 0.853372
+},
+"live_B_2@0,0": {
+"card": "absent",
+"heading": 0.789393,
+"message": null
+},
+"live_B_2@0,1": {
+"card": "absent",
+"heading": 0.756208,
+"message": null
+},
+"live_B_2@0,2": {
+"card": "absent",
+"heading": 0.747563,
+"message": null
+},
+"live_B_2@1,0": {
+"card": "available",
+"heading": 0.804225,
+"message": 0.795357
+},
+"live_B_2@1,1": {
+"card": "absent",
+"heading": 0.794339,
+"message": null
+},
+"live_B_2@1,2": {
+"card": "absent",
+"heading": 0.797506,
+"message": null
+},
+"live_B_2@2,0": {
+"card": "available",
+"heading": 0.937628,
+"message": 0.927634
+},
+"live_B_2@2,1": {
+"card": "available",
+"heading": 0.88258,
+"message": 0.79872
+},
+"live_B_2@2,2": {
+"card": "available",
+"heading": 0.848545,
+"message": 0.853372
+},
+"live_B_3@0,0": {
+"card": "absent",
+"heading": 0.789393,
+"message": null
+},
+"live_B_3@0,1": {
+"card": "absent",
+"heading": 0.756208,
+"message": null
+},
+"live_B_3@0,2": {
+"card": "absent",
+"heading": 0.747563,
+"message": null
+},
+"live_B_3@1,0": {
+"card": "available",
+"heading": 0.804225,
+"message": 0.725805
+},
+"live_B_3@1,1": {
+"card": "absent",
+"heading": 0.794339,
+"message": null
+},
+"live_B_3@1,2": {
+"card": "absent",
+"heading": 0.797506,
+"message": null
+},
+"live_B_3@2,0": {
+"card": "available",
+"heading": 0.937628,
+"message": 0.85392
+},
+"live_B_3@2,1": {
+"card": "available",
+"heading": 0.88258,
+"message": 0.747623
+},
+"live_B_3@2,2": {
+"card": "available",
+"heading": 0.848545,
+"message": 0.795897
+},
+"neg_A_2@0,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_A_2@0,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_A_2@0,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_A_2@1,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_A_2@1,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_A_2@1,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_A_2@2,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_A_2@2,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_A_2@2,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_1@0,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_1@0,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_1@0,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_1@1,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_1@1,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_1@1,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_1@2,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_1@2,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_1@2,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_2@0,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_2@0,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_2@0,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_2@1,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_2@1,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_2@1,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_2@2,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_2@2,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_2@2,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_3@0,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_3@0,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_3@0,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_3@1,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_3@1,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_3@1,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_3@2,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_3@2,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_3@2,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_4@0,0": {
+"card": "absent",
+"heading": 0.119404,
+"message": null
+},
+"neg_B_4@0,1": {
+"card": "absent",
+"heading": 0.119404,
+"message": null
+},
+"neg_B_4@0,2": {
+"card": "absent",
+"heading": 0.123956,
+"message": null
+},
+"neg_B_4@1,0": {
+"card": "absent",
+"heading": 0.13674,
+"message": null
+},
+"neg_B_4@1,1": {
+"card": "absent",
+"heading": 0.132609,
+"message": null
+},
+"neg_B_4@1,2": {
+"card": "absent",
+"heading": 0.13674,
+"message": null
+},
+"neg_B_4@2,0": {
+"card": "absent",
+"heading": 0.119404,
+"message": null
+},
+"neg_B_4@2,1": {
+"card": "absent",
+"heading": 0.114679,
+"message": null
+},
+"neg_B_4@2,2": {
+"card": "absent",
+"heading": 0.119404,
+"message": null
+},
+"neg_B_5@0,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_5@0,1": {
+"card": "absent",
+"heading": 0.032976,
+"message": null
+},
+"neg_B_5@0,2": {
+"card": "absent",
+"heading": 0.032976,
+"message": null
+},
+"neg_B_5@1,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_5@1,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_5@1,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_5@2,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_5@2,1": {
+"card": "absent",
+"heading": 0.032976,
+"message": null
+},
+"neg_B_5@2,2": {
+"card": "absent",
+"heading": 0.032976,
+"message": null
+},
+"neg_B_6@0,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_6@0,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_6@0,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_6@1,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_6@1,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_6@1,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_6@2,0": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_6@2,1": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_6@2,2": {
+"card": "absent",
+"heading": 0.0,
+"message": null
+},
+"neg_B_7@0,0": {
+"card": "absent",
+"heading": 0.173474,
+"message": null
+},
+"neg_B_7@0,1": {
+"card": "absent",
+"heading": 0.181704,
+"message": null
+},
+"neg_B_7@0,2": {
+"card": "absent",
+"heading": 0.173682,
+"message": null
+},
+"neg_B_7@1,0": {
+"card": "absent",
+"heading": 0.198474,
+"message": null
+},
+"neg_B_7@1,1": {
+"card": "absent",
+"heading": 0.198988,
+"message": null
+},
+"neg_B_7@1,2": {
+"card": "absent",
+"heading": 0.194481,
+"message": null
+},
+"neg_B_7@2,0": {
+"card": "absent",
+"heading": 0.201423,
+"message": null
+},
+"neg_B_7@2,1": {
+"card": "absent",
+"heading": 0.200057,
+"message": null
+},
+"neg_B_7@2,2": {
+"card": "absent",
+"heading": 0.188434,
+"message": null
+},
+"neg_B_8@0,0": {
+"card": "absent",
+"heading": 0.194671,
+"message": null
+},
+"neg_B_8@0,1": {
+"card": "absent",
+"heading": 0.195141,
+"message": null
+},
+"neg_B_8@0,2": {
+"card": "absent",
+"heading": 0.17899,
+"message": null
+},
+"neg_B_8@1,0": {
+"card": "absent",
+"heading": 0.202987,
+"message": null
+},
+"neg_B_8@1,1": {
+"card": "absent",
+"heading": 0.200528,
+"message": null
+},
+"neg_B_8@1,2": {
+"card": "absent",
+"heading": 0.188852,
+"message": null
+},
+"neg_B_8@2,0": {
+"card": "absent",
+"heading": 0.198446,
+"message": null
+},
+"neg_B_8@2,1": {
+"card": "absent",
+"heading": 0.196683,
+"message": null
+},
+"neg_B_8@2,2": {
+"card": "absent",
+"heading": 0.191808,
+"message": null
+},
+"prog_A_1@0,0": {
+"card": "absent",
+"heading": 0.78967,
+"message": null
+},
+"prog_A_1@0,1": {
+"card": "absent",
+"heading": 0.789783,
+"message": null
+},
+"prog_A_1@0,2": {
+"card": "absent",
+"heading": 0.797327,
+"message": null
+},
+"prog_A_1@1,0": {
+"card": "not_confirmed",
+"heading": 0.962965,
+"message": 0.088606
+},
+"prog_A_1@1,1": {
+"card": "not_confirmed",
+"heading": 0.897414,
+"message": 0.080953
+},
+"prog_A_1@1,2": {
+"card": "not_confirmed",
+"heading": 0.842387,
+"message": 0.089322
+},
+"prog_A_1@2,0": {
+"card": "not_confirmed",
+"heading": 0.813244,
+"message": 0.08585
+},
+"prog_A_1@2,1": {
+"card": "absent",
+"heading": 0.76028,
+"message": null
+},
+"prog_A_1@2,2": {
+"card": "absent",
+"heading": 0.750014,
+"message": null
+},
+"prog_A_2@0,0": {
+"card": "not_confirmed",
+"heading": 0.808503,
+"message": 0.084645
+},
+"prog_A_2@0,1": {
+"card": "absent",
+"heading": 0.791223,
+"message": null
+},
+"prog_A_2@0,2": {
+"card": "absent",
+"heading": 0.797327,
+"message": null
+},
+"prog_A_2@1,0": {
+"card": "not_confirmed",
+"heading": 0.973292,
+"message": 0.0809
+},
+"prog_A_2@1,1": {
+"card": "not_confirmed",
+"heading": 0.882519,
+"message": 0.070152
+},
+"prog_A_2@1,2": {
+"card": "not_confirmed",
+"heading": 0.839478,
+"message": 0.079085
+},
+"prog_A_2@2,0": {
+"card": "not_confirmed",
+"heading": 0.809833,
+"message": 0.066202
+},
+"prog_A_2@2,1": {
+"card": "absent",
+"heading": 0.755861,
+"message": null
+},
+"prog_A_2@2,2": {
+"card": "absent",
+"heading": 0.736809,
+"message": null
+},
+"rec_A_1@0,0": {
+"card": "available",
+"heading": 0.802353,
+"message": 0.744806
+},
+"rec_A_1@0,1": {
+"card": "absent",
+"heading": 0.795767,
+"message": null
+},
+"rec_A_1@0,2": {
+"card": "absent",
+"heading": 0.791351,
+"message": null
+},
+"rec_A_1@1,0": {
+"card": "available",
+"heading": 0.971803,
+"message": 0.971951
+},
+"rec_A_1@1,1": {
+"card": "available",
+"heading": 0.885482,
+"message": 0.850595
+},
+"rec_A_1@1,2": {
+"card": "available",
+"heading": 0.846823,
+"message": 0.893862
+},
+"rec_A_1@2,0": {
+"card": "available",
+"heading": 0.809739,
+"message": 0.781783
+},
+"rec_A_1@2,1": {
+"card": "absent",
+"heading": 0.761722,
+"message": null
+},
+"rec_A_1@2,2": {
+"card": "absent",
+"heading": 0.741206,
+"message": null
+},
+"rec_A_2@0,0": {
+"card": "absent",
+"heading": 0.797945,
+"message": null
+},
+"rec_A_2@0,1": {
+"card": "absent",
+"heading": 0.792737,
+"message": null
+},
+"rec_A_2@0,2": {
+"card": "absent",
+"heading": 0.786897,
+"message": null
+},
+"rec_A_2@1,0": {
+"card": "available",
+"heading": 0.965878,
+"message": 0.969654
+},
+"rec_A_2@1,1": {
+"card": "available",
+"heading": 0.889959,
+"message": 0.84812
+},
+"rec_A_2@1,2": {
+"card": "available",
+"heading": 0.839352,
+"message": 0.887848
+},
+"rec_A_2@2,0": {
+"card": "available",
+"heading": 0.81301,
+"message": 0.777102
+},
+"rec_A_2@2,1": {
+"card": "absent",
+"heading": 0.7648,
+"message": null
+},
+"rec_A_2@2,2": {
+"card": "absent",
+"heading": 0.747036,
+"message": null
+},
+"rec_B_1@0,0": {
+"card": "available",
+"heading": 0.815842,
+"message": 0.762655
+},
+"rec_B_1@0,1": {
+"card": "absent",
+"heading": 0.774052,
+"message": null
+},
+"rec_B_1@0,2": {
+"card": "absent",
+"heading": 0.751813,
+"message": null
+},
+"rec_B_1@1,0": {
+"card": "absent",
+"heading": 0.792045,
+"message": null
+},
+"rec_B_1@1,1": {
+"card": "absent",
+"heading": 0.788228,
+"message": null
+},
+"rec_B_1@1,2": {
+"card": "absent",
+"heading": 0.779463,
+"message": null
+},
+"rec_B_1@2,0": {
+"card": "available",
+"heading": 0.954075,
+"message": 0.929919
+},
+"rec_B_1@2,1": {
+"card": "available",
+"heading": 0.887061,
+"message": 0.806412
+},
+"rec_B_1@2,2": {
+"card": "available",
+"heading": 0.852893,
+"message": 0.850209
+},
+"rec_B_2@0,0": {
+"card": "available",
+"heading": 0.812095,
+"message": 0.768307
+},
+"rec_B_2@0,1": {
+"card": "absent",
+"heading": 0.772623,
+"message": null
+},
+"rec_B_2@0,2": {
+"card": "absent",
+"heading": 0.753366,
+"message": null
+},
+"rec_B_2@1,0": {
+"card": "absent",
+"heading": 0.790304,
+"message": null
+},
+"rec_B_2@1,1": {
+"card": "absent",
+"heading": 0.782329,
+"message": null
+},
+"rec_B_2@1,2": {
+"card": "absent",
+"heading": 0.779535,
+"message": null
+},
+"rec_B_2@2,0": {
+"card": "available",
+"heading": 0.948107,
+"message": 0.926246
+},
+"rec_B_2@2,1": {
+"card": "available",
+"heading": 0.882546,
+"message": 0.808575
+},
+"rec_B_2@2,2": {
+"card": "available",
+"heading": 0.852893,
+"message": 0.845037
+},
+"rec_B_3@0,0": {
+"card": "not_confirmed",
+"heading": 0.820019,
+"message": 0.697056
+},
+"rec_B_3@0,1": {
+"card": "absent",
+"heading": 0.777026,
+"message": null
+},
+"rec_B_3@0,2": {
+"card": "absent",
+"heading": 0.751813,
+"message": null
+},
+"rec_B_3@1,0": {
+"card": "absent",
+"heading": 0.794653,
+"message": null
+},
+"rec_B_3@1,1": {
+"card": "absent",
+"heading": 0.788421,
+"message": null
+},
+"rec_B_3@1,2": {
+"card": "absent",
+"heading": 0.78391,
+"message": null
+},
+"rec_B_3@2,0": {
+"card": "available",
+"heading": 0.945142,
+"message": 0.838379
+},
+"rec_B_3@2,1": {
+"card": "available",
+"heading": 0.884021,
+"message": 0.74622
+},
+"rec_B_3@2,2": {
+"card": "available",
+"heading": 0.851441,
+"message": 0.770817
+}
+}
