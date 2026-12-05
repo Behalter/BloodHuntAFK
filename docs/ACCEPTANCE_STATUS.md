@@ -1138,6 +1138,16 @@ The PM accepted Phase B (sections 0.78 and 0.79 retain the evidence distinctions
 
 **Decisions still separate:** an A7 build beside A6, installing and running it, Phase D live acceptance, anything toward a merge, tag or publication.
 
+### 0.81 PM acceptance of Phase C; CI confirmed; candidate-build proposal drafted (2026-12-04)
+
+The PM accepts the Phase C offline results (section 0.80) and retains the regression results, the frozen A6 comparison, the negative evidence and the passing Phase A target test. No further research, mutation campaign or unrelated development is requested; the offline implementation review is complete. Candidate construction, installation and Phase D remain separate decisions; A6 and every accepted baseline unchanged; no merge, tag or publication.
+
+**CI confirmed (GitHub Actions, public API).** The standard feature-branch validation run on f78e8cd (run 47471847454) succeeded, including the step "Compile and run all offline regressions" with the corrected privacy guard and the 22 tracked files of `tests/fixtures/chrono_real` present (19 crops, the manifest, the README, `a6_golden.json`), and the frozen-recognition and administrator-candidate steps. The earlier runs on fea9971 (47467981971), 747a035 (47469513545) and c54ee27 (47470108186) failed that same regression step: the privacy-guard failure disclosed in section 0.80; the earlier docs-only runs before fea9971 succeeded. No runtime was affected.
+
+**Documented limits (restated).** (1) Threshold mutation coverage: behaviour tests do not detect a loosening of the phase path's heading threshold between 0.50 and 0.80 (the fixture negatives reach 0.20, the recording corpus 0.496); the source-text pin and the corpus scan do, as verified by editing and restoring the file. (2) The 21 ms and 3.4 ms per-classify costs are offline measurements on the development machine, not measurements inside a bot run.
+
+**Draft:** `docs/research/chrono_a7_candidate_build_proposal_DRAFT.md`: an A7 test candidate built beside A6 from a new branch `candidate/a7` with its own workflow, a difference gate against A6 (only `scripts/chrono_detector.py`, tests, docs and its own workflow; runtime, build script, spec, references, data and requirements byte-identical), the full regressions and the frozen-build checks, the reference hash and a shipped-detector check, unpublished artifacts with a manifest and README. Installation (a new folder, `wave-check`) and Phase D are separate. Nothing is built.
+
 ### 0.6 Genuine blockers needing owner or PM attention
 
 1. ~~**GitHub issue updates cannot be posted from the development machine**~~ **Resolved 2026-12-02: the PM posted all seven comments (IDs in `docs/ISSUE_UPDATES_2026-12-02.md`); no repost.** Original text: **GitHub issue updates cannot be posted from the development machine** (no `gh` and no credentials; the repository's rule is that comments are drafted for the owner). The drafts are in `docs/ISSUE_UPDATES_2026-12-02.md`.
