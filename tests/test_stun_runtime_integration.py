@@ -233,7 +233,7 @@ class RuntimeFixture:
                 from scripts import lobby_smelt
                 stack.enter_context(patch.object(
                     lobby_smelt.LobbyGates, "load",
-                    classmethod(lambda cls, path: NS(heading_digits=lambda: set("0123456789")) if self.lobby.get("gates", True) else None)))
+                    classmethod(lambda cls, path: NS() if self.lobby.get("gates", True) else None)))
             stack.enter_context(patch.object(wave_runtime, "time", self.clock))
             stack.enter_context(patch.object(analyze_video, "normalize", lambda x:x))
             stack.enter_context(patch.object(analyze_video, "detect", lambda x,_:x.d))

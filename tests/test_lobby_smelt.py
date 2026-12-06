@@ -197,20 +197,31 @@ class PlanTests(unittest.TestCase):
         cls.profile = profiles.Profile("16x9")
         cls.shared = cls.profile.routines["storage_full"]
 
-    def plan(self, entry=None, shared=None, rating="6500"):
+    def plan(self, entry=None, shared=None, rating="6500", **kw):
         return ls.compose(self.profile.lobby_entry if entry is None else entry,
-                          self.shared if shared is None else shared, rating)
+                          self.shared if shared is None else shared, rating, **kw)
 
     def test_plan_is_the_lobby_entry_then_the_shared_steps_without_the_blind_confirm(self):
         plan = self.plan()
         names = [s["name"] for s in plan]
         self.assertEqual(names[0], "Lobby PREPARE")
         expected = [n for n in ls.SHARED_ORDER if n != "Confirm smelt"]
-        at = expected.index("Confirm") + 1
-        expected[at:at] = ["Reopen filter", "Confirm applied"]
-        self.assertEqual(names[1:], expected)
+        self.assertEqual(names[1:], expected)         # no extra navigation: the heading check is off by default
         self.assertNotIn("Confirm smelt", names)
         self.assertNotIn("Prepare", names)
+        self.assertNotIn("Reopen filter", names)
+        self.assertNotIn("Confirm applied", names)
+        self.assertFalse(ls.APPLIED_RATING_CHECK)
+
+    def test_default_plan_has_no_heading_gate_and_ignores_the_heading_digits(self):
+        plan = self.plan()
+        for s in plan:
+            self.assertNotIn("applied_rating", tuple(s.get("after", ())) + tuple(s.get("before", ())), s["name"])
+        for rating in ("4999", "9", "9876", "4500"):          # a 9 is fine: the box digits cover 0 to 9
+            self.assertIsNotNone(self.plan(rating=rating, heading_digits=set("012345678")), rating)
+        self.assertIsNone(self.plan(rating="45000"))           # the box read-back still limits the length
+        self.assertIsNone(self.plan(rating="45a0"))
+        self.assertIsNone(self.plan(rating=""))
 
     def test_shared_steps_are_not_modified_or_copied_into_the_profile(self):
         before = [dict(s) for s in self.shared]
@@ -243,7 +254,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(typed["after"], ("rating_box",))
 
     def test_the_applied_rating_is_read_back_before_select_all(self):
-        plan = self.plan()
+        plan = self.plan(applied_check=True)
         names = [s["name"] for s in plan]
         reopen, confirm2, select = (names.index(n) for n in ("Reopen filter", "Confirm applied", "Select all"))
         self.assertLess(reopen, confirm2)
@@ -256,8 +267,15 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(plan[confirm2]["after"], ("forge_page",))
 
     def test_a_rating_the_heading_reader_cannot_read_makes_the_plan_unavailable(self):
-        self.assertIsNone(ls.compose(self.profile.lobby_entry, self.shared, "4789", heading_digits=set("012345678")))
-        self.assertIsNotNone(ls.compose(self.profile.lobby_entry, self.shared, "4788", heading_digits=set("012345678")))
+        digits = set("012345678")
+        self.assertIsNone(ls.compose(self.profile.lobby_entry, self.shared, "4789", heading_digits=digits,
+                                     applied_check=True))
+        self.assertIsNotNone(ls.compose(self.profile.lobby_entry, self.shared, "4788", heading_digits=digits,
+                                        applied_check=True))
+        # the optional check leaves the other steps as they are
+        on = [s["name"] for s in self.plan(applied_check=True)]
+        off = [s["name"] for s in self.plan()]
+        self.assertEqual([n for n in on if n not in ("Reopen filter", "Confirm applied")], off)
 
     def test_overview_is_verified_before_play_now(self):
         plan = {s["name"]: s for s in self.plan()}
@@ -510,6 +528,7 @@ class RuntimeHandoffTests(unittest.TestCase):
         self.assertIsNotNone(verifier)
         self.assertEqual(steps[0]["name"], "Lobby PREPARE")
         self.assertNotIn("Confirm smelt", [s["name"] for s in steps])
+        self.assertNotIn("Reopen filter", [s["name"] for s in steps])     # no extra navigation (BUG-009 owns the heading check)
         self.assertEqual(f.count("storage_handoff", "chrono"), 1)
         self.assertEqual(f.count("attempt", "storage_full"), 1)
         self.assertEqual(f.count("sequence_done", "storage_full"), 1)

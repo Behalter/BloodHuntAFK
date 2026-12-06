@@ -279,11 +279,10 @@ def run(profile, refit, keys, status, start_delay):
             elif profile.name != "16x9":
                 reason = "only the 16x9 profile has lobby screen images"
             else:
-                plan = lobby_smelt.compose(profile.lobby_entry, shared, routines.typed("{SMELT_RATING}"),
-                                             heading_digits=gates.heading_digits())
+                plan = lobby_smelt.compose(profile.lobby_entry, shared, routines.typed("{SMELT_RATING}"))
                 if plan is None:
                     reason = ("the routine steps don't match the verified plan, or SMELT_RATING can't be "
-                              "read back (digits only, at most four, each one with a heading template)")
+                              "read back (digits only, at most four)")
                 else:
                     lobby_state["plan"], lobby_state["gates"] = plan, gates
         except Exception as exc:                                    # never let an optional path break the loop

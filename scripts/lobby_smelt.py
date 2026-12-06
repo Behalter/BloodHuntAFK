@@ -39,6 +39,7 @@ MAX_DIGITS = 4                       # a fifth digit is drawn clipped by the box
 DIGIT_MIN_SCORE = 0.85
 DIGIT_MIN_MARGIN = 0.05
 HEAD_ROI = (570, 516, 150, 44)       # the red number in "SHOW RATING n OR BELOW" (the APPLIED rating) in the filter
+APPLIED_RATING_CHECK = False         # off: the heading check (reopen the filter, read the heading) belongs to BUG-009
 HEAD_MAX_DIGITS = 5                  # the heading is not clipped: the default 11250 reads in full
 HEAD_HEIGHT = (14, 24)               # a digit's height in pixels; anything else red is not a digit
 SMELT_LABEL_ROI = (1265, 846, 80, 38)
@@ -241,7 +242,7 @@ class GateVerifier:
         return True
 
 
-def compose(entry, shared, rating_text, heading_digits=None):
+def compose(entry, shared, rating_text, heading_digits=None, applied_check=APPLIED_RATING_CHECK):
     """The lobby-origin step list, or None if the plan can't be built safely.
 
     entry: the profile's lobby entry steps (exactly one click). shared: the profile's storage_full steps. The
@@ -249,10 +250,12 @@ def compose(entry, shared, rating_text, heading_digits=None):
     "after" screen names, "within" seconds) and without the blind confirm click (its wait is added to SMELT's).
     The step dicts are copies; the profile is not modified.
 
-    Applied-rating check: after the first CONFIRM the plan reopens the filter (the same click as "Filter"), requires
-    the heading to read the expected rating (the box text alone does not prove it was applied), and confirms again
-    (the same value) before SELECT ALL. heading_digits, if given, is the set of digits the heading reader knows; a
-    rating using any other digit makes the plan unavailable."""
+    Applied-rating check (applied_check, off by default: BUG-009 owns it; the lobby route reuses the results
+    routine's steps as they are, with the typed value read back from the box before CONFIRM): when on, after the
+    first CONFIRM the plan reopens the filter (the same click as "Filter"), requires the heading to read the
+    expected rating (the box text alone does not prove it was applied), and confirms again (the same value) before
+    SELECT ALL. heading_digits, if given, is the set of digits the heading reader knows; with the check on, a
+    rating using any other digit makes the plan unavailable. With the check off neither is used."""
     if not entry or len(entry) != 1 or "click" not in entry[0]:
         return None
     by_name = {}
@@ -262,7 +265,7 @@ def compose(entry, shared, rating_text, heading_digits=None):
         return None
     if not str(rating_text).isdigit() or len(str(rating_text)) > MAX_DIGITS:
         return None
-    if heading_digits is not None and not set(str(rating_text)) <= set(heading_digits):
+    if applied_check and heading_digits is not None and not set(str(rating_text)) <= set(heading_digits):
         return None
     steps = [dict(entry[0], after=("hero_page",), within=HERO_WITHIN)]
     for name in SHARED_ORDER:
@@ -277,10 +280,11 @@ def compose(entry, shared, rating_text, heading_digits=None):
             s.update(after=("rating_box",), within=3.0)
         elif name == "Confirm":
             s.update(after=("forge_page",), within=STEP_WITHIN)
-            steps.append(s)
-            steps.append(dict(by_name["Filter"], name="Reopen filter", after=("gear_filter", "applied_rating"),
-                              within=STEP_WITHIN))
-            s = dict(by_name["Confirm"], name="Confirm applied", after=("forge_page",), within=STEP_WITHIN)
+            if applied_check:
+                steps.append(s)
+                steps.append(dict(by_name["Filter"], name="Reopen filter", after=("gear_filter", "applied_rating"),
+                                  within=STEP_WITHIN))
+                s = dict(by_name["Confirm"], name="Confirm applied", after=("forge_page",), within=STEP_WITHIN)
         elif name == "Select all":
             s.update(before=("select_all",), after=("deselect_all",), within=STEP_WITHIN)
         elif name == "Smelt":
