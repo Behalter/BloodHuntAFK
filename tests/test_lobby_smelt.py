@@ -54,6 +54,18 @@ def box_frame(gates, text, cursor=False, seed=2):
     return img
 
 
+def heading_frame(gates, text, seed=3):
+    """A frame whose filter heading shows `text` in red (the stored heading glyphs drawn where the game draws them)."""
+    img = noise(seed)
+    x, y, w, h = ls.HEAD_ROI
+    img[y:y + h, x:x + w] = (40, 40, 40)
+    for i, ch in enumerate(text):
+        g = cv2.resize(gates.heading_glyphs[ch].astype(np.uint8), (9, 19), interpolation=cv2.INTER_LINEAR)
+        region = img[y + 12:y + 31, x + 14 + 14 * i:x + 23 + 14 * i]
+        region[g > 127] = (30, 30, 230)
+    return img
+
+
 class GateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -126,6 +138,34 @@ class GateTests(unittest.TestCase):
     def test_five_digits_are_refused(self):
         self.assertIsNone(self.gates.read_rating(box_frame(self.gates, "11250")))
 
+    def test_heading_read_back_reads_the_applied_rating(self):
+        for text in ("6500", "3478", "4787", "11250", "0128"):
+            with self.subTest(text):
+                self.assertEqual(self.gates.read_heading(heading_frame(self.gates, text)), text)
+
+    def test_heading_is_never_a_number_without_red_digits(self):
+        self.assertIsNone(self.gates.read_heading(noise()))
+        self.assertIsNone(self.gates.read_heading(box_frame(self.gates, "6500")))    # white box text is not the heading
+        x, y, w, h = ls.HEAD_ROI
+        empty = noise()
+        empty[y:y + h, x:x + w] = 40
+        self.assertIsNone(self.gates.read_heading(empty))
+
+    def test_heading_has_no_nine_and_so_never_reads_one(self):
+        self.assertNotIn("9", self.gates.heading_digits())
+        self.assertEqual(self.gates.heading_digits(), set("012345678"))
+
+    def test_verifier_requires_the_heading_to_match_the_expected_rating(self):
+        stale = heading_frame(self.gates, "11250")          # the heading lags the box until the value is applied
+        applied = heading_frame(self.gates, "6500")
+        v = ls.GateVerifier(self.gates, NS(grab=lambda: stale), "6500")
+        self.assertFalse(v.check(("applied_rating",)))
+        self.assertIn("applied rating", v.reason)
+        v = ls.GateVerifier(self.gates, NS(grab=lambda: applied), "6500")
+        self.assertTrue(v.check(("applied_rating",)))
+        v = ls.GateVerifier(self.gates, NS(grab=lambda: applied), "6501")
+        self.assertFalse(v.check(("applied_rating",)))
+
     def test_verifier_requires_the_exact_rating(self):
         good = box_frame(self.gates, "6500")
         for rating, expected in (("6500", True), ("6501", False), ("650", False)):
@@ -165,7 +205,10 @@ class PlanTests(unittest.TestCase):
         plan = self.plan()
         names = [s["name"] for s in plan]
         self.assertEqual(names[0], "Lobby PREPARE")
-        self.assertEqual(names[1:], [n for n in ls.SHARED_ORDER if n != "Confirm smelt"])
+        expected = [n for n in ls.SHARED_ORDER if n != "Confirm smelt"]
+        at = expected.index("Confirm") + 1
+        expected[at:at] = ["Reopen filter", "Confirm applied"]
+        self.assertEqual(names[1:], expected)
         self.assertNotIn("Confirm smelt", names)
         self.assertNotIn("Prepare", names)
 
@@ -198,6 +241,23 @@ class PlanTests(unittest.TestCase):
             self.assertTrue(s.get("after") or s.get("before"), s["name"])
         typed = next(s for s in plan if s["name"] == "Type rating")
         self.assertEqual(typed["after"], ("rating_box",))
+
+    def test_the_applied_rating_is_read_back_before_select_all(self):
+        plan = self.plan()
+        names = [s["name"] for s in plan]
+        reopen, confirm2, select = (names.index(n) for n in ("Reopen filter", "Confirm applied", "Select all"))
+        self.assertLess(reopen, confirm2)
+        self.assertLess(confirm2, select)
+        self.assertEqual(names.index("Confirm") + 1, reopen)
+        by = {s["name"]: s for s in self.shared}
+        self.assertEqual(plan[reopen]["click"], by["Filter"]["click"])
+        self.assertEqual(plan[confirm2]["click"], by["Confirm"]["click"])
+        self.assertEqual(set(plan[reopen]["after"]), {"gear_filter", "applied_rating"})
+        self.assertEqual(plan[confirm2]["after"], ("forge_page",))
+
+    def test_a_rating_the_heading_reader_cannot_read_makes_the_plan_unavailable(self):
+        self.assertIsNone(ls.compose(self.profile.lobby_entry, self.shared, "4789", heading_digits=set("012345678")))
+        self.assertIsNotNone(ls.compose(self.profile.lobby_entry, self.shared, "4788", heading_digits=set("012345678")))
 
     def test_overview_is_verified_before_play_now(self):
         plan = {s["name"]: s for s in self.plan()}

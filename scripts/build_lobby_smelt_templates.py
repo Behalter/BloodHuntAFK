@@ -21,6 +21,8 @@ GATE_SOURCES = {
 }
 # 11250 fills the box, so its last digit is clipped by the box edge: only the first four digits are used.
 DIGIT_SOURCES = {"173255": "1125", "174643": "6500", "181252": "3478", "181324": "4787", "181412": "4789"}
+# the red heading number of the Gear Filter dialog (the applied rating), by frame and its text; no 9 is available
+HEADING_SOURCES = {"202637": "6500", "173255": "11250", "181324": "3478"}
 
 
 def find(folder, stamp):
@@ -50,8 +52,19 @@ def main(folder, out):
         raise SystemExit(f"no sample for digits {missing}")
     for d, v in samples.items():
         arrays["d_" + d] = np.mean(v, axis=0).round().astype(np.uint8)
+    heads = {d: [] for d in ls.DIGITS}
+    for stamp, text in HEADING_SOURCES.items():
+        crops = ls.heading_samples(find(folder, stamp))
+        if len(crops) != len(text):
+            raise SystemExit(f"{stamp}: expected {len(text)} heading digits, segmented {len(crops)}")
+        for d, g in zip(text, crops):
+            heads[d].append(g)
+    for d, v in heads.items():
+        if v:
+            arrays["h_" + d] = np.mean(v, axis=0).round().astype(np.uint8)
     np.savez_compressed(out, **arrays)
-    print(f"wrote {out}: {len(GATE_SOURCES)} gate crops, digits {''.join(sorted(samples))}")
+    print(f"wrote {out}: {len(GATE_SOURCES)} gate crops, digits {''.join(sorted(samples))}, "
+          f"heading digits {''.join(sorted(d for d, v in heads.items() if v))}")
 
 
 if __name__ == "__main__":

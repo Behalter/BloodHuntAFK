@@ -14,7 +14,7 @@ unless that setting is on. It supplies two things to the existing guarded storag
 Gates (all at 1920x1080; the frame is resized to that if the screen is another 16:9 size, which can lower scores and
 only ever makes the gates refuse): hero page, forge page, gear filter dialog, SELECT ALL / DESELECT ALL label, an
 enabled SMELT button, the overview page, and a read-back of the rating typed in the filter box (digit glyphs; the text
-cursor is ignored).
+cursor is ignored), and a read-back of the APPLIED rating in the reopened filter's heading (red digits).
 
 Known limits, kept explicit:
   * No reference exists for the smelt confirmation dialog (Legendary gear) or for the ACQUIRED rewards overlay. The
@@ -38,6 +38,9 @@ MIN_GLYPH_WIDTH = 4                  # narrower bright components are the text c
 MAX_DIGITS = 4                       # a fifth digit is drawn clipped by the box edge and is not read
 DIGIT_MIN_SCORE = 0.85
 DIGIT_MIN_MARGIN = 0.05
+HEAD_ROI = (570, 516, 150, 44)       # the red number in "SHOW RATING n OR BELOW" (the APPLIED rating) in the filter
+HEAD_MAX_DIGITS = 5                  # the heading is not clipped: the default 11250 reads in full
+HEAD_HEIGHT = (14, 24)               # a digit's height in pixels; anything else red is not a digit
 SMELT_LABEL_ROI = (1265, 846, 80, 38)
 SMELT_DARK_LEVEL = 90
 SMELT_DARK_FRACTION = 0.05           # enabled label is dark on bright yellow (0.11 measured); disabled has none
@@ -103,6 +106,24 @@ def segment(frame):
     return [_glyph(gray[t:t + hh, l:l + ww]) for l, t, ww, hh, _ in parts]
 
 
+def segment_heading(frame):
+    """The red digit images of the filter heading, left to right."""
+    x, y, w, h = HEAD_ROI
+    roi = frame[y:y + h, x:x + w].astype(int)
+    b, g, r = roi[..., 0], roi[..., 1], roi[..., 2]
+    mask = ((r > 150) & (g < 110) & (b < 110) & (r - g > 80)).astype(np.uint8)
+    n, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    parts = [tuple(int(v) for v in stats[i]) for i in range(1, n)
+             if stats[i][2] >= MIN_GLYPH_WIDTH and HEAD_HEIGHT[0] <= stats[i][3] <= HEAD_HEIGHT[1]]
+    parts.sort(key=lambda t: t[0])
+    return [_glyph(mask[t:t + hh, l:l + ww] * 255) for l, t, ww, hh, _ in parts]
+
+
+def heading_samples(frame):
+    """Normalised digit images of a filter-heading frame, for building the heading digit templates."""
+    return segment_heading(canonical(frame))
+
+
 def glyph_samples(frame):
     """Normalised digit images of a box frame, for building the digit templates."""
     return segment(canonical(frame))
@@ -110,9 +131,10 @@ def glyph_samples(frame):
 
 class LobbyGates:
     """Recognition of the lobby-route screens from the crops bundle."""
-    def __init__(self, templates, glyphs):
+    def __init__(self, templates, glyphs, heading_glyphs=None):
         self.templates = templates      # name -> BGR crop
         self.glyphs = glyphs            # digit char -> normalised float image
+        self.heading_glyphs = heading_glyphs or {}   # the same for the red heading digits (may lack some digits)
 
     @classmethod
     def load(cls, path):
@@ -123,10 +145,11 @@ class LobbyGates:
             glyphs = {d: data["d_" + d].astype(np.float32) for d in DIGITS}
         except (OSError, ValueError, KeyError):
             return None
+        heading = {d: data["h_" + d].astype(np.float32) for d in DIGITS if "h_" + d in data.files}
         for n, t in templates.items():
             if t.ndim != 3 or t.shape[2] != 3 or t.std() < 1.0:
                 return None
-        return cls(templates, glyphs)
+        return cls(templates, glyphs, heading)
 
     def score(self, name, frame):
         (x, y, w, h), _, margin = GATES[name]
@@ -154,19 +177,30 @@ class LobbyGates:
             raise ValueError("rating_box needs the expected rating; use read_rating")
         return all(self.screen(p, frame) if p in SCREENS else self.part(p, frame) for p in SCREENS[name])
 
-    def read_rating(self, frame):
-        """The number in the rating box as a string, or None if any digit is not clearly recognised."""
-        crops = segment(frame)
-        if not crops or len(crops) > MAX_DIGITS:
+    @staticmethod
+    def _read(crops, glyphs, limit):
+        if not crops or len(crops) > limit or len(glyphs) < 2:
             return None
         out = []
         for g in crops:
-            scores = sorted(((_ncc(g, ref), d) for d, ref in self.glyphs.items()), reverse=True)
+            scores = sorted(((_ncc(g, ref), d) for d, ref in glyphs.items()), reverse=True)
             best, runner = scores[0], scores[1]
             if best[0] < DIGIT_MIN_SCORE or best[0] - runner[0] < DIGIT_MIN_MARGIN:
                 return None
             out.append(best[1])
         return "".join(out)
+
+    def read_rating(self, frame):
+        """The number in the rating box as a string, or None if any digit is not clearly recognised."""
+        return self._read(segment(frame), self.glyphs, MAX_DIGITS)
+
+    def read_heading(self, frame):
+        """The APPLIED rating from the filter heading, or None. A digit with no heading template (9, as of the
+        owner's frames) is never recognised, so such a rating is refused rather than guessed."""
+        return self._read(segment_heading(frame), self.heading_glyphs, HEAD_MAX_DIGITS)
+
+    def heading_digits(self):
+        return set(self.heading_glyphs)
 
 
 class GateVerifier:
@@ -190,9 +224,14 @@ class GateVerifier:
         for name in names:
             if name == "rating_box":
                 read = self.gates.read_rating(frame)
-                ok = read == self.rating
-                if not ok:
+                if read != self.rating:
                     self.reason = f"rating box reads {read!r}, expected {self.rating!r}"
+                    return False
+                continue
+            if name == "applied_rating":
+                read = self.gates.read_heading(frame)
+                if read != self.rating:
+                    self.reason = f"filter heading (applied rating) reads {read!r}, expected {self.rating!r}"
                     return False
                 continue
             if not self.gates.screen(name, frame):
@@ -202,13 +241,18 @@ class GateVerifier:
         return True
 
 
-def compose(entry, shared, rating_text):
+def compose(entry, shared, rating_text, heading_digits=None):
     """The lobby-origin step list, or None if the plan can't be built safely.
 
     entry: the profile's lobby entry steps (exactly one click). shared: the profile's storage_full steps. The
     result is entry + the shared steps after the first, in order, with expected-screen annotations ("before" /
     "after" screen names, "within" seconds) and without the blind confirm click (its wait is added to SMELT's).
-    The step dicts are copies; the profile is not modified."""
+    The step dicts are copies; the profile is not modified.
+
+    Applied-rating check: after the first CONFIRM the plan reopens the filter (the same click as "Filter"), requires
+    the heading to read the expected rating (the box text alone does not prove it was applied), and confirms again
+    (the same value) before SELECT ALL. heading_digits, if given, is the set of digits the heading reader knows; a
+    rating using any other digit makes the plan unavailable."""
     if not entry or len(entry) != 1 or "click" not in entry[0]:
         return None
     by_name = {}
@@ -217,6 +261,8 @@ def compose(entry, shared, rating_text):
     if tuple(s.get("name") for s in shared[1:]) != SHARED_ORDER:
         return None
     if not str(rating_text).isdigit() or len(str(rating_text)) > MAX_DIGITS:
+        return None
+    if heading_digits is not None and not set(str(rating_text)) <= set(heading_digits):
         return None
     steps = [dict(entry[0], after=("hero_page",), within=HERO_WITHIN)]
     for name in SHARED_ORDER:
@@ -231,6 +277,10 @@ def compose(entry, shared, rating_text):
             s.update(after=("rating_box",), within=3.0)
         elif name == "Confirm":
             s.update(after=("forge_page",), within=STEP_WITHIN)
+            steps.append(s)
+            steps.append(dict(by_name["Filter"], name="Reopen filter", after=("gear_filter", "applied_rating"),
+                              within=STEP_WITHIN))
+            s = dict(by_name["Confirm"], name="Confirm applied", after=("forge_page",), within=STEP_WITHIN)
         elif name == "Select all":
             s.update(before=("select_all",), after=("deselect_all",), within=STEP_WITHIN)
         elif name == "Smelt":
