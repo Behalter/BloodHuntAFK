@@ -710,6 +710,7 @@ def run(profile, refit, keys, status, start_delay):
                             replay_seen = hero_verified = hero_attempted = False
                             hero_streak = cancel_streak = prep_streak = storage_streak = 0
                             last_replay_at = None
+                            last = None            # the routine took about 20 s: the observation gap restarts, as after the results routine
                             if not wait(max(0, 0.5 - (time.monotonic() - tick))):
                                 outcome = "ABORTED: operator stop."
                                 break

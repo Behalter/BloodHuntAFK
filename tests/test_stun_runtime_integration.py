@@ -59,7 +59,12 @@ class RuntimeFixture:
                  replay=False, trace=None, storage=False, pause_seconds=1., boss=None, chrono=False,
                  startup_shadow=None, startup_adopt=None, mouse_down=False,
                  defeat=None, startup_advance=None, startup_hero=None, space_held=False, arcana=None, arcana_reader=None,
-                 arcana_plan=None, arcana_buy=None, arcana_key=None, held_keys=(), lobby=None):
+                 arcana_plan=None, arcana_buy=None, arcana_key=None, held_keys=(), lobby=None,
+                 routine_seconds=0., stall=None):
+        # routine_seconds: fake seconds a guarded storage routine takes (the real one takes about 20 s).
+        # stall: {frame index: fake seconds} the clock jumps after that capture (a stalled loop, not a routine).
+        self.routine_seconds = routine_seconds
+        self.stall = dict(stall or {})
         # lobby: None = WAVE_CHRONO_LOBBY_SMELT unset (default off). A dict turns it on with the real 16x9 routine
         # and lobby entry; keys: gates (False = the screen images are missing), routine_ok (what run_guarded returns).
         self.lobby = lobby
@@ -135,6 +140,7 @@ class RuntimeFixture:
         value = self.frames[self.index]
         self.index += 1
         self.last_capture = self.clock.now
+        self.clock.now += self.stall.get(self.index - 1, 0.)
         return value
 
     def run(self):
@@ -220,6 +226,7 @@ class RuntimeFixture:
                 self.observers.append(observer)
                 self.verifiers.append(verifier)
                 self.routine_steps.append(steps)
+                self.clock.now += self.routine_seconds
                 if observer is not None:
                     observer.begin(name, steps)
                     observer.end(True)

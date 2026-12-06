@@ -79,6 +79,25 @@ class AttemptedVersusObserved(unittest.TestCase):
         self.assertEqual(len(f.routine_calls), 1)
 
 
+class ObservationClockAroundTheRoutine(unittest.TestCase):
+    """The observation-gap watchdog (a loop that goes more than 2.5 s without an observation aborts) and a routine that takes
+    about 20 s: the routine must not trip it, a genuine stall must."""
+    def test_a_long_results_routine_does_not_trip_the_gap_check(self):
+        f = RuntimeFixture(VERIFIED + [WARNING] * 2 + [NEXT_MATCH] * 3, trace=False, storage=True, routine_seconds=20.).run()
+        self.assertEqual(len(f.routine_calls), 1)
+        self.assertEqual(f.termination(), "ABORTED: operator stop.")          # the fixture's end of frames
+
+    def test_a_genuine_stall_during_a_plain_match_still_aborts(self):
+        f = RuntimeFixture(ARM + [ACTIVE] * 6, trace=False, stall={1: 3.}).run()
+        self.assertEqual(f.termination(), "ABORTED: observation gap.")
+
+    def test_a_stall_after_a_results_routine_still_aborts(self):
+        stall_at = len(VERIFIED) + 2                                            # the first next-match frame after the routine
+        f = RuntimeFixture(VERIFIED + [WARNING] * 2 + [NEXT_MATCH] * 3, trace=False, storage=True,
+                           routine_seconds=20., stall={stall_at: 3.}).run()
+        self.assertEqual(f.termination(), "ABORTED: observation gap.")
+
+
 class RoutineStartConditions(unittest.TestCase):
     def test_a_warning_before_the_summary_is_verified_does_not_start_the_routine(self):
         f = run(ARM + [ACTIVE] * 3 + [END, END, VICTORY, VICTORY, WARNING, WARNING, WARNING])

@@ -536,6 +536,21 @@ class RuntimeHandoffTests(unittest.TestCase):
         self.assertNotIn("storage warning", f.termination())
         self.assertEqual(f.status.stats["storage_full routines"], 1)
 
+    def test_a_long_lobby_routine_does_not_trip_the_observation_gap(self):
+        # The real routine takes about 20 s (A10 overnight session: it ran to its last step, then aborted on the gap check).
+        f = run(WITH_BANNER, lobby={}, routine_seconds=20.)
+        self.assertEqual(f.count("sequence_done", "storage_full"), 1)
+        self.assertEqual(f.count("acknowledged", "storage_full"), 1)      # the next match was recognised afterwards
+        self.assertNotIn("observation gap", f.termination())
+        self.assertEqual(f.termination(), "ABORTED: operator stop.")      # the fixture's end of frames, nothing else
+
+    def test_a_genuine_stall_after_the_lobby_routine_still_aborts(self):
+        # The watchdog stays: after the routine, a stall of more than 2.5 s between observations is still aborted.
+        first_after = len(cs.LEAD) + len(CLAIM_TO_START) + 2             # the first next-match frame after the routine
+        f = run(WITH_BANNER, lobby={}, routine_seconds=20., stall={first_after: 3.})
+        self.assertEqual(f.count("sequence_done", "storage_full"), 1)
+        self.assertEqual(f.termination(), "ABORTED: observation gap.")
+
     def test_one_banner_sample_does_not_start_anything(self):
         frames = CLAIM_TO_START + [BANNER] + [cs.lobby(lobby=True, solo=True)] + [cs.MATCH_FOUND] * 3
         f = run(frames, lobby={})
