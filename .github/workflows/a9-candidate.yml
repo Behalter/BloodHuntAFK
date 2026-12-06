@@ -173,7 +173,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: BloodHuntAFK-v1.5-A9-${{ env.SHORT }}-validation-no-admin
-          path: dist/BloodHuntAFK-a8-${{ env.SHORT }}-validation.zip
+          path: dist/BloodHuntAFK-a9-${{ env.SHORT }}-validation.zip
           if-no-files-found: error
           retention-days: 14
       - name: Build the administrator-enabled A9 candidate
