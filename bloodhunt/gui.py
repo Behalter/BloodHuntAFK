@@ -30,14 +30,16 @@ from tkinter.scrolledtext import ScrolledText
 
 import pydirectinput
 
-from . import bot, commands, inputs, profiles, settings_file, winapi
+from . import bot, commands, config_tools, inputs, install_info, profiles, session_info, settings_file, winapi
 from . import settings as cfg
-from .common import FROZEN, HERE, log
+from .common import DEBUG, FROZEN, HERE, log
 
 POLL_MS = 200
 TITLE = "Blood Hunt AFK"            # must not contain GAME_TITLE, or the window would count as the game
 ROUTINE = "storage_full"
 RED, GREY = "#c42b1c", "#5f5f5f"
+BLUE, AMBER = "#0063b1", "#9d5d00"      # differs-from-shipped marker, unsaved-edit marker
+MARK_SHIPPED, MARK_EDIT = "●", "✎"
 LOG_LINES = 4000                    # the log box keeps this many lines (bot.log keeps everything)
 
 # The Settings tab: (box title, [(setting, label, unit)]). Everything else goes on the Advanced tab.
@@ -75,20 +77,31 @@ MAIN = [
         ("UNDO_KEY", "Undo a click (routine record)", ""),
     ]),
 ]
+# The Experimental tab: (box title, [(setting, label)]). Anything else named WAVE_* / ARCANA_* lands in "More experiments".
+EXPERIMENTAL = [
+    ("Authorization", [("WAVE_AUTHORIZED_TEST", "Authorized environment (saved confirmation)")]),
+    ("Starting in the middle of a screen", [
+        ("WAVE_STARTUP_SHADOW", "Log what startup would conclude (sends no input)"),
+        ("WAVE_STARTUP_ADOPT", "Click One more round from a final summary"),
+        ("WAVE_STARTUP_ADVANCE", "Press SPACE through result screens"),
+        ("WAVE_STARTUP_HERO", "Confirm Thor on character select"),
+        ("WAVE_DEFEAT", "Treat a defeat like a victory"),
+    ]),
+    ("Arcana Store", [
+        ("WAVE_ARCANA_OBSERVE", "Watch the shop (sends no input)"),
+        ("WAVE_ARCANA_PLAN", "Plan purchases (sends no input)"),
+        ("WAVE_ARCANA_BUY", "Buy cards"),
+        ("ARCANA_KEY", "Key that opens the store"),
+    ]),
+    ("More experiments", [
+        ("WAVE_BOSS_PHASE", "Recognise boss fights"),
+        ("WAVE_CHRONO_LOBBY_SMELT", "Smelt from the lobby after a Chrono claim"),
+    ]),
+]
+MAIN_NAMES = tuple(n for _, items in MAIN for n, _, _ in items)
 HIDDEN = {"MATCH_SCALE", "WAVE_REFERENCE", "WAVE_SCREEN_REFERENCE"}  # retain legacy values without showing unused fields
 GAME_KEYS = {"ABILITY_KEY", "HEAL_KEY"}       # keys the bot presses in the game (pydirectinput names)
-RULES = {                                     # numbers are "0 or more" unless listed here
-    "ABILITY_PRESSES": {"whole": True, "low": 1},
-    "NO_EFFECT_AFTER": {"whole": True},
-    "STUCK_SHOTS_MAX": {"whole": True},
-    "BACKUP_ROUTINE_AFTER": {"whole": True},
-    "MATCH_THRESHOLD": {"high": 1},
-    "MATCH_THRESHOLD_SCALED": {"high": 1},
-    "CLICK_MIN_CONTRAST": {"high": 1},
-    "SCAN_EVERY": {"above": 0},
-    "SEARCH_MARGIN": {"whole": True},
-    "SMELT_RATING": {"whole": True},
-}
+RULES = config_tools.RULES                # the field rules live with the configuration tools (imports are checked by them)
 SMELT_FIELDS = {"RUN_ROUTINES", "SMELT_RATING", "BACKUP_ROUTINE_AFTER"}   # greyed out without a routine
 UNITS = {"SEARCH_MARGIN": "pixels (empty = all)"}   # notes beside Advanced fields (the help says more)
 WARNING = ("Automation is against Marvel Rivals' rules: using this bot can get your account banned. "
@@ -141,7 +154,13 @@ class Field:
         self.widget.grid(row=row, column=1, sticky="w", pady=2)
         self.note = ttk.Label(parent, text=unit, foreground=GREY)
         self.note.grid(row=row, column=2, sticky="w", padx=(app.pad // 2, 0))
-        for w in (self.label, self.widget, self.note):
+        # two fixed-width marks (the layout rule: their size never depends on their text)
+        self.mark_shipped = ttk.Label(parent, text="", width=2, foreground=BLUE, anchor="center")
+        self.mark_edit = ttk.Label(parent, text="", width=2, foreground=AMBER, anchor="center")
+        self.mark_shipped.grid(row=row, column=3, sticky="e")
+        self.mark_edit.grid(row=row, column=4, sticky="e")
+        self._marks = (False, False)
+        for w in (self.label, self.widget, self.note, self.mark_shipped, self.mark_edit):
             w.bind("<Enter>", lambda _e: app.show_help(self), add="+")
         self.widget.bind("<FocusIn>", lambda _e: app.show_help(self), add="+")
 
@@ -198,6 +217,13 @@ class Field:
             return self.get() != self.loaded
         except ValueError:
             return True
+
+    def set_marks(self, differs, edited):
+        """differs: the value shown is not the shipped one. edited: it is not the saved one (or isn't valid yet)."""
+        if (differs, edited) != self._marks:
+            self._marks = (differs, edited)
+            self.mark_shipped.configure(text=MARK_SHIPPED if differs else "")
+            self.mark_edit.configure(text=MARK_EDIT if edited else "")
 
     def show_error(self, text):
         self.note.configure(text=text, foreground=RED)
@@ -293,6 +319,65 @@ class _Output(io.TextIOBase):
                 pass
 
 
+class PlanDialog(tk.Toplevel):
+    """Preview of what applying a settings file would change; OK applies, Cancel leaves everything as it is.
+    `result` is True only if OK was pressed on a plan without errors."""
+
+    def __init__(self, app, title, intro, plan, ok_text, name_of):
+        super().__init__(app.root)
+        self.result = False
+        self.title(title)
+        self.transient(app.root)
+        pad = app.pad
+        frame = ttk.Frame(self, padding=pad)
+        frame.pack(fill="both", expand=True)
+        intro_label = ttk.Label(frame, text=intro, justify="left", width=1)
+        intro_label.pack(fill="x")
+        App._wrap(intro_label)
+        cols = ttk.Frame(frame)
+        cols.pack(fill="both", expand=True, pady=(pad, 0))
+        self.tree = ttk.Treeview(cols, columns=("now", "new"), height=10)
+        self.tree.heading("#0", text="Setting")
+        self.tree.heading("now", text="Now")
+        self.tree.heading("new", text="Would become")
+        self.tree.column("#0", width=round(260 * app.px), stretch=True)
+        self.tree.column("now", width=round(90 * app.px), stretch=False)
+        self.tree.column("new", width=round(110 * app.px), stretch=False)
+        bar = ttk.Scrollbar(cols, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=bar.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        bar.pack(side="right", fill="y")
+        for target, (old, new) in plan.changes.items():
+            self.tree.insert("", "end", text=name_of(target), values=(app.show_value(target, old), app.show_value(target, new)))
+        notes = []
+        if plan.same_count:
+            notes.append(f"{plan.same_count} setting(s) already have these values.")
+        if plan.unknown:
+            notes.append("Ignored (this build has no such setting): " + ", ".join(plan.unknown))
+        notes += plan.warnings
+        if plan.missing:
+            notes.append(f"{len(plan.missing)} setting(s) are not in that file and stay as they are.")
+        for text, color in ((("\n".join(notes)), GREY), ("\n".join(plan.errors), RED)):
+            if text:
+                label = ttk.Label(frame, text=text, foreground=color, justify="left", width=1)
+                label.pack(fill="x", pady=(pad // 2, 0))
+                App._wrap(label)
+        row = ttk.Frame(frame)
+        row.pack(fill="x", pady=(pad, 0))
+        self.ok_button = ttk.Button(row, text=ok_text, command=self._ok)
+        self.cancel_button = ttk.Button(row, text="Cancel", command=self.destroy)
+        self.cancel_button.pack(side="right")
+        self.ok_button.pack(side="right", padx=(0, pad // 2))
+        self.ok_button.state(["!disabled"] if plan.ok and plan.changes else ["disabled"])
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
+        self.geometry(f"{round(680 * app.px)}x{round(460 * app.px)}")
+        self.minsize(round(420 * app.px), round(340 * app.px))
+
+    def _ok(self):
+        self.result = True
+        self.destroy()
+
+
 class App:
     def __init__(self, root, profile_name=None):
         self.root, self.profile_name = root, profile_name
@@ -316,6 +401,12 @@ class App:
         self.closing = False
         self._polling = False
         self._quiet = False
+        self.shipped = {}                  # target -> the shipped value (this candidate's built-in settings)
+        self.install = install_info.read(HERE)
+        self.debug_dir = DEBUG
+        self.backed_up = False             # the first changed Save of this window has made its backup
+        self.lbl_advice = None
+        self.session_sig = None            # what the Session tab last read, so an unchanged folder isn't re-read
         self._last_error = None            # the last error poll() logged, so a repeating one isn't logged 5x a second
         self._shown = {}                 # widget -> text last set, so poll() only changes what changed
         self._build()
@@ -342,6 +433,10 @@ class App:
             pass
         self.bold = tkfont.nametofont("TkDefaultFont").copy()
         self.bold.configure(weight="bold")
+        style = ttk.Style()                                 # one consistent look: bold box titles, roomier tabs
+        style.configure("TLabelframe.Label", font=self.bold)
+        style.configure("TNotebook.Tab", padding=(round(12 * self.px), round(5 * self.px)))
+        style.configure("Accent.TButton", font=self.bold)
         sw, sh = root.winfo_screenwidth() - 40, root.winfo_screenheight() - 80
         root.geometry(f"{min(round(1180 * self.px), sw)}x{min(round(800 * self.px), sh)}")
         root.minsize(min(round(1000 * self.px), sw), min(round(600 * self.px), sh))
@@ -368,7 +463,8 @@ class App:
         self.lbl_profile = ttk.Label(box, width=1)
         self.lbl_game = ttk.Label(box, width=1)
         self.lbl_counts = ttk.Label(box, foreground=GREY, width=1)
-        for lbl in (self.lbl_bot, self.lbl_profile, self.lbl_game, self.lbl_counts):
+        self.lbl_candidate = self._wrap(ttk.Label(box, foreground=GREY, width=1, justify="left", text=self.install.headline()))
+        for lbl in (self.lbl_bot, self.lbl_profile, self.lbl_game, self.lbl_counts, self.lbl_candidate):
             lbl.pack(fill="x")
         if not winapi.is_admin():
             self._wrap(ttk.Label(box, foreground=RED, justify="left", width=1,
@@ -378,7 +474,7 @@ class App:
 
         row = ttk.Frame(left)
         row.pack(fill="x", pady=(pad, 0))
-        self.btn_start = ttk.Button(row, text="Start", command=self.start)
+        self.btn_start = ttk.Button(row, text="Start", command=self.start, style="Accent.TButton")
         self.btn_pause = ttk.Button(row, text="Pause", command=self.pause, width=16)
         self.btn_stop = ttk.Button(row, text="Stop", command=self.stop, width=14)
         for b in (self.btn_start, self.btn_pause, self.btn_stop):
@@ -397,10 +493,17 @@ class App:
                          command=lambda: self.launch("routine", "record"))
         menu.add_command(label="Draw the routine's clicks (routine check)",
                          command=lambda: self.launch("routine", "check"))
-        menu.add_separator()
-        menu.add_command(label="Open the bot's folder", command=lambda: os.startfile(HERE))
         self.btn_setup["menu"] = menu
-        for b in (self.btn_keytest, self.btn_check, self.btn_setup):
+        self.btn_folders = ttk.Menubutton(row, text="Folders")
+        fmenu = tk.Menu(self.btn_folders, tearoff=False)
+        for text, where in (("Settings folder (settings.py)", lambda: settings_file.PATH.parent),
+                            ("Session folders (debug)", lambda: self.debug_dir),
+                            ("Latest session", self.latest_folder),
+                            ("Settings backups", lambda: config_tools.backup_dir()),
+                            ("The bot's folder", lambda: HERE)):
+            fmenu.add_command(label=text, command=lambda w=where: self.open_folder(w))
+        self.btn_folders["menu"] = fmenu
+        for b in (self.btn_keytest, self.btn_check, self.btn_setup, self.btn_folders):
             b.pack(side="left", padx=(0, pad // 2))
         for widget, text in ((self.btn_keytest, "Presses the ability key 5 s from now: switch to the game (in a "
                                                 "match, somewhere safe) and see that it fires."),
@@ -408,7 +511,9 @@ class App:
                                               "first) and saves debug\\check.png."),
                              (self.btn_setup, "For a screen shape that has no profile yet, or to record the "
                                               "storage-full routine. Each opens in its own console window. "
-                                              "README.md, Other screen sizes, has the steps.")):
+                                              "README.md, Other screen sizes, has the steps."),
+                             (self.btn_folders, "Opens the settings file's folder, the session folders (debug), the "
+                                                "latest session, the settings backups, or the bot's folder in Explorer.")):
             widget.bind("<Enter>", lambda _e, t=text: self._help(t), add="+")
 
         ttk.Label(left, text="Log").pack(anchor="w", pady=(pad, 0))
@@ -420,16 +525,29 @@ class App:
 
         self.tabs = ttk.Notebook(right)
         self.tabs.pack(fill="both", expand=True)
-        self.main_tab, self.adv_tab = Scrolled(self.tabs), Scrolled(self.tabs)
-        self.tabs.add(self.main_tab, text="Settings")
-        self.tabs.add(self.adv_tab, text="Advanced")
+        self.main_tab, self.exp_tab, self.adv_tab = Scrolled(self.tabs), Scrolled(self.tabs), Scrolled(self.tabs)
+        self.cfg_tab, self.ses_tab = Scrolled(self.tabs), Scrolled(self.tabs)
+        for tab, name in ((self.main_tab, "Settings"), (self.exp_tab, "Experimental"), (self.adv_tab, "Advanced"),
+                          (self.cfg_tab, "Configuration"), (self.ses_tab, "Session")):
+            self.tabs.add(tab, text=name)
+        self._build_config_tab()
+        self._build_session_tab()
+        self.tabs.bind("<<NotebookTabChanged>>", lambda _e: self.refresh_session())
         helpbox = ttk.LabelFrame(right, text="What it does", padding=pad)
         helpbox.pack(fill="x", pady=(pad, 0))
         self.help_default = "Point at a setting to see what it does."
-        self.lbl_help = self._wrap(tk.Label(helpbox, text=self.help_default, justify="left", anchor="nw",
-                                            width=1, height=7,       # 7 lines tall, whatever the text
-                                            background=ttk.Style().lookup("TFrame", "background") or "SystemButtonFace"))
-        self.lbl_help.pack(fill="x")
+        # A text area, not a label: the longest help is longer than 7 lines, so it scrolls instead of being cut off.
+        bg = ttk.Style().lookup("TFrame", "background") or "SystemButtonFace"
+        holder = ttk.Frame(helpbox)
+        holder.pack(fill="x")
+        self.lbl_help = tk.Text(holder, width=1, height=7, wrap="word", relief="flat", borderwidth=0, background=bg,
+                                highlightthickness=0, font=tkfont.nametofont("TkDefaultFont"), state="disabled", cursor="arrow")
+        help_bar = ttk.Scrollbar(holder, orient="vertical", command=self.lbl_help.yview)
+        self.lbl_help.configure(yscrollcommand=help_bar.set)
+        self.lbl_help.pack(side="left", fill="x", expand=True)
+        help_bar.pack(side="right", fill="y")
+        self.help_shown = ""
+        self._help(self.help_default)
         row = ttk.Frame(right)
         row.pack(fill="x", pady=(pad // 2, 0))
         self.btn_save = ttk.Button(row, text="Save", command=self.save)
@@ -506,8 +624,8 @@ class App:
     def _build_settings(self):
         """Lay out both tabs for the settings in the file (again when the file gains or loses one)."""
         self.fields, self.labels, self._boxes = {}, {}, {}
-        self.main_tab.clear()
-        self.adv_tab.clear()
+        for tab in (self.main_tab, self.exp_tab, self.adv_tab):
+            tab.clear()
         if self.settings_error:
             self._wrap(ttk.Label(self.main_tab.inner, foreground=RED, justify="left", width=1,
                                  text=f"{settings_file.PATH.name} can't be read: {self.settings_error}\n\nFix it in a "
@@ -515,6 +633,7 @@ class App:
                                       "it changes.")).pack(fill="x", padx=(0, self.pad), pady=self.pad)
             return
         used = set()
+        self._legend(self.main_tab)
         for title, items in MAIN:
             box = self._box(self.main_tab, title)
             row = 0
@@ -525,11 +644,13 @@ class App:
             if title.startswith("When gear storage"):
                 self.lbl_smelt = self._wrap(ttk.Label(box, foreground=GREY, justify="left", width=1))
                 self.lbl_smelt.grid(row=row, column=0, columnspan=3, sticky="ew", pady=(self.pad // 2, 0))
+        self._build_experimental(used)
         self._wrap(ttk.Label(self.adv_tab.inner, justify="left", foreground=GREY, width=1,
                              text=f"Every other setting. All of them live in {settings_file.PATH}: Save changes just "
                                   "the value on each line. You can also edit that file in a text editor; this window "
                                   "reads it again when it changes.")).pack(fill="x", padx=(0, self.pad),
                                                                            pady=(0, self.pad))
+        self._legend(self.adv_tab)
         for sec in self.sections:
             names = [n for n in sec.settings if n not in used and n not in HIDDEN]
             if not names:
@@ -552,11 +673,38 @@ class App:
                             self.fields[(n, key)] = f
                             row += 1
                     self.labels.setdefault(n, pretty(n))
-                elif self._field(self.adv_tab, box, row, s,
-                                 "Authorized environment (saved confirmation)" if n == "WAVE_AUTHORIZED_TEST" else pretty(n),
-                                 UNITS.get(n, "")):
+                elif self._field(self.adv_tab, box, row, s, pretty(n), UNITS.get(n, "")):
                     row += 1
         self._line_up()
+
+    def _legend(self, tab):
+        self._wrap(ttk.Label(tab.inner, justify="left", foreground=GREY, width=1,
+                             text=f"{MARK_SHIPPED} differs from the value this candidate ships.   "
+                                  f"{MARK_EDIT} edited, not saved yet.")).pack(fill="x", padx=(0, self.pad),
+                                                                              pady=(0, self.pad // 2))
+
+    def _build_experimental(self, used):
+        """The Experimental tab: every opt-in test flag, with a note when one is on but what it needs is off."""
+        tab = self.exp_tab
+        self._wrap(ttk.Label(tab.inner, justify="left", foreground=GREY, width=1,
+                             text="Test features for supervised use only. Every one is off in the shipped settings. "
+                                  "A feature that needs another one switched on is marked below; "
+                                  "nothing here blocks Save.")).pack(fill="x", padx=(0, self.pad), pady=(0, self.pad // 2))
+        self.lbl_advice = self._wrap(ttk.Label(tab.inner, justify="left", foreground=AMBER, width=1))
+        self.lbl_advice.pack(fill="x", padx=(0, self.pad), pady=(0, self.pad // 2))
+        self._legend(tab)
+        listed = {n for _, items in EXPERIMENTAL for n, _ in items} | set(MAIN_NAMES)
+        extra = [n for n in self.settings if n.startswith(("WAVE_", "ARCANA_")) and n not in listed and n not in HIDDEN]
+        for title, items in EXPERIMENTAL:
+            items = list(items) + ([(n, pretty(n)) for n in extra] if title == "More experiments" else [])
+            box, row = self._box(tab, title), 0
+            for name, label in items:
+                if name in self.settings and self._field(tab, box, row, self.settings[name], label):
+                    used.add(name)
+                    row += 1
+            if row == 0:
+                box.destroy()
+                self._boxes[tab].remove(box)
 
     # ── settings: loading, help, saving ─────────────────────────────────────
     def reload_settings(self):
@@ -575,6 +723,7 @@ class App:
             self.settings_error, self.settings, self.sections = str(e), {}, []
         self.loaded_mtime = settings_file.mtime()
         self.disk_warned = False
+        self.shipped = config_tools.shipped_values()
         self._quiet = True                 # setting each field would otherwise re-check every field (on_edit)
         try:
             layout = (self.settings_error,
@@ -591,6 +740,7 @@ class App:
         finally:
             self._quiet = False
         self.on_edit()
+        self.refresh_config()
         self._controls(force=True)
 
     def show_help(self, f):
@@ -598,18 +748,60 @@ class App:
         if s is None:
             return
         group = s.group if len(s.group) > 1 else [s]
+        heading = "" if len(group) > 1 else f"{self.labels.get(s.name, pretty(s.name))}\n"
         text = "\n".join(f"{self.labels.get(m.name, pretty(m.name))}: {m.help}" if len(group) > 1 else m.help
                          for m in group)
-        self._help(f"{text}\n\n({f.name} in {settings_file.PATH.name})")
+        extra = f"Setting: {f.name} in {settings_file.PATH.name}"
+        if f.target in self.shipped:
+            shipped = self.shipped[f.target]
+            extra += f". Shipped value: {number_text(shipped) if not isinstance(shipped, str) else repr(shipped)}"
+            if f._marks[0]:
+                extra += " (this one differs)"
+        self._help(f"{heading}{text}\n\n{extra}")
 
     def _help(self, text):
-        self.lbl_help.configure(text=text)
+        self.help_shown = text
+        self._fill(self.lbl_help, text)
 
     def on_edit(self):
+        """Refresh the marks (differs from shipped / edited, not saved) and the saved-or-unsaved line."""
         if self._quiet:
             return
-        unsaved = not self.settings_error and any(f.changed() for f in self.fields.values())
-        self.lbl_saved.configure(text="Unsaved changes (Start saves them too)" if unsaved else "", foreground=GREY)
+        if self.settings_error:
+            self.lbl_saved.configure(text="", foreground=GREY)
+            return
+        edited = differs = 0
+        values = {}
+        for target, f in self.fields.items():
+            try:
+                value = f.get()
+                values[target] = value
+                bad = False
+            except ValueError:
+                value, bad = None, True
+            is_edit = bad or f.changed()
+            is_diff = (not bad) and target in self.shipped and not config_tools.same(value, self.shipped[target])
+            f.set_marks(is_diff, is_edit)
+            edited += is_edit
+            differs += is_diff
+        if edited:
+            self.lbl_saved.configure(text=f"{MARK_EDIT} {edited} edited, not saved yet (Start saves them too)",
+                                     foreground=AMBER)
+        elif differs:
+            self.lbl_saved.configure(text=f"Saved. {differs} setting{'s' if differs != 1 else ''} differ from "
+                                          "the shipped values", foreground=GREY)
+        else:
+            self.lbl_saved.configure(text="Saved. Same as the shipped values", foreground=GREY)
+        self._advise(values)
+
+    def _advise(self, values):
+        """Experimental flags that are on while what they need is off (advice, never a block)."""
+        if self.lbl_advice is None or not self.lbl_advice.winfo_exists():
+            return
+        names = self.labels
+        lines = [f"{names.get(flag, pretty(flag))} needs {names.get(need, pretty(need))}, which is off."
+                 for flag, need in config_tools.advisories(values)]
+        self._set(self.lbl_advice, "\n".join(lines))
 
     def cancel_capture(self):
         if self.capturing:
@@ -632,34 +824,13 @@ class App:
                 bad.append(self.fields[target])
 
         if values.get("WAVE_AWARE"):
-            if not values.get("WAVE_AUTHORIZED_TEST"):
-                wrong("WAVE_AUTHORIZED_TEST", "authorization required")
             from scripts.wave_templates import BUNDLE_RELATIVE
             if not (HERE / BUNDLE_RELATIVE).is_file():
                 wrong("WAVE_AWARE", f"missing {BUNDLE_RELATIVE}")
-        if values.get("WAVE_CHRONO"):
-            if not values.get("WAVE_AWARE"):
-                wrong("WAVE_CHRONO", "requires wave-aware mode")
-            if not (HERE / "profiles" / "16x9" / "chrono_templates.npz").is_file():
-                wrong("WAVE_CHRONO", "missing Chrono Rush recognition bundle")
-            for key in ("PAUSE_KEY", "QUIT_KEY", "UNDO_KEY"):
-                if values.get(key) == 0x1B:
-                    wrong(key, "Chrono Rush uses Escape")
-        if "F_DURATION" in values and "F_COOLDOWN" in values and values["F_DURATION"] + values["F_COOLDOWN"] <= 0:
-            wrong("F_COOLDOWN", "lasts + cooldown must be more than 0")
-        if values.get("ABILITY_KEY") and values.get("ABILITY_KEY") == values.get("HEAL_KEY"):
-            wrong("HEAL_KEY", "the same key as the ability")
-        pressed = {winapi.NAME_VKS.get(values.get(k) or "") for k in GAME_KEYS} | {0x20} | set(range(0x30, 0x3A))
-        seen = {}
-        for k in ("PAUSE_KEY", "QUIT_KEY", "UNDO_KEY"):
-            vk = values.get(k)
-            if vk is None:
-                continue
-            if vk in pressed:
-                wrong(k, "the bot presses this key itself")
-            elif vk in seen:
-                wrong(k, f"already used for {self.labels.get(seen[vk], seen[vk]).lower()}")
-            seen.setdefault(vk, k)
+        if values.get("WAVE_CHRONO") and not (HERE / "profiles" / "16x9" / "chrono_templates.npz").is_file():
+            wrong("WAVE_CHRONO", "missing Chrono Rush recognition bundle")
+        for target, text in config_tools.problems_for(values, self.labels).items():
+            wrong(target, text)
         if bad:
             self.tabs.select(bad[0].tab)
             self.lbl_saved.configure(text="Fix the fields marked in red", foreground=RED)
@@ -677,6 +848,14 @@ class App:
         if values is None:
             return False
         changes = {t: v for t, v in values.items() if v != self.fields[t].loaded}
+        if changes and not self.backed_up:         # the first changed Save of this window keeps the file as it was
+            try:
+                kept = config_tools.make_backup("save")
+            except config_tools.BackupError as e:
+                messagebox.showerror(TITLE, f"Nothing was saved: {e}.\n\nThe settings file is unchanged.")
+                return False
+            self.backed_up = True
+            self._say(f"Backed up the settings before the first change: {kept.name}\n")
         try:
             if changes:
                 if settings_file.mtime() != self.loaded_mtime:
@@ -689,14 +868,299 @@ class App:
             messagebox.showerror(TITLE, f"Couldn't save: {e}")
             return False
         self.reload_settings()
-        if changes:
-            self.lbl_saved.configure(text="Saved", foreground=GREY)
         return not self.settings_error
 
     def undo(self):
         self.cancel_capture()
         self.layout_key = None             # rebuild from the file as it is
         self.reload_settings()
+
+    # ── the Configuration tab ───────────────────────────────────────────────
+    def _text_box(self, parent, height):
+        """A read-only text area that asks for no width of its own (the layout rule) and a fixed height."""
+        box = tk.Text(parent, width=1, height=height, wrap="word", relief="solid", borderwidth=1, state="disabled",
+                      font=("Segoe UI", 9), background=ttk.Style().lookup("TEntry", "fieldbackground") or "white")
+        return box
+
+    @staticmethod
+    def _fill(box, text):
+        box.configure(state="normal")
+        box.delete("1.0", "end")
+        box.insert("end", text)
+        box.configure(state="disabled")
+
+    def _build_config_tab(self):
+        tab, pad = self.cfg_tab.inner, self.pad
+        box = self._box(self.cfg_tab, "This candidate")
+        self.lbl_identity = self._wrap(ttk.Label(box, justify="left", width=1, text=self.install.detail() or self.install.headline()))
+        self.lbl_identity.grid(row=0, column=0, columnspan=3, sticky="ew")
+        box = self._box(self.cfg_tab, "Settings file")
+        self.lbl_cfg_state = self._wrap(ttk.Label(box, justify="left", width=1))
+        self.lbl_cfg_state.grid(row=0, column=0, columnspan=3, sticky="ew")
+        self.cfg_diff = self._text_box(box, 9)
+        self.cfg_diff.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(pad // 2, 0))
+        box = self._box(self.cfg_tab, "Manage")
+        self.cfg_buttons = []
+        for i, (text, command, tip) in enumerate((
+                ("Export...", self.export_settings, "Saves a copy of your saved settings.py wherever you choose."),
+                ("Import...", self.import_settings, "Reads a settings.py someone gave you (as data, it is never run), "
+                                                    "shows what would change, and applies it only if you agree."),
+                ("Restore shipped...", self.restore_shipped, "Puts back the settings this candidate ships, after showing "
+                                                             "what changes and keeping a backup."),
+                ("Restore a backup...", self.restore_backup, "Chooses one of the automatic backups and applies it the "
+                                                            "same way as an import."))):
+            b = ttk.Button(box, text=text, command=command)
+            b.grid(row=i // 2, column=i % 2, sticky="w", padx=(0, pad // 2), pady=(0, pad // 2))
+            b.bind("<Enter>", lambda _e, t=tip: self._help(t), add="+")
+            self.cfg_buttons.append(b)
+        self.lbl_backups = self._wrap(ttk.Label(box, justify="left", foreground=GREY, width=1))
+        self.lbl_backups.grid(row=2, column=0, columnspan=3, sticky="ew")
+        ttk.Button(box, text="Open the backups folder",
+                   command=lambda: self.open_folder(lambda: config_tools.backup_dir())).grid(
+            row=3, column=0, columnspan=2, sticky="w", pady=(pad // 2, 0))
+
+    def show_value(self, target, value):
+        name = target[0] if isinstance(target, tuple) else target
+        if isinstance(value, bool) or value is None:
+            return {True: "on", False: "off", None: "-"}[value]
+        if name in GAME_KEYS:
+            return winapi.pretty_key(value)
+        if name.endswith("_KEY") and isinstance(value, int):
+            return winapi.key_name(value)
+        return value if isinstance(value, str) else number_text(value)
+
+    def name_of(self, target):
+        name, key = target if isinstance(target, tuple) else (target, None)
+        base = self.labels.get(name) or pretty(name)
+        return f"{base}: {key}" if key is not None else base
+
+    def name_with_id(self, target):
+        """The readable name and the exact setting identifier, for lists where two settings share a label (Key)."""
+        name = target[0] if isinstance(target, tuple) else target
+        return f"{self.name_of(target)} ({name})"
+
+    def refresh_config(self):
+        """The effective configuration: what is saved, and how it differs from the shipped values."""
+        if not hasattr(self, "cfg_diff"):
+            return
+        if self.settings_error:
+            self._set(self.lbl_cfg_state, f"{settings_file.PATH} can't be read: {self.settings_error}")
+            self._fill(self.cfg_diff, "")
+        else:
+            saved = config_tools.flatten(self.settings)
+            diff = sorted(config_tools.differing({t: v for t, v in saved.items()
+                                                   if (t[0] if isinstance(t, tuple) else t) not in HIDDEN}, self.shipped),
+                          key=lambda t: self.name_with_id(t).lower())
+            head = (f"Saved settings: {settings_file.PATH}" + "\n" +
+                    (f"{len(diff)} of {len(saved)} differ from the values this candidate ships:" if diff else
+                     "Every saved setting has the value this candidate ships."))
+            self._set(self.lbl_cfg_state, head)
+            self._fill(self.cfg_diff, "\n".join(f"{self.name_with_id(t)}: {self.show_value(t, saved[t])}   "
+                                              f"(shipped {self.show_value(t, self.shipped[t])})" for t in diff))
+        n = len(config_tools.list_backups())
+        self._set(self.lbl_backups, f"{n} backup{'s' if n != 1 else ''} kept in {config_tools.backup_dir()} "
+                                    f"(the newest {config_tools.KEEP} are kept). A backup is made before the first "
+                                    "changed Save of each window session, and before every import or restore.")
+
+    def _locked(self):
+        if self.busy():
+            messagebox.showinfo(TITLE, "Stop the bot (and close any setup tool) before changing the configuration.")
+            return True
+        return False
+
+    def _settle_edits(self, what):
+        """Unsaved edits are about to be lost or left out: save them, discard them, or stop -> True to go on."""
+        if self.settings_error or not any(f.changed() for f in self.fields.values()):
+            return True
+        answer = messagebox.askyesnocancel(TITLE, f"You have edits that are not saved yet.\n\nYes: save them first."
+                                                  f"\nNo: {what} without them (they are discarded).\nCancel: stop.")
+        if answer is None:
+            return False
+        return self.save() if answer else True
+
+    def export_settings(self):
+        if self._locked() or not self._settle_edits("export the saved settings"):
+            return
+        dest = filedialog.asksaveasfilename(title="Export the settings to", parent=self.root, defaultextension=".py",
+                                            initialfile="settings_export.py", filetypes=[("settings.py", "*.py")])
+        if not dest:
+            return
+        try:
+            config_tools.export_to(dest)
+        except settings_file.SettingsError as e:
+            messagebox.showerror(TITLE, f"Couldn't export: {e}")
+            return
+        self._say(f"Exported the saved settings to {dest}.\n")
+
+    def _apply_plan(self, plan, reason, title, intro, ok_text):
+        dialog = PlanDialog(self, title, intro, plan, ok_text, self.name_with_id)
+        self.root.wait_window(dialog)
+        if not dialog.result:
+            return False
+        try:
+            backup = config_tools.apply_changes(plan, reason)
+        except config_tools.BackupError as e:
+            messagebox.showerror(TITLE, f"Nothing was changed: {e}.\n\nA backup is required before settings are replaced.")
+            return False
+        except (settings_file.SettingsError, OSError) as e:
+            messagebox.showerror(TITLE, f"Nothing was changed: {e}")
+            return False
+        self.layout_key = None
+        self.reload_settings()
+        self._say(f"{title}: {len(plan.changes)} setting(s) changed. The previous file is kept as {backup.name}.\n")
+        log(f"settings {reason}: {len(plan.changes)} changed; backup {backup.name}")
+        return True
+
+    def _import_from(self, path, reason, title, ok_text):
+        plan = config_tools.plan_import(path)
+        if plan.ok and not plan.changes:
+            messagebox.showinfo(TITLE, "Nothing would change: every setting in that file already has this value.")
+            return False
+        return self._apply_plan(plan, reason, title, f"{path}\n\nThis is what applying it would change in your "
+                                f"saved settings. A backup of the current file is made first. Nothing is written "
+                                f"until you press {ok_text}.", ok_text)
+
+    def import_settings(self):
+        if self._locked() or not self._settle_edits("import"):
+            return
+        path = filedialog.askopenfilename(title="A settings.py to import", parent=self.root,
+                                          filetypes=[("settings.py", "*.py"), ("All files", "*.*")])
+        if path:
+            self._import_from(path, "import", "Import settings", "Import")
+
+    def restore_backup(self):
+        if self._locked() or not self._settle_edits("restore"):
+            return
+        folder = config_tools.backup_dir()
+        if not config_tools.list_backups():
+            messagebox.showinfo(TITLE, f"There are no backups yet in {folder}.")
+            return
+        path = filedialog.askopenfilename(title="A backup to restore", parent=self.root, initialdir=str(folder),
+                                          filetypes=[("Backups", "*.py")])
+        if path:
+            self._import_from(path, "restore-backup", "Restore a backup", "Restore")
+
+    def restore_shipped(self):
+        if self._locked() or not self._settle_edits("restore"):
+            return
+        plan = config_tools.plan_restore_shipped()
+        if plan.ok and not plan.changes:
+            messagebox.showinfo(TITLE, "Your saved settings already match the shipped ones.")
+            return
+        if not plan.ok:
+            messagebox.showerror(TITLE, "Can't restore: " + "; ".join(plan.errors))
+            return
+        who = self.install.candidate or "this build"
+        dialog = PlanDialog(self, "Restore shipped settings",
+                            f"This puts back the settings {who} ships. {len(plan.changes)} setting(s) change; "
+                            f"the file is replaced by the shipped copy (your own comments in it go too). "
+                            f"A backup of the current file is made first.", plan, "Restore", self.name_with_id)
+        self.root.wait_window(dialog)
+        if not dialog.result:
+            return
+        try:
+            backup = config_tools.restore_shipped()
+        except config_tools.BackupError as e:
+            messagebox.showerror(TITLE, f"Nothing was changed: {e}.\n\nA backup is required before settings are replaced.")
+            return
+        except (settings_file.SettingsError, OSError) as e:
+            messagebox.showerror(TITLE, f"Nothing was changed: {e}")
+            return
+        self.layout_key = None
+        self.reload_settings()
+        self._say(f"Shipped settings restored ({len(plan.changes)} changed). The previous file is kept as {backup.name}.\n")
+        log(f"settings restore-shipped: {len(plan.changes)} changed; backup {backup.name}")
+
+    # ── folders ─────────────────────────────────────────────────────────────
+    def latest_folder(self):
+        return session_info.find_latest(self.debug_dir)
+
+    def open_folder(self, where):
+        path = where()
+        if path is None or not Path(path).exists():
+            messagebox.showinfo(TITLE, "That folder doesn't exist yet." if path else "There is no session yet.")
+            return
+        try:
+            os.startfile(path)
+        except OSError as e:
+            messagebox.showerror(TITLE, f"Couldn't open {path}: {e}")
+
+    # ── the Session tab ─────────────────────────────────────────────────────
+    def _build_session_tab(self):
+        pad = self.pad
+        row = ttk.Frame(self.ses_tab.inner)
+        row.pack(fill="x", pady=(0, pad // 2))
+        ttk.Button(row, text="Refresh", command=lambda: self.refresh_session(force=True)).pack(side="left")
+        ttk.Button(row, text="Open this session's folder",
+                   command=lambda: self.open_folder(self.latest_folder)).pack(side="left", padx=(pad // 2, 0))
+        self.ses_box = ttk.LabelFrame(self.ses_tab.inner, text="Latest session", padding=pad)
+        self.ses_box.pack(fill="x", padx=(0, pad), pady=(0, pad))
+        self.ses_box.columnconfigure(1, weight=1)
+        self.ses_extra = ttk.LabelFrame(self.ses_tab.inner, text="Timing and retention", padding=pad)
+        self.ses_extra.pack(fill="x", padx=(0, pad), pady=(0, pad))
+        self.ses_extra.columnconfigure(0, weight=1)
+
+    def refresh_session(self, force=False):
+        if not hasattr(self, "ses_box"):
+            return
+        if not force and self.tabs.select() != str(self.ses_tab):
+            return
+        folder = self.latest_folder()
+        sig = (folder.name if folder else None, self.job == "run")
+        if folder:
+            for name in ("actions.csv", "timing_record.txt"):
+                try:
+                    st = (folder / name).stat()
+                    sig += (name, st.st_mtime_ns, st.st_size)
+                except OSError:
+                    sig += (name, None)
+        if not force and sig == self.session_sig:
+            return
+        self.session_sig = sig
+        for frame in (self.ses_box, self.ses_extra):
+            for w in frame.winfo_children():
+                w.destroy()
+        pad = self.pad
+        self.ses_extra.pack_forget()
+        if folder is not None:
+            self.ses_extra.pack(fill="x", padx=(0, pad), pady=(0, pad))
+        if folder is None:
+            self._wrap(ttk.Label(self.ses_box, justify="left", width=1,
+                                 text="No session yet: there is no wave_session folder in " + str(self.debug_dir) + ". "
+                                      "One is made each time the bot runs.")).grid(row=0, column=0, columnspan=2, sticky="ew")
+            return
+        info = session_info.read(folder)
+        rows = session_info.summary_lines(info)
+        for i, (head, text) in enumerate(rows):
+            ttk.Label(self.ses_box, text=head, foreground=GREY).grid(row=i, column=0, sticky="nw", padx=(0, pad))
+            lbl = ttk.Label(self.ses_box, text=text, justify="left", width=1)
+            lbl.grid(row=i, column=1, sticky="ew")
+            self._wrap(lbl)
+        notes = list(info.notes)
+        if self.job == "run":
+            notes.insert(0, "The bot is running now: this reads the newest folder as it is. Press Refresh to read it again.")
+        if notes:
+            lbl = ttk.Label(self.ses_box, text="\n".join("- " + n for n in notes), foreground=AMBER, justify="left", width=1)
+            lbl.grid(row=len(rows) + 1, column=0, columnspan=2,
+                     sticky="ew", pady=(pad // 2, 0))
+            self._wrap(lbl)
+        t = info.timing
+        if t.get("histogram"):
+            top = max(n for _, n in t["histogram"]) or 1
+            lines = [f"{label:>8}  {n:>6}  " + "#" * round(24 * n / top) for label, n in t["histogram"]]
+            hist = tk.Label(self.ses_extra, text="\n".join(["Time between loop ticks (count):"] + lines), justify="left",
+                            anchor="w", font=("Consolas", 9), width=1,
+                            background=ttk.Style().lookup("TFrame", "background") or "SystemButtonFace")
+            hist.grid(row=0, column=0, sticky="ew")
+        elif t:
+            self._wrap(ttk.Label(self.ses_extra, text=info.timing_raw, justify="left", width=1)).grid(row=0, column=0, sticky="ew")
+        else:
+            self._wrap(ttk.Label(self.ses_extra, justify="left", width=1, foreground=GREY,
+                                 text="No end-of-session timing summary for this session.")).grid(row=0, column=0, sticky="ew")
+        if info.gaps:
+            box = self._text_box(self.ses_extra, min(12, 4 * len(info.gaps)))
+            box.grid(row=1, column=0, sticky="ew", pady=(pad // 2, 0))
+            self._fill(box, "\n".join(info.gaps))
 
     # ── profile, game and the smelt group ───────────────────────────────────
     def _refresh_profile(self, force=False, area=None):
@@ -894,6 +1358,7 @@ class App:
                 if not self.closing:
                     self._refresh_profile(force=True)
                     self._controls(force=True)
+                    self.refresh_session(force=True)
         if text:
             self._say("".join(text))
         for e in errors:
@@ -983,8 +1448,11 @@ class App:
         self.btn_stop.configure(text=f"Stop ({winapi.key_name(cfg.QUIT_KEY)})")
         for b in (self.btn_keytest, self.btn_check, self.btn_setup):
             on(b, not busy and not self.settings_error)
+        on(self.btn_folders, True)
         on(self.btn_save, not busy)
         on(self.btn_undo, not busy)
+        for b in self.cfg_buttons:
+            on(b, not busy)
         for target, f in self.fields.items():
             f.enable(not busy and (self.has_routine or target not in SMELT_FIELDS))
 
@@ -1019,9 +1487,61 @@ class App:
         # else: poll() closes the window once the run has stopped
 
     def selftest(self):
-        """For build checks (BLOODHUNT_GUI_SELFTEST): what the window built -> a line of text."""
-        return (f"OK: {len(self.fields)} fields, settings from {settings_file.PATH}, "
-                f"{self.profile_text}; {self._shown.get(self.lbl_game, ('', {}))[0]}")
+        """For build checks (BLOODHUNT_GUI_SELFTEST): what the window built -> a line of text. Raises if the
+        configuration tools, the session reader or the candidate identity don't work in this build."""
+        tabs = [self.tabs.tab(i, "text") for i in range(self.tabs.index("end"))]
+        if tabs != ["Settings", "Experimental", "Advanced", "Configuration", "Session"]:
+            raise RuntimeError(f"unexpected tabs {tabs}")
+        return (f"OK: {len(self.fields)} fields, tabs {'/'.join(tabs)}, settings from {settings_file.PATH}, "
+                f"{self.profile_text}; {self._shown.get(self.lbl_game, ('', {}))[0]}; "
+                f"{self.install.headline()}; {config_selfcheck()}")
+
+
+def config_selfcheck():
+    """Exercise the configuration tools on temporary copies (never the real settings): backup, validated import,
+    restore of the shipped copy, export, a file that must be parsed and not run, and the session reader."""
+    import csv
+    import shutil
+    import tempfile
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        source = settings_file.BUILT_IN if settings_file.BUILT_IN.exists() else settings_file.PATH
+        current = root / "settings.py"
+        shutil.copyfile(source, current)
+        original = current.read_bytes()
+        config_tools.make_backup("selfcheck", current)
+        other = root / "other.py"
+        other.write_bytes(original)
+        wanted = (config_tools.flatten(settings_file.read(current)[1])["F_COOLDOWN"] or 0) + 1
+        settings_file.save({"F_COOLDOWN": wanted}, other)
+        plan = config_tools.plan_import(other, current)
+        if not plan.ok or set(plan.changes) != {"F_COOLDOWN"}:
+            raise RuntimeError(f"import plan wrong: {plan.errors} {list(plan.changes)}")
+        config_tools.apply_changes(plan, "import", current)
+        if config_tools.flatten(settings_file.read(current)[1])["F_COOLDOWN"] != wanted or len(config_tools.list_backups(current)) < 2:
+            raise RuntimeError("import did not apply or did not back up")
+        marker = root / "ran.txt"
+        evil = root / "evil.py"
+        evil.write_bytes(original + f"{chr(10)}open({str(marker)!r}, 'w').write('x'){chr(10)}".encode())
+        if config_tools.plan_import(evil, current).ok or marker.exists():
+            raise RuntimeError("a file with code was not refused")
+        if settings_file.BUILT_IN.exists():
+            config_tools.restore_shipped(path=current)
+            if current.read_bytes() != settings_file.BUILT_IN.read_bytes():
+                raise RuntimeError("restore did not put the shipped copy back")
+        exported = config_tools.export_to(root / "out.py", current)
+        if exported.read_bytes() != current.read_bytes():
+            raise RuntimeError("export differs")
+        debug = root / "debug" / "wave_session_20260101_000000_000"
+        debug.mkdir(parents=True)
+        with (debug / "actions.csv").open("w", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["seconds", "match", "intent", "status", "details"])
+            writer.writerow(["1", "1", "", "terminated", "ABORTED: operator stop."])
+        info = session_info.read(session_info.find_latest(root / "debug"))
+        if info.end_text != "ABORTED: operator stop.":
+            raise RuntimeError("session reader failed")
+    return "configuration tools OK (backup, import, restore, export, refusal, session reader)"
 
 
 def main(profile_name=None):

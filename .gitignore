@@ -22,3 +22,6 @@ profiles/*/routines/
 
 # Owner-supplied Arcana Store screenshots and their label manifest: private (UID, name), never committed
 tests/fixtures/arcana_private/
+
+# Automatic settings backups made by the window (A13)
+settings_backups/
