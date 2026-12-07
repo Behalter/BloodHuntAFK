@@ -13,6 +13,9 @@ the rest of the session and is reported once; it never propagates.
 import csv
 from collections import deque
 from math import isfinite
+from pathlib import Path
+
+from scripts.diag_retention import RecentRows
 
 FIELDS = (
     "seconds", "match", "trigger",
@@ -68,10 +71,13 @@ def _fmt(name, value):
 
 class DetectorTrace:
     def __init__(self, path, *, pre_rows=60, post_rows=240, max_rows=2000,
-                 unknown_run=4, calm_rows=20, on_error=None):
+                 unknown_run=4, calm_rows=20, on_error=None, recent_rows=1500):
         if min(pre_rows, post_rows, max_rows, unknown_run, calm_rows) < 1:
             raise ValueError("trace bounds must be positive")
         self.path = path
+        # A12: rows after the cap go to a fixed-size recent ring (detector_trace_recent.csv) instead of being dropped.
+        self.recent = RecentRows(Path(path).with_name(Path(path).stem + "_recent.csv"), FIELDS, recent_rows,
+                                 on_error=on_error) if recent_rows else None
         self.post_rows, self.max_rows = post_rows, max_rows
         self.unknown_run, self.calm_rows = unknown_run, calm_rows
         self.on_error = on_error
@@ -139,6 +145,8 @@ class DetectorTrace:
                 if self.calm >= self.calm_rows or self.sequence > self.active_until:
                     self.active_until = 0
                 self._write_pending()
+                if not self.active_until and self.recent is not None:
+                    self.recent.flush()
         except Exception as exc:
             self._fail(exc)
 
@@ -149,6 +157,16 @@ class DetectorTrace:
         except Exception:
             pass
         self._file = self._writer = None
+        try:
+            if self.recent is not None:
+                self.recent.flush()
+        except Exception:
+            pass
+
+    def retention_text(self):
+        """For the session summary: what the head file and the recent ring hold. Never raises."""
+        recent = self.recent.text() if self.recent is not None else "no recent ring"
+        return f"{self.rows_written} of {self.max_rows} head rows; {recent}"
 
     # -- internals ------------------------------------------------------------
     @staticmethod
@@ -169,26 +187,29 @@ class DetectorTrace:
         self._write_pending()
 
     def _write_pending(self):
-        if self.rows_written >= self.max_rows:
-            return
         rows = [(n, r) for n, r in self.ring if n > self.written_to]
         if not rows:
             return
-        if self._writer is None:
-            self._file = open(self.path, "x", newline="", encoding="utf-8")
-            self._writer = csv.writer(self._file)
-            self._writer.writerow(FIELDS)
         for index, (n, values) in enumerate(rows):
-            if self.rows_written >= self.max_rows:
-                break
+            if self.rows_written >= self.max_rows and self.recent is None:
+                break                   # no recent ring: the original behaviour, rows past the cap are dropped
             if self._pending_trigger and index == len(rows) - 1:
                 # Tag the most recent frame: the pre-roll before it is context.
                 values = dict(values, trigger=self._pending_trigger)
                 self._pending_trigger = ""
-            self._writer.writerow([_fmt(name, values[name]) for name in FIELDS])
-            self.rows_written += 1
+            formatted = [_fmt(name, values[name]) for name in FIELDS]
+            if self.rows_written < self.max_rows:
+                if self._writer is None:
+                    self._file = open(self.path, "x", newline="", encoding="utf-8")
+                    self._writer = csv.writer(self._file)
+                    self._writer.writerow(FIELDS)
+                self._writer.writerow(formatted)
+                self.rows_written += 1
+            else:
+                self.recent.add(formatted)
             self.written_to = n
-        self._file.flush()
+        if self._file is not None:
+            self._file.flush()
 
     def _fail(self, exc):
         self.disabled = True

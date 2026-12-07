@@ -38,6 +38,7 @@ from pathlib import Path
 import numpy as np
 
 from scripts import arcana_offline_readers as rd
+from scripts.diag_retention import RecentRows
 
 DIGITS_RELATIVE = Path("profiles") / "16x9" / "arcana_templates.npz"
 FIELDS = ("seconds", "match", "event", "visit", "visit_in_match", "detail",
@@ -130,9 +131,12 @@ def decide_balance(scores):
 
 # ----------------------------------------------------------------------------------------------------- the observer
 class ArcanaObserver:
-    def __init__(self, path, *, digits=None, reader=None, on_error=None, max_rows=MAX_ROWS):
+    def __init__(self, path, *, digits=None, reader=None, on_error=None, max_rows=MAX_ROWS, recent_rows=MAX_ROWS):
         self.path, self.digits, self.reader = path, digits, reader
         self.on_error, self.max_rows = on_error, max_rows
+        # A12: rows after the cap go to a fixed-size recent ring (arcana_trace_recent.csv) instead of being dropped.
+        self.recent = RecentRows(Path(path).with_name(Path(path).stem + "_recent.csv"), FIELDS, recent_rows,
+                                 on_error=on_error) if recent_rows else None
         self.disabled = False
         self.rows_written = 0
         self.visits = 0                       # visits opened this session
@@ -176,6 +180,16 @@ class ArcanaObserver:
         except Exception:
             pass
         self._file = self._writer = None
+        try:
+            if self.recent is not None:
+                self.recent.flush()
+        except Exception:
+            pass
+
+    def retention_text(self):
+        """For the session summary: what the head file and the recent ring hold. Never raises."""
+        recent = self.recent.text() if self.recent is not None else "no recent ring"
+        return f"{self.rows_written} of {self.max_rows} head rows; {recent}"
 
     # internals
     def _safe(self, fn, *args):
@@ -193,17 +207,23 @@ class ArcanaObserver:
                     pass
 
     def _write(self, now, event, detail="", **extra):
+        if self.rows_written >= self.max_rows and self.recent is None:
+            return
+        values = {"seconds": now, "match": self.match, "event": event, "visit": self.visits or "",
+                  "visit_in_match": self.visits_by_match.get(self.match, 0) or "", "detail": detail,
+                  "runtime_match": self.runtime_match, "attribution": self.basis}
+        values.update(extra)
+        formatted = [self._fmt(values.get(name)) for name in FIELDS]
         if self.rows_written >= self.max_rows:
+            self.recent.add(formatted)                  # past the cap: the recent ring, written at the end of each visit
+            if event == "visit_close":
+                self.recent.flush()
             return
         if self._writer is None:
             self._file = open(self.path, "x", newline="", encoding="utf-8")
             self._writer = csv.writer(self._file)
             self._writer.writerow(FIELDS)
-        values = {"seconds": now, "match": self.match, "event": event, "visit": self.visits or "",
-                  "visit_in_match": self.visits_by_match.get(self.match, 0) or "", "detail": detail,
-                  "runtime_match": self.runtime_match, "attribution": self.basis}
-        values.update(extra)
-        self._writer.writerow([self._fmt(values.get(name)) for name in FIELDS])
+        self._writer.writerow(formatted)
         self._file.flush()
         self.rows_written += 1
 

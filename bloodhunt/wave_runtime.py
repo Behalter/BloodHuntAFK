@@ -296,6 +296,12 @@ def run(profile, refit, keys, status, start_delay):
     chrono_diag = ChronoMatchDiagnostics(match) if chrono is not None else None   # D1/D2: observation only
     outcome = "STOPPED: MAX_HOURS reached."
     trace = storage_observer = boss_cue = startup_shadow = startup_adopter = arcana_observer = arcana_planner = None
+    try:                                                            # A12 diagnostics: observation only, never a decision
+        from scripts.loop_timing import LoopTiming
+        timing = LoopTiming()
+    except Exception as exc:
+        timing = None
+        app_log(f"loop timing unavailable: {type(exc).__name__}")
     arcana_actions_pending = False
     last_f_at = None
     try:
@@ -410,6 +416,28 @@ def run(profile, refit, keys, status, start_delay):
                 chrono_diag.emitted = True
                 log("chrono", "match_summary", chrono_diag.summary(ended_by, reason))
 
+            def diagnostic_note(kind, seconds, text):
+                """A12: one line to bot.log and to timing_record.txt in the session folder. Deliberately NOT an actions.csv row,
+                so the action log (what the runtime decided and did) is unchanged. Failure-isolated; never alters a decision."""
+                try:
+                    line = f"{kind} [{args.output.name}] {seconds:.2f}s: {text}"
+                    app_log(line)
+                    with open(args.output / "timing_record.txt", "a", encoding="utf-8") as handle:
+                        handle.write(line + chr(10))
+                except Exception:
+                    pass
+
+            def retention_text():
+                """A12: what the bounded traces kept and dropped; observation only, never raises."""
+                parts = []
+                for label, owner in (("detector_trace", trace), ("arcana_trace", arcana_observer)):
+                    try:
+                        if owner is not None:
+                            parts.append(f"{label} {owner.retention_text()}")
+                    except Exception:
+                        pass
+                return ("; " + "; ".join(parts)) if parts else ""
+
             while not time_limit():
                 tick = time.monotonic()
                 now = tick - start
@@ -484,7 +512,11 @@ def run(profile, refit, keys, status, start_delay):
                     break
                 if last is not None and tick - last > 2.5:
                     outcome = "ABORTED: observation gap."
+                    if timing is not None:
+                        diagnostic_note("gap_diagnostic", now, timing.gap_text(tick, last))   # measured values only
                     break
+                if timing is not None:
+                    timing.tick(tick, last, now)
                 last = tick
                 area = winapi.game_area()
                 screen.refresh()
@@ -1459,10 +1491,16 @@ def run(profile, refit, keys, status, start_delay):
                     last_heal = time.monotonic()
                     log("heal", "attempt", "observed combat cooldown; not HUD acknowledged")
 
-                if not wait(max(0, (0.12 if arcana_planner is not None and arcana_planner.fast else 0.5)
-                                - (time.monotonic() - tick))):
+                wait_asked = max(0, (0.12 if arcana_planner is not None and arcana_planner.fast else 0.5)
+                                 - (time.monotonic() - tick))
+                wait_from = time.monotonic()
+                if timing is not None:
+                    timing.work_done(wait_from)
+                if not wait(wait_asked):
                     outcome = "ABORTED: operator stop."
                     break
+                if timing is not None:
+                    timing.waited(wait_asked, wait_from, time.monotonic())
 
             if pending is not None:
                 log(pending[0], "unacknowledged", outcome)
@@ -1477,6 +1515,8 @@ def run(profile, refit, keys, status, start_delay):
                 arcana_observer.finish(time.monotonic() - start, outcome)
             if arcana_planner is not None:
                 arcana_planner.finish(time.monotonic() - start, outcome)
+            if timing is not None:
+                diagnostic_note("timing_summary", time.monotonic() - start, timing.summary_text() + retention_text())
             log("", "terminated", outcome)
     except KeyboardInterrupt:
         outcome = "ABORTED: Ctrl+C."

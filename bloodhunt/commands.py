@@ -275,6 +275,29 @@ def wave_check():
     chrono = ChronoDetector.load(chrono_bundle)
     print(f"PASS: Chrono Rush runtime imports and {len(chrono.templates)} recognition templates.")
     print(f"Bundle: {chrono_bundle}")
+    # A12 session diagnostics: the timing record and the bounded recent rows work inside this build. A throwaway
+    # folder is used and removed; nothing is written to the session or install folders. Observation only.
+    import csv
+    import tempfile
+    from scripts.diag_retention import RecentRows
+    from scripts.loop_timing import LoopTiming
+    timing = LoopTiming()
+    timing.tick(0., None)
+    timing.work_done(.1)
+    timing.waited(.4, .1, .5)
+    gap = timing.gap_text(3.6, 0.)
+    if "measured gap 3.60s" not in gap or "not determined" not in gap or timing.disabled:
+        raise RuntimeError(f"loop timing check failed: {gap}")
+    with tempfile.TemporaryDirectory() as folder:
+        ring = RecentRows(Path(folder) / "recent.csv", ("a", "b"), 3)
+        for i in range(5):
+            ring.add((i, "x"))
+        ring.flush()
+        with open(Path(folder) / "recent.csv", newline="", encoding="utf-8") as handle:
+            kept = list(csv.reader(handle))
+    if kept != [["a", "b"], ["2", "x"], ["3", "x"], ["4", "x"]] or ring.dropped != 2:
+        raise RuntimeError(f"bounded recent rows check failed: {kept}")
+    print("PASS: Session diagnostics import; loop timing record and bounded recent rows work (observation only, temporary files removed).")
 
 
 # ── Command line ────────────────────────────────────────────────────────────
