@@ -1,0 +1,267 @@
+# A12 candidate (observation-only session diagnostics: an observation-gap record, bounded trace retention, a loop timing
+# summary; A11 plus diagnostic modules, no change to any decision, setting, recognition, recovery, transaction or threshold).
+# An UNPUBLISHED, EXPERIMENTAL test candidate: the RC3, S1, S1b, S2 and A1 to A11 workflows, branches and artifacts stay
+# exactly as they were. A downloadable TEST artifact: never installed automatically, never published, no tag, no release,
+# no merge into main. Every experimental and authorization setting ships OFF (the build fails otherwise: fourteen);
+# no live stage is authorized by building this.
+#
+# It is built only from a push to the dedicated branch `candidate/a12` (or a manual run). The artifact name carries the
+# source commit, so it cannot be mistaken for A11 (source 0c141c8, elevated artifact 15990994770), A10 (c54d07e, 15974490091),
+# A9 (ccc76f9, 15964293564), A8 (8a46cda, 15916923705), A7 (8e1cdf9, 15913056113), A6 (f02aa08, 15805576582), the frozen RC3
+# (51965f6, 15413531109) or S2 (d14ec1218, 15679264881), which this workflow never touches. The difference gate below fails the
+# build if any file outside the listed diagnostic files differs from A11, if anything shipped (profiles, bundles, data, spec,
+# build, settings) changed, or if the watchdog line or the clock restarts in the runtime changed. The same regressions and
+# frozen checks as A11 run first, plus the diagnostics checks.
+name: A12 candidate
+
+on:
+  push:
+    branches: ["candidate/a12"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a12-candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RC3_SOURCE: 51965f6210669ac6542154217924364586991533
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Identify the source
+        shell: pwsh
+        run: |
+          $short = $env:GITHUB_SHA.Substring(0, 7)
+          Add-Content $env:GITHUB_ENV "SHORT=$short"
+          Write-Host "A12 source commit: $env:GITHUB_SHA"
+          git merge-base --is-ancestor 0c141c8e93c02f793f9cdc6dacf0cb797ab60604 HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The A11 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor c54d07e224bdd89a9c854a5120989bc5fdee6858 HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The A10 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor ccc76f957211f98d5f1d412bd29c704827110652 HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The A9 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor 8a46cda1f0034a4241b890ab5e1a0cc147cd9feb HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The A8 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor f02aa0854aab0d53508576e8149aa2d9b16ab173 HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The A6 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor 8e1cdf98553c3b8cebbcd1588d6937f296a5b7bb HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The A7 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor 82b15190258481a22f274484c33f8e70b8024077 HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The A5 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor 4ab4c9310d2c81ffc6cbc75368df8be9a35f698d HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The A4 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor d14ec1218f6e99a7a7054b46be9ac3cadda95577 HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The accepted S2 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor 66499e511454bfab15b7ddfee6b08f82831f3355 HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The A3 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor 6aa854e35a94c1138dc0718549a93187c69d6b0c HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The accepted A2 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor b49804c087e81a8c99d917f46202925caea9a51b HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The accepted A1 source is not an ancestor of this commit" }
+          git merge-base --is-ancestor $env:RC3_SOURCE HEAD
+          if ($LASTEXITCODE -ne 0) { throw "The frozen RC3 source is not an ancestor of this commit" }
+          # The frozen RC3 runtime must be reachable unchanged in history: its commit object is intact.
+          if ((git cat-file -t $env:RC3_SOURCE) -ne "commit") { throw "RC3 source commit missing" }
+      - name: A12 differs from A11 only in the diagnostic files, tests, documents and its workflow
+        shell: pwsh
+        run: |
+          $a11 = "0c141c8e93c02f793f9cdc6dacf0cb797ab60604"
+          $changed = git diff --name-only $a11 HEAD
+          Write-Host ($changed -join "`n")
+          $allowed = "^(bloodhunt/wave_runtime\.py$|bloodhunt/commands\.py$|scripts/(loop_timing|diag_retention|detector_trace|arcana_observer)\.py$|BOT_NOTES\.md$|tests/|docs/|\.github/workflows/a12-candidate\.yml$)"
+          foreach ($f in $changed) {
+            if ($f -notmatch $allowed) { throw "A12 changes a file outside the diagnostics scope: $f" }
+          }
+          git diff --quiet $a11 HEAD -- BloodHuntAFK.spec data requirements.txt requirements-build.txt build.ps1 bloodhunt/settings.py bloodhunt/profiles.py bloodhunt/routines.py profiles
+          if ($LASTEXITCODE -ne 0) { throw "A12 changes the spec, the data, the requirements, the build, the settings, the routines or a profile file relative to A11" }
+          # The watchdog line and every restart of the observation clock are untouched in the runtime.
+          $before = (git show "${a11}:bloodhunt/wave_runtime.py") -join "`n"
+          $after = Get-Content bloodhunt/wave_runtime.py -Raw
+          foreach ($needle in @("tick - last > 2.5", "last = None", "last = tick", 'outcome = "ABORTED: observation gap."')) {
+            $b = [regex]::Matches($before, [regex]::Escape($needle)).Count
+            $a = [regex]::Matches($after, [regex]::Escape($needle)).Count
+            if ($b -eq 0 -or $a -ne $b) { throw "A12 changes the observation watchdog: '$needle' appears $a times, A11 had $b" }
+          }
+          $a8 = "8a46cda1f0034a4241b890ab5e1a0cc147cd9feb"
+          git diff --quiet $a8 HEAD -- scripts/chrono_detector.py BloodHuntAFK.spec data requirements.txt requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { throw "A12 changes the Chrono detector, the spec, the shipped data or the requirements relative to A8" }
+          $hash = (Get-FileHash profiles/16x9/chrono_templates.npz -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne "d635bcad7d2c79f7e8a408a890e5b88fab49414c2be329ca913ed51a9d8a4bd4") { throw "The Chrono reference bundle is not the frozen A6/A7/A8 one: $hash" }
+          $lobby = (Get-FileHash profiles/16x9/lobby_smelt_templates.npz -Algorithm SHA256).Hash.ToLower()
+          if ($lobby -ne "00324bb9c6582d536c2ee67d3d10f0d205a6ef211c40b3e70ccf210aecf429a6") { throw "The lobby bundle is not the A9/A10/A11 one: $lobby" }
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { throw "venv failed" }
+          & .venv/Scripts/python.exe -m pip install -r requirements.txt -r requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { throw "pip failed" }
+      - name: Compile and run all offline regressions
+        shell: pwsh
+        run: |
+          & .venv/Scripts/python.exe -m compileall -q bloodhunt scripts tests
+          if ($LASTEXITCODE -ne 0) { throw "compileall failed" }
+          & .venv/Scripts/python.exe -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { throw "regressions failed" }
+          & .venv/Scripts/python.exe BloodHuntAFK.py wave-check
+          if ($LASTEXITCODE -ne 0) { throw "source wave-check failed" }
+      - name: Build non-elevated validation executable
+        shell: pwsh
+        run: ./build.ps1 -Version "a12-$env:SHORT-validation" -NoAdmin
+      - name: Check the frozen build (recognition, settings, experimental modules)
+        shell: pwsh
+        run: |
+          $out = Resolve-Path dist/BloodHuntAFK
+          $settings = Join-Path $out settings.py
+          $original = [IO.File]::ReadAllBytes($settings)
+          try {
+            # 1. The frozen console migrates a legacy settings file and finds every recognition template.
+            $legacy = "WAVE_AWARE = True`r`nWAVE_AUTHORIZED_TEST = True`r`nSMELT_RATING = 6500`r`nMAX_HOURS = 0`r`n"
+            [IO.File]::WriteAllText($settings, $legacy, [Text.UTF8Encoding]::new($false))
+            $p = Start-Process -FilePath (Join-Path $out BloodHuntAFK-console.exe) -ArgumentList "wave-check" -WorkingDirectory $out -NoNewWindow -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/wave-check.txt" -RedirectStandardError "$env:RUNNER_TEMP/wave-check-error.txt"
+            $report = Get-Content "$env:RUNNER_TEMP/wave-check.txt" -Raw
+            Write-Host $report
+            Get-Content "$env:RUNNER_TEMP/wave-check-error.txt"
+            if ($p.ExitCode -ne 0) { throw "Frozen wave-check failed: $($p.ExitCode)" }
+            if ($report -notmatch "19 recognition templates" -or $report -notmatch "12 recognition templates" -or $report -notmatch "3 ability recognition templates") { throw "Missing recognition check" }
+            if ($report -notmatch "PASS: Session diagnostics import; loop timing record and bounded recent rows work") { throw "The frozen executable did not pass the session diagnostics check" }
+            $updated = [IO.File]::ReadAllText($settings)
+            if (-not $updated.StartsWith($legacy) -or $updated -notmatch "WAVE_CHRONO = False") { throw "Frozen settings migration failed" }
+            # 2. The frozen console accepts a settings file with the experimental flags switched ON.
+            $flags = $legacy + "WAVE_STARTUP_ADOPT = True`r`nWAVE_STARTUP_SHADOW = True`r`nWAVE_DEFEAT = True`r`nWAVE_STARTUP_ADVANCE = True`r`nWAVE_STARTUP_HERO = True`r`nWAVE_ARCANA_OBSERVE = True`r`nWAVE_ARCANA_PLAN = True`r`nWAVE_ARCANA_BUY = True`r`nWAVE_CHRONO_LOBBY_SMELT = True`r`nARCANA_KEY = 'g'`r`n"
+            [IO.File]::WriteAllText($settings, $flags, [Text.UTF8Encoding]::new($false))
+            $p = Start-Process -FilePath (Join-Path $out BloodHuntAFK-console.exe) -ArgumentList "wave-check" -WorkingDirectory $out -NoNewWindow -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/wave-check2.txt" -RedirectStandardError "$env:RUNNER_TEMP/wave-check2-error.txt"
+            if ($p.ExitCode -ne 0) { throw "Frozen wave-check failed with the experimental flags on: $($p.ExitCode)" }
+            $updated = [IO.File]::ReadAllText($settings)
+            foreach ($flag in @("WAVE_STARTUP_ADOPT", "WAVE_STARTUP_SHADOW", "WAVE_DEFEAT", "WAVE_STARTUP_ADVANCE", "WAVE_STARTUP_HERO", "WAVE_ARCANA_OBSERVE", "WAVE_ARCANA_PLAN", "WAVE_ARCANA_BUY", "WAVE_CHRONO_LOBBY_SMELT")) {
+              if ($updated -notmatch "$flag = True") { throw "Experimental flag $flag was altered by the frozen console" }
+            }
+          } finally {
+            [IO.File]::WriteAllBytes($settings, $original)
+          }
+          # 3. The modules the runtime imports only when a flag is on are inside the frozen archive.
+          $toc = Get-Content "build/BloodHuntAFK/PYZ-00.toc" -Raw
+          foreach ($module in @("scripts.startup_adopter", "scripts.startup_adoption", "scripts.startup_classifier", "scripts.startup_shadow", "scripts.chrono_diagnostics", "scripts.defeat_marker", "scripts.arcana_observer", "scripts.loop_timing", "scripts.diag_retention", "scripts.arcana_offline_readers", "scripts.arcana_planner", "scripts.arcana_buyer", "scripts.arcana_cards", "scripts.lobby_smelt")) {
+            if ($toc -notmatch [regex]::Escape("'$module'")) { throw "Frozen archive lacks $module" }
+          }
+          foreach ($bundle in @("wave_templates.npz", "chrono_templates.npz", "arcana_templates.npz", "arcana_cards.npz", "lobby_smelt_templates.npz")) {
+            if ((Get-FileHash "profiles/16x9/$bundle" -Algorithm SHA256).Hash -ne (Get-FileHash (Join-Path $out "profiles/16x9/$bundle") -Algorithm SHA256).Hash) { throw "Bundle mismatch: $bundle" }
+          }
+          # 4. The shipped wave bundle carries the defeat header (the optional entry that WAVE_DEFEAT needs).
+          & .venv/Scripts/python.exe -c "from scripts import defeat_marker as d; import sys; sys.exit(0 if d.load_optional(r'dist/BloodHuntAFK/profiles/16x9/wave_templates.npz') is not None else 1)"
+          if ($LASTEXITCODE -ne 0) { throw "The shipped wave bundle has no defeat header" }
+          # 5. The shipped Arcana reference digits load and hold exactly the digits the observer was validated with.
+          & .venv/Scripts/python.exe -c "from scripts import arcana_observer as a; import sys; d = a.load_digits(r'dist/BloodHuntAFK/profiles/16x9/arcana_templates.npz'); sys.exit(0 if d is not None and sorted(d) == ['0', '1', '2', '4', '5'] and a.FIELDS[-2:] == ('runtime_match', 'attribution') else 1)"
+          if ($LASTEXITCODE -ne 0) { throw "The shipped Arcana reference digits are missing or unusable, or the observer lacks the attribution columns" }
+          # 6. The shipped card references and the owner-approved order load and are consistent with the readers.
+          if ((Get-FileHash "data/arcana/thor_preference_order.json" -Algorithm SHA256).Hash -ne (Get-FileHash (Join-Path $out "data/arcana/thor_preference_order.json") -Algorithm SHA256).Hash) { throw "Order file mismatch" }
+          & .venv/Scripts/python.exe -c "from scripts import arcana_cards as c, arcana_buyer as b; import sys; r = c.load_cards(r'dist/BloodHuntAFK/profiles/16x9/arcana_cards.npz'); o = b.load_order(r'dist/BloodHuntAFK/data/arcana/thor_preference_order.json'); sys.exit(0 if len(r) == 11 and sorted(r) == sorted(o) else 1)"
+          if ($LASTEXITCODE -ne 0) { throw "The shipped card references or order file are missing, unusable or inconsistent" }
+          # 7. The D-A3-1 corrections are in the shipped modules' source and carry their defaults.
+          & .venv/Scripts/python.exe -c "from scripts import arcana_buyer as b, arcana_cards as c; import sys; k = b.Config(); sys.exit(0 if k.badge_hold == 1.0 and k.balance_wait == 1.2 and hasattr(c, 'badge_visible') and hasattr(c, 'hud_label_present') else 1)"
+          if ($LASTEXITCODE -ne 0) { throw "The D-A3-1 corrections are missing or their defaults changed" }
+          # 8. The D-A4-2 visit-window gate is in the shipped runtime and closes the two tap states.
+          & .venv/Scripts/python.exe -c "from bloodhunt import wave_runtime as w; import sys; sys.exit(0 if (w.visit_window_open('preparation','active',None) is False and w.visit_window_open('combat','ready',None) is False and w.visit_window_open('combat','cooldown',None) is True) else 1)"
+          if ($LASTEXITCODE -ne 0) { throw "The D-A4-2 visit-window gate is missing or wrong" }
+          # 9. The D-A5-1 close wait is in the shipped buyer and carries its default.
+          & .venv/Scripts/python.exe -c "from scripts import arcana_buyer as b; import sys; k = b.Config(); sys.exit(0 if k.autoclose_wait == 2.5 and hasattr(b.Buyer, '_closing_by_itself') else 1)"
+          if ($LASTEXITCODE -ne 0) { throw "The D-A5-1 close wait is missing or its default changed" }
+          # 10. The shipped Chrono bundle is byte-identical to A6's; the nine-phase evaluation and the BUG-007 threshold are in the shipped detector.
+          if ((Get-FileHash "dist/BloodHuntAFK/profiles/16x9/chrono_templates.npz" -Algorithm SHA256).Hash.ToLower() -ne "d635bcad7d2c79f7e8a408a890e5b88fab49414c2be329ca913ed51a9d8a4bd4") { throw "The shipped Chrono bundle is not the A6 one" }
+          & .venv/Scripts/python.exe -c "from scripts import chrono_detector as c; import sys; sys.exit(0 if (len(c.PHASES) == 9 and hasattr(c.ChronoDetector, '_card_at_other_phases') and c.PHASE_SIZE == (1080, 1920)) else 1)"
+          if ($LASTEXITCODE -ne 0) { throw "The nine-phase card evaluation is missing from the detector" }
+          # 11. The shipped lobby smelting bundle loads (gates, box digits, the retained heading digits 0-8) and the plan composes from the shipped profile with no heading check: no extra navigation, a rating with a 9 composes, the optional check still builds its two steps.
+          & .venv/Scripts/python.exe -c "from scripts import lobby_smelt as l; from bloodhunt.profiles import Profile; import sys; g = l.LobbyGates.load(r'dist/BloodHuntAFK/profiles/16x9/lobby_smelt_templates.npz'); p = Profile('16x9'); e, r = p.lobby_entry, p.routines['storage_full']; a = l.compose(e, r, '4500'); b = l.compose(e, r, '4999'); c = l.compose(e, r, '4500', applied_check=True); n = lambda x: [s['name'] for s in x]; ok = g is not None and sorted(g.heading_digits()) == list('012345678') and l.APPLIED_RATING_CHECK is False and a is not None and b is not None and 'Reopen filter' not in n(a) and 'Confirm applied' not in n(a) and 'Reopen filter' in n(c) and l.compose(e, r, '45000') is None; sys.exit(0 if ok else 1)"
+          if ($LASTEXITCODE -ne 0) { throw "The shipped lobby smelting bundle is missing or unusable, or the lobby plan is not the shared routine without the heading check" }
+          $src = Get-Content scripts/chrono_detector.py -Raw
+          if (-not $src.Contains("zero = fixed('zero') >= .88") -or $src.Contains("fixed('zero') >= .80")) { throw "The BUG-007 event-page zero threshold (0.88) is missing from the detector" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BloodHuntAFK-v1.5-A12-${{ env.SHORT }}-validation-no-admin
+          path: dist/BloodHuntAFK-a12-${{ env.SHORT }}-validation.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build the administrator-enabled A12 candidate
+        shell: pwsh
+        run: ./build.ps1 -Version "v1.5-a12-$env:SHORT"
+      - name: Verify the shipped settings are default OFF
+        shell: pwsh
+        run: |
+          $text = [IO.File]::ReadAllText("dist/BloodHuntAFK/settings.py")
+          foreach ($name in @("WAVE_AWARE", "WAVE_AUTHORIZED_TEST", "WAVE_HEAL", "WAVE_CHRONO", "WAVE_BOSS_PHASE", "WAVE_STARTUP_SHADOW", "WAVE_STARTUP_ADOPT", "WAVE_DEFEAT", "WAVE_STARTUP_ADVANCE", "WAVE_STARTUP_HERO", "WAVE_ARCANA_OBSERVE", "WAVE_ARCANA_PLAN", "WAVE_ARCANA_BUY", "WAVE_CHRONO_LOBBY_SMELT")) {
+            if ($text -notmatch "(?m)^$name\s*=\s*False\b") { throw "Shipped settings.py does not default $name to False" }
+          }
+          Write-Host "All fourteen experimental or authorization settings default to False."
+      - name: Add the A12 documents and manifest, then repackage
+        shell: pwsh
+        run: |
+          $out = "dist/BloodHuntAFK"
+          Copy-Item docs/A12_CANDIDATE.md "$out/A12_README.md" -ErrorAction Stop
+          Copy-Item docs/CHRONO_EVIDENCE_PROCEDURE.md "$out/A12_CHRONO_TEST.md" -ErrorAction Stop
+          $rows = foreach ($f in @("BloodHuntAFK.exe", "BloodHuntAFK-console.exe", "settings.py", "profiles/16x9/wave_templates.npz", "profiles/16x9/chrono_templates.npz", "profiles/16x9/arcana_templates.npz", "profiles/16x9/arcana_cards.npz", "profiles/16x9/lobby_smelt_templates.npz", "data/arcana/thor_preference_order.json", "A12_README.md", "A12_CHRONO_TEST.md")) {
+            $h = (Get-FileHash (Join-Path $out $f) -Algorithm SHA256).Hash.ToLower()
+            "$h  $f"
+          }
+          $lines = @(
+            "Blood Hunt AFK - A12 candidate (observation-only session diagnostics: observation-gap record, bounded trace retention, loop timing summary; A11 plus diagnostic modules, no change to any decision; EXPERIMENTAL, unpublished test build; every experimental setting is OFF by default; the change has not run on the real game; no live stage is authorized by this package)",
+            "",
+            "Source commit  : $env:GITHUB_SHA",
+            "Built from     : $env:GITHUB_REF_NAME",
+            "Workflow run   : $env:GITHUB_RUN_ID (attempt $env:GITHUB_RUN_ATTEMPT), $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID",
+            "Built (UTC)    : $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm'))",
+            "Frozen RC3     : source $env:RC3_SOURCE, elevated artifact 15413531109 - separate and not modified by this build",
+            "S2            : source d14ec1218f6e99a7a7054b46be9ac3cadda95577, elevated artifact 15679264881 - separate and not modified by this build",
+            "A1            : source b49804c087e81a8c99d917f46202925caea9a51b, elevated artifact 15687823689 - separate and not modified by this build",
+            "A2            : source 6aa854e35a94c1138dc0718549a93187c69d6b0c, elevated artifact 15729682237 - separate and not modified by this build",
+            "A3            : source 66499e511454bfab15b7ddfee6b08f82831f3355, elevated artifact 15764770573 - separate and not modified by this build",
+            "A4            : source 4ab4c9310d2c81ffc6cbc75368df8be9a35f698d, elevated artifact 15784892704 - separate and not modified by this build",
+            "A11           : source 0c141c8e93c02f793f9cdc6dacf0cb797ab60604, elevated artifact 15990994770 - separate and not modified by this build; A12 differs from A11 only in the observation-only diagnostic files (see A12_README.md)",
+            "A10           : source c54d07e224bdd89a9c854a5120989bc5fdee6858, elevated artifact 15974490091 - separate and not modified by this build; A11 differs from A10 by one line in bloodhunt/wave_runtime.py (see A12_README.md)",
+            "A9            : source ccc76f957211f98d5f1d412bd29c704827110652, elevated artifact 15964293564 - separate and not modified by this build",
+            "A8            : source 8a46cda1f0034a4241b890ab5e1a0cc147cd9feb, elevated artifact 15916923705 - separate and not modified by this build",
+            "A7            : source 8e1cdf98553c3b8cebbcd1588d6937f296a5b7bb, elevated artifact 15913056113 - separate and not modified by this build; A8 differs only in scripts/chrono_detector.py (the event-page zero threshold; chrono_templates.npz byte-identical); A8 itself is unchanged by A11",
+            "A6            : source f02aa0854aab0d53508576e8149aa2d9b16ab173, elevated artifact 15805576582 - separate and not modified by this build",
+            "A5            : source 82b15190258481a22f274484c33f8e70b8024077, elevated artifact 15802750178 - separate and not modified by this build",
+            "Default OFF    : WAVE_AWARE, WAVE_AUTHORIZED_TEST, WAVE_HEAL, WAVE_CHRONO, WAVE_BOSS_PHASE, WAVE_STARTUP_SHADOW, WAVE_STARTUP_ADOPT, WAVE_DEFEAT, WAVE_STARTUP_ADVANCE, WAVE_STARTUP_HERO, WAVE_ARCANA_OBSERVE, WAVE_ARCANA_PLAN, WAVE_ARCANA_BUY, WAVE_CHRONO_LOBBY_SMELT (verified False in the shipped settings.py)",
+            "Install        : unzip into a NEW folder, never over A11, A10, A9, A8, A7, A6 or RC3. Roll back: delete the folder. See A12_README.md.",
+            "",
+            "SHA-256 of the files in this package:"
+          ) + $rows
+          [IO.File]::WriteAllLines((Join-Path $out "A12_MANIFEST.txt"), $lines, [Text.UTF8Encoding]::new($false))
+          $zip = "dist/BloodHuntAFK-v1.5-A12-$env:SHORT-admin.zip"
+          for ($try = 1; ; $try++) {
+            if (Test-Path $zip) { Remove-Item $zip -ErrorAction Stop }
+            try { Compress-Archive -Path $out -DestinationPath $zip -ErrorAction Stop; break }
+            catch { if ($try -ge 10) { throw }; Start-Sleep -Seconds 3 }
+          }
+          Get-Content (Join-Path $out "A12_MANIFEST.txt") | ForEach-Object { Write-Host $_ }
+      - name: Check the A12 archive
+        shell: pwsh
+        run: |
+          $zip = "dist/BloodHuntAFK-v1.5-A12-$env:SHORT-admin.zip"
+          Add-Type -AssemblyName System.IO.Compression
+          $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
+          try {
+            foreach ($suffix in @("BloodHuntAFK.exe", "BloodHuntAFK-console.exe", "settings.py", "wave_templates.npz", "chrono_templates.npz", "arcana_templates.npz", "arcana_cards.npz", "lobby_smelt_templates.npz", "thor_preference_order.json", "A12_README.md", "A12_CHRONO_TEST.md", "A12_MANIFEST.txt")) {
+              if (-not ($archive.Entries | Where-Object { $_.FullName.Replace("\\","/").EndsWith("/$suffix") })) { throw "ZIP missing $suffix" }
+            }
+          } finally { $archive.Dispose() }
+          Write-Host ("A12 archive SHA-256: " + (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower())
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BloodHuntAFK-v1.5-A12-${{ env.SHORT }}-admin
+          path: dist/BloodHuntAFK-v1.5-A12-${{ env.SHORT }}-admin.zip
+          if-no-files-found: error
+          retention-days: 30
